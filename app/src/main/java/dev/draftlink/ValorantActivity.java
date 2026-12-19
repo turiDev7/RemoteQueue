@@ -534,7 +534,14 @@ public final class ValorantActivity extends Activity {
                 });
             }
         }
-        dialog.setContentView(scroll);
+        Button cancel=new Button(this);
+        cancel.setText(Language.t("Volver"));Rift.buttonStyle(cancel,false);
+        cancel.setOnClickListener(v->dialog.dismiss());
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);content.setBackground(new Rift(this));
+        content.addView(cancel,-1,-2);
+        content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        dialog.setContentView(content);
         dialog.show();
         Window window=dialog.getWindow();
         if(window!=null){

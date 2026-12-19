@@ -506,6 +506,10 @@ public class MainActivity extends Activity {
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",false).apply();
         chooseGame();
     }
+    private void backFromModes(){
+        if(demo!=null){pairing();showDemoGames();}
+        else leaveLeague();
+    }
     private void openLeague(){
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",true).apply();
         game="lol";
@@ -514,7 +518,7 @@ public class MainActivity extends Activity {
         autoAccept.setText(Language.t("Autoaceptar partidas"));
         autoAccept.setVisibility(View.VISIBLE);
         startAlerts();
-        clear();status.setText(Language.t("PC conectado"));button("Cambiar juego",this::leaveLeague);
+        clear();status.setText(Language.t("PC conectado"));
         previous="";poll.run();
     }
     private void chooseGame(){
@@ -985,12 +989,11 @@ public class MainActivity extends Activity {
         confirm.setEnabled(!modeUnavailable(mode));
         confirm.setTextSize(18);confirm.setMinHeight(dp(48));
         if(back)menuLink("Volver a la sala",()->render(latest));
-        else button(demo==null?"Desconectar":"Salir de la demo",this::pairing);
+        else menuLink("Volver",this::backFromModes);
         if(!back)button(MatchSound.enabled(this)?"Sonido de partida: activado":"Sonido de partida: silenciado",()->{
             MatchSound.setEnabled(this,!MatchSound.enabled(this));
             modes(false);
         });
-        if(!back && demo==null)button("Cambiar juego",this::chooseGame);
     }
     private boolean modeUnavailable(int index){
         JSONArray unavailable=latest==null?null:latest.optJSONArray("unavailableModes");
