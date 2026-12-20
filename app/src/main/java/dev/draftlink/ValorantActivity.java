@@ -20,7 +20,8 @@ public final class ValorantActivity extends Activity {
         protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
     };
     private LinearLayout panel;
-    private LobbyDisconnectButton lobbyDisconnect;
+    private LobbyActionsBar lobbyDisconnect;
+    private UpdateUi updates;
     private TextView status,info;
     private Bridge bridge;
     private ValorantDemo demo;
@@ -86,7 +87,7 @@ public final class ValorantActivity extends Activity {
         });
         AppHeader bar=new AppHeader(this,()->{inGameHistory=null;if(last!=null)render(last);},true);
         root.addView(bar,-1,-2);
-        lobbyDisconnect=new LobbyDisconnectButton(this,this::disconnectLobbyApp);
+        lobbyDisconnect=new LobbyActionsBar(this,this::finish,this::checkLobbyUpdates,this::disconnectLobbyApp);
         root.addView(lobbyDisconnect,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         lockFooter=tileText(Language.t("Fijar agente"),16,ValorantStyle.BASE);
         lockFooter.setGravity(Gravity.CENTER);lockFooter.setBackground(ValorantStyle.frame(ValorantStyle.RED,ValorantStyle.RED,dp(8)));
@@ -99,9 +100,13 @@ public final class ValorantActivity extends Activity {
                 v.post(()->{if(last!=null)render(last);});
         });
     }
-    @Override public void onResume(){super.onResume();active=true;if(demoSuspended)return;if(bridge!=null)Bridge.startHeartbeat(bridge);if(demo!=null)ConnectionMonitor.demo(true);timer.post(tick);timer.post(clockTick);}
-    @Override public void onPause(){active=false;Bridge.pauseHeartbeat();if(demo!=null)ConnectionMonitor.demo(false);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);super.onPause();}
-    @Override public void onDestroy(){WidgetDemo.detach(demo);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);worker.shutdownNow();images.shutdownNow();super.onDestroy();}
+    @Override public void onResume(){super.onResume();active=true;if(updates!=null)updates.resume();if(demoSuspended)return;if(bridge!=null)Bridge.startHeartbeat(bridge);if(demo!=null)ConnectionMonitor.demo(true);timer.post(tick);timer.post(clockTick);}
+    @Override public void onPause(){active=false;if(updates!=null)updates.pause();Bridge.pauseHeartbeat();if(demo!=null)ConnectionMonitor.demo(false);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);super.onPause();}
+    @Override public void onDestroy(){if(updates!=null)updates.close();WidgetDemo.detach(demo);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);worker.shutdownNow();images.shutdownNow();super.onDestroy();}
+    private void checkLobbyUpdates(){
+        if(updates==null){updates=new UpdateUi(this);updates.resume();}
+        updates.checkFromLobby(bridge);
+    }
     private TextView label(String s,int size,int color){
         TextView t=Rift.text(this,s,size,color);t.setPadding(0,dp(8),0,dp(8));panel.addView(t);return t;
     }
@@ -212,6 +217,7 @@ public final class ValorantActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==12){if(updates!=null)updates.permissionResult();return;}
         if(code==85){
             if(results.length>0 && results[0]==0)setBackgroundAlerts(true);
             else Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();

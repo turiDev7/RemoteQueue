@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
     private final java.util.ArrayDeque<Runnable> waiting=new java.util.ArrayDeque<>();
     private TextView status, info;
     private AppHeader headerRow;
-    private LobbyDisconnectButton lobbyDisconnect;
+    private LobbyActionsBar lobbyDisconnect;
     private Bridge bridge;
     private String game="";
     private boolean reconnectAttempted;
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         headerRow=new AppHeader(this,this::refreshLanguage);
         root.addView(headerRow,0,new LinearLayout.LayoutParams(-1,-2));
-        lobbyDisconnect=new LobbyDisconnectButton(this,this::disconnectLobbyApp);
+        lobbyDisconnect=new LobbyActionsBar(this,this::changeLobbyGame,()->updates.check(true),this::disconnectLobbyApp);
         root.addView(lobbyDisconnect,1,new LinearLayout.LayoutParams(-1,-2));
         status = label("", 34, 0xffffe2a8);
         status.setTypeface(android.graphics.Typeface.SERIF,1);
@@ -583,6 +583,10 @@ public class MainActivity extends Activity {
             return;
         }
         rememberAppDisconnect("lol");pairing();
+    }
+    private void changeLobbyGame(){
+        if(demo!=null){pairing();showDemoGames();}
+        else leaveLeague();
     }
     private void backFromModes(){
         if(demo!=null){pairing();showDemoGames();}

@@ -14,6 +14,9 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("No se pudieron consultar las actualizaciones","Could not check for updates");
+        words.put("Comprueba que el PC Dev esté abierto y conectado a la misma red.","Check that the Dev PC is running and connected to the same network.");
+        words.put("No hay una versión Dev más reciente en el PC.","There is no newer Dev version on the PC.");
         words.put("PC guardado","Saved PC");
         words.put("Conectando al último PC guardado…","Connecting to the last saved PC…");
         words.put("La app está desconectada.","The app is disconnected.");

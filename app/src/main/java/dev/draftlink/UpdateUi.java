@@ -11,7 +11,7 @@ import android.widget.Toast;
 import java.io.File;
 
 final class UpdateUi {
-    private final MainActivity activity;
+    private final Activity activity;
     private boolean resumed,checking,downloading,requested,manualCheck,settings,installStaged;
     private Updates.Release pending;
     private Bridge bridge;
@@ -24,7 +24,7 @@ final class UpdateUi {
     private final Runnable devPoll=()->{if(resumed && devBuild() && bridge!=null){checkDev(false);scheduleDev();}};
     private void scheduleDev(){timer.removeCallbacks(devPoll);if(resumed && devBuild() && bridge!=null)timer.postDelayed(devPoll,60000);}
     private boolean devBuild(){return activity.getPackageName().endsWith(".dev");}
-    UpdateUi(MainActivity a){
+    UpdateUi(Activity a){
         activity=a;
         if(Build.VERSION.SDK_INT>=33)a.registerReceiver(installResult,new IntentFilter(UpdateReceiver.RESULT),Context.RECEIVER_NOT_EXPORTED);
         else a.registerReceiver(installResult,new IntentFilter(UpdateReceiver.RESULT));
@@ -62,11 +62,35 @@ final class UpdateUi {
     void close(){if(dialog!=null)dialog.dismiss();pause();activity.unregisterReceiver(installResult);}
     void check(boolean manual){
         if(devBuild()){
-            if(bridge==null){if(manual)message("Vincula el PC Dev para buscar actualizaciones por Wi-Fi.");return;}
+            if(bridge==null){if(manual)checkSavedDev();return;}
             checkDev(manual);
             return;
         }
         check(manual,false);
+    }
+    void checkFromLobby(Bridge connection){
+        bridge=connection;
+        check(true);
+    }
+    private void checkSavedDev(){
+        if(checking || downloading)return;
+        String code=new PairStore(activity).load();
+        if(code==null){message("Vincula el PC Dev para buscar actualizaciones por Wi-Fi.");return;}
+        checking=true;
+        Updates.worker.execute(()->{
+            Updates.Release release=null;String error=null;
+            try{release=Updates.local(activity,Bridge.findUpdate(code));}
+            catch(Exception e){error="Comprueba que el PC Dev esté abierto y conectado a la misma red.";}
+            Updates.Release result=release;String failure=error;
+            activity.runOnUiThread(()->{
+                checking=false;
+                if(activity.isFinishing() || activity.isDestroyed())return;
+                if(failure!=null){popup(Language.t("No se pudieron consultar las actualizaciones"),Language.t(failure));return;}
+                pending=result;
+                if(result==null){popup(Language.t("Actualizaciones"),Language.t("No hay una versión Dev más reciente en el PC."));return;}
+                Updates.notifyUpdate(activity,result);show();
+            });
+        });
     }
     void connected(Bridge connection){
         bridge=connection;
