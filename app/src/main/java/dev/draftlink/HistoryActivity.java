@@ -1,6 +1,7 @@
 package dev.draftlink;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,8 +25,11 @@ public final class HistoryActivity extends Activity {
     private boolean more;
     private String target="",profileName="";
     private String error="";
+    static Intent intent(Context context,boolean valorant,boolean demo){
+        return new Intent(context,HistoryActivity.class).putExtra("valorant",valorant).putExtra("demo",demo);
+    }
     static void open(Activity activity,boolean valorant,boolean demo){
-        activity.startActivity(new Intent(activity,HistoryActivity.class).putExtra("valorant",valorant).putExtra("demo",demo));
+        activity.startActivity(intent(activity,valorant,demo));
     }
     static void openProfile(Activity activity,boolean valorant,boolean demo,String target,String name){
         activity.startActivity(new Intent(activity,HistoryActivity.class).putExtra("valorant",valorant)

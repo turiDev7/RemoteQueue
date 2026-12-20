@@ -202,7 +202,11 @@ public final class ConnectionWidget extends AppWidgetProvider {
             view.setOnClickPendingIntent(R.id.widget_invite,lobby && !disconnected?action(context,game,"invite"):null);
             view.setOnClickPendingIntent(R.id.widget_alerts,action(context,game,"alerts"));
             view.setTextViewText(R.id.widget_stats,Language.t("Historial"));
-            view.setOnClickPendingIntent(R.id.widget_stats,action(context,game,height<250?"statsDialog":"stats"));
+            Intent history=HistoryActivity.intent(context,game.equals(VAL),WidgetDemo.active(game))
+                .setData(Uri.parse("remotequeue-widget://"+game+"/history"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            view.setOnClickPendingIntent(R.id.widget_stats,PendingIntent.getActivity(context,id,history,
+                PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
             if(height<250){
                 for(int item:new int[]{R.id.widget_rank_icon,R.id.widget_rank,R.id.widget_match_one,R.id.widget_match_two})
                     view.setViewVisibility(item,View.GONE);
