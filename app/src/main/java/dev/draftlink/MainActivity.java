@@ -170,14 +170,12 @@ public class MainActivity extends Activity {
         pairing();
         updates=new UpdateUi(this);
         updates.start(getIntent());
-        if(ConnectionWidget.DIAGNOSTICS.equals(getIntent().getAction()))timer.post(this::showDiagnostics);
     }
     protected void onNewIntent(android.content.Intent intent){
         super.onNewIntent(intent);
         readWidgetIntent(intent);
         if(bridge!=null && !widgetGame.isEmpty())timer.post(this::openWidgetGame);
         if(updates!=null && Updates.UPDATE.equals(intent.getAction()))updates.start(intent);
-        if(ConnectionWidget.DIAGNOSTICS.equals(intent.getAction()))timer.post(this::showDiagnostics);
     }
     private void readWidgetIntent(android.content.Intent intent){
         if(ConnectionWidget.OPEN_GAME.equals(intent.getAction())){
@@ -386,7 +384,6 @@ public class MainActivity extends Activity {
         });
         if(new PairStore(this).load()!=null)connectionButton("Conectar al último PC guardado",0,false,()->reconnectSaved(true));
         connectionButton("Probar sin PC (Demo)",R.drawable.ic_gamepad,false,()->{if(!busy)showDemoGames();});
-        connectionButton("Diagnóstico de conexión",0,false,this::showDiagnostics);
         connectionButton("Buscar actualizaciones",R.drawable.ic_refresh,false,()->{if(updates!=null)updates.check(true);});
     }
     private void showDemoGames(){
@@ -476,12 +473,6 @@ public class MainActivity extends Activity {
     private void connectionStatus(String message){
         info.setVisibility(View.VISIBLE);
         info.setText(Language.t(message));
-    }
-    private void showDiagnostics(){
-        ConnectionDiagnostics.show(this,demo!=null,()->{
-            if(bridge!=null)ConnectionMonitor.checkNow();
-            else if(new PairStore(this).load()!=null)reconnectSaved(true);
-        });
     }
     private void reconnectSaved(boolean manual){
         String code=new PairStore(this).load();
@@ -591,7 +582,6 @@ public class MainActivity extends Activity {
         });
         if(BuildConfig.REMOTEQUEUE_DEV && bridge!=null)button("Buscar actualizaciones",()->updates.check(true));
         button("Desconectar",this::pairing);
-        button("Diagnóstico de conexión",this::showDiagnostics);
         timer.removeCallbacks(checkConnection);
         if(visible && bridge!=null)timer.postDelayed(checkConnection,1500);
     }

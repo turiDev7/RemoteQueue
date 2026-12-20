@@ -16,7 +16,6 @@ import java.util.Date;
 import static dev.draftlink.ConnectionPolicy.State;
 
 public final class ConnectionWidget extends AppWidgetProvider {
-    static final String DIAGNOSTICS="dev.draftlink.DIAGNOSTICS";
     static final String OPEN_GAME="dev.draftlink.OPEN_GAME",TOGGLE="dev.draftlink.WIDGET_TOGGLE";
     static final String LOL="lol",VAL="valorant";
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-actions",0);}
@@ -87,7 +86,6 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(WidgetDemo.active(game(context)))view.setTextViewText(R.id.widget_status,Language.t("Demo local"));
         if(expanded){
             view.setTextViewText(R.id.widget_detail,Language.t("Última verificación")+" · "+time(context,ConnectionMonitor.verifiedAt()));
-            view.setTextViewText(R.id.widget_diagnostics,Language.t("Diagnóstico de conexión"));
         }
         String game=game(context),phase=phase(context,game),primary=primary(game,phase);
         boolean ready=game.equals(LOL) && phase.equals("ReadyCheck");
@@ -103,12 +101,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setContentDescription(R.id.widget_decline,actionLabel("decline"));
         view.setViewVisibility(R.id.widget_decline,ready?View.VISIBLE:View.GONE);
         view.setOnClickPendingIntent(R.id.widget_decline,action(context,game,"decline"));
-        view.setContentDescription(R.id.widget_diagnostics,Language.t("Diagnóstico de conexión"));
         Intent open=new Intent(context,MainActivity.class).setAction(Intent.ACTION_MAIN)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        Intent diagnostics=new Intent(open).setAction(DIAGNOSTICS);
         view.setOnClickPendingIntent(R.id.widget_root,PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        view.setOnClickPendingIntent(R.id.widget_diagnostics,PendingIntent.getActivity(context,id,diagnostics,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         manager.updateAppWidget(id,view);
     }
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids){

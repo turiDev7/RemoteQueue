@@ -12,6 +12,4 @@
         android:gravity="center" android:textColor="#F28C83" android:textSize="18sp"/>
     <TextView android:id="@+id/widget_primary" android:layout_width="48dp" android:layout_height="match_parent"
         android:gravity="center" android:textColor="#E6C681" android:textSize="12sp"/>
-    <TextView android:id="@+id/widget_diagnostics" android:layout_width="36dp" android:layout_height="match_parent"
-        android:gravity="center" android:text="ⓘ" android:textColor="#E6C681" android:textSize="22sp"/>
 </LinearLayout>
