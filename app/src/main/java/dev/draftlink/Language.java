@@ -74,6 +74,7 @@ final class Language {
         words.put("Reconectar app","Reconnect app");
         words.put("Reconectar","Reconnect");
         words.put("Avisos","Alerts");
+        words.put("Notificaciones","Notifications");
         words.put("Equipo rival","Enemy team");
         words.put("Sin partidas recientes","No recent matches");
         words.put("RemoteQueue actualizado","RemoteQueue updated");

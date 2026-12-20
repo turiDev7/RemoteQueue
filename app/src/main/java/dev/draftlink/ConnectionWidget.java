@@ -29,6 +29,18 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(width>=190 && height>=175)return base+1;
         return base;
     }
+    static String alertsLabel(Context context,int width,int height,boolean enabled){
+        android.util.DisplayMetrics metrics=context.getResources().getDisplayMetrics();
+        android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+            textSize(11,width,height),metrics));
+        float available=Math.max(0,(width-26)/4f)*metrics.density;
+        String full=Language.t("Notificaciones"),shortLabel=Language.t("Avisos");
+        String dot=enabled?" ●":" ○";
+        if(paint.measureText(full+dot)<=available)return full+dot;
+        if(paint.measureText(full)<=available)return full;
+        return shortLabel+(width<210?"":dot);
+    }
     private static void sizeSummaryText(RemoteViews view,int width,int height){
         int unit=android.util.TypedValue.COMPLEX_UNIT_SP;
         view.setTextViewTextSize(R.id.widget_game,unit,textSize(14,width,height));
@@ -190,7 +202,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
                 view.setViewVisibility(R.id.widget_match_two,View.GONE);
             }
             if(height<115)view.setViewVisibility(R.id.widget_mode,View.GONE);
-            view.setTextViewText(R.id.widget_alerts,Language.t("Avisos")+(width<210?"":WidgetSummary.alerts(context,game)?" ●":" ○"));
+            view.setTextViewText(R.id.widget_alerts,alertsLabel(context,width,height,WidgetSummary.alerts(context,game)));
             view.setContentDescription(R.id.widget_alerts,Language.t("Avisos en segundo plano"));
             view.setTextViewText(R.id.widget_change_mode,Language.t("Modo")+" ▾");
             view.setTextViewText(R.id.widget_invite,"＋ "+Language.t("Invitar"));
