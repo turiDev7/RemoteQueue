@@ -9,6 +9,12 @@ import org.json.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
+    static android.content.SharedPreferences connectionPreferences(android.content.Context context){
+        // Activity.getPreferences uses the full class name when the Dev application ID has a suffix.
+        String prefix=context.getPackageName()+".";
+        String name=MainActivity.class.getName();
+        return context.getSharedPreferences(name.startsWith(prefix)?name.substring(prefix.length()):name,MODE_PRIVATE);
+    }
     private boolean alertsBound;
     private final android.content.ServiceConnection alertsConnection=new android.content.ServiceConnection(){
         @Override public void onServiceConnected(android.content.ComponentName name,android.os.IBinder service){}
@@ -336,7 +342,10 @@ public class MainActivity extends Activity {
         demoSuspended=false;
         demoMenu=false;
         autoAccept.setVisibility(View.GONE);
-        if(bridge!=null)manualReconnectOnly=true;
+        if(bridge!=null){
+            manualReconnectOnly=true;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("appDisconnected",true).apply();
+        }
         generation++;
         status.setTextSize(34);
         currentPhase=""; queueStart=0; dismissReady();
@@ -345,7 +354,8 @@ public class MainActivity extends Activity {
         stateFailures=0;
         timer.removeCallbacks(poll);
         Bridge closing=bridge;
-        Bridge.stopHeartbeat();
+        if(closing!=null || pairingOptionsRequested || savedRejected)ConnectionService.stop(this);
+        if(closing!=null || pairingOptionsRequested || savedRejected)Bridge.stopHeartbeat();
         if(closing!=null){
             QueueAlerts.connection=null;
             QueueAlerts.stopBackground(this);
@@ -562,11 +572,15 @@ public class MainActivity extends Activity {
                 if(visible)Bridge.startHeartbeat(result);
                 if(updates!=null)updates.connected(result);
                 QueueAlerts.connection=result;
+                String resume=getPreferences(MODE_PRIVATE).getString("resumeAfterAppDisconnect","");
+                getPreferences(MODE_PRIVATE).edit().remove("resumeAfterAppDisconnect").remove("appDisconnected").apply();
+                if(visible){
+                    ConnectionService.start(this);
+                    timer.post(()->{if(visible)ConnectionService.requestPermission(this);});
+                }
                 game="";
                 chooseGame();
                 if(!widgetGame.isEmpty()){timer.post(this::openWidgetGame);return;}
-                String resume=getPreferences(MODE_PRIVATE).getString("resumeAfterAppDisconnect","");
-                getPreferences(MODE_PRIVATE).edit().remove("resumeAfterAppDisconnect").remove("appDisconnected").apply();
                 if(visible && QueueAlerts.backgroundEnabled(this))QueueAlerts.startBackground(this);
                 if(resume.equals("lol")){openLeague();return;}
                 if(resume.equals("valorant")){
@@ -653,6 +667,7 @@ public class MainActivity extends Activity {
         }
     };
     private void forgetRevoked(){
+        ConnectionService.stop(this);
         savedRejected=true;pairingOptionsRequested=false;
         new PairStore(this).markRevoked();
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",false).apply();
@@ -736,7 +751,7 @@ public class MainActivity extends Activity {
         if(demoMenu)return;
         if(adoptSharedConnection())return;
         if(demo==null && bridge!=null && QueueAlerts.backgroundEnabled(this))QueueAlerts.startBackground(this);
-        if(bridge!=null)Bridge.startHeartbeat(bridge);
+        if(bridge!=null){Bridge.startHeartbeat(bridge);ConnectionService.start(this);}
         if(game.equals("lol") && bridge!=null && demo==null)startAlerts();
         if(!reconnectAttempted && bridge==null && demo==null){
             reconnectAttempted=true;

@@ -23,6 +23,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(width>=150 && height>=90)return 1;
         return 0;
     }
+    static boolean showConnectionActions(State state){return state==State.CONNECTED || state==State.CHECKING;}
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-actions",0);}
     static String game(Context c){return prefs(c).getString("game",LOL);}
     static void selectGame(Context c,String game){
@@ -111,7 +112,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(state!=State.CONNECTED)view.setTextColor(R.id.widget_status,0xffb6c7d1);
         if(WidgetDemo.active(game(context)))view.setTextViewText(R.id.widget_status,Language.t("Demo local"));
         String game=game(context),phase=phase(context,game),primary=primary(game,phase);
-        boolean disconnected=!WidgetDemo.active(game) && state!=State.CONNECTED;
+        boolean disconnected=!WidgetDemo.active(game) && !showConnectionActions(state);
         PairStore saved=new PairStore(context);
         if(disconnected)primary=saved.load()!=null && !saved.revoked()?"reconnect":"open";
         if(summary){

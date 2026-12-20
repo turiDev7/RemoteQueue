@@ -41,6 +41,8 @@ public final class UpdateReceiver extends BroadcastReceiver {
             c.getSharedPreferences("staged-update",0).edit().clear().commit();
             new java.io.File(c.getCacheDir(),"staged-update.apk").delete();
             DevUpdateJob.schedule(c);
+            PairStore pairing=new PairStore(c);
+            if(pairing.load()!=null && !pairing.revoked())ConnectionService.start(c);
             ConnectionWidget.updateAll(c);
             c.getSystemService(NotificationManager.class).cancel(52);
             Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|

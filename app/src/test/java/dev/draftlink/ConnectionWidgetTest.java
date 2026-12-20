@@ -4,6 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionWidgetTest {
+    @Test public void checkingDoesNotReplaceActionsWithReconnect(){
+        assertTrue(ConnectionWidget.showConnectionActions(ConnectionPolicy.State.CONNECTED));
+        assertTrue(ConnectionWidget.showConnectionActions(ConnectionPolicy.State.CHECKING));
+        assertFalse(ConnectionWidget.showConnectionActions(ConnectionPolicy.State.UNREACHABLE));
+        assertFalse(ConnectionWidget.showConnectionActions(ConnectionPolicy.State.NO_NETWORK));
+        assertFalse(ConnectionWidget.showConnectionActions(ConnectionPolicy.State.IDLE));
+    }
     @Test public void choosesControlsForAvailableSpace(){
         assertEquals(0,ConnectionWidget.layoutLevel(110,48));
         assertEquals(1,ConnectionWidget.layoutLevel(160,90));

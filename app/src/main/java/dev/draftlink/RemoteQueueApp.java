@@ -14,6 +14,8 @@ public final class RemoteQueueApp extends Application implements Application.Act
         started++;
         if(visible)return;
         visible=true;
+        ConnectionMonitor.restoreSaved();
+        ConnectionMonitor.checkNow();
         QueueAlerts.hideBackgroundNotices(this);
     }
     @Override public void onActivityStopped(Activity activity){

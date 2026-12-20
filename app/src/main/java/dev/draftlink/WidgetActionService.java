@@ -24,7 +24,7 @@ public final class WidgetActionService extends Service {
         worker.execute(()->{
             String error=null;
             boolean newWatch=game.equals(ConnectionWidget.VAL) && action.equals("search") && !WidgetDemo.active(game) && ValorantAlerts.enabled(this) &&
-                !ValorantAlerts.watching() && !getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("appDisconnected",false);
+                !ValorantAlerts.watching() && !MainActivity.connectionPreferences(this).getBoolean("appDisconnected",false);
             if(newWatch){ValorantAlerts.watch(this);if(!ValorantAlerts.start(this))ValorantAlerts.stop(this);}
             try{perform(game,action);}catch(Exception e){
                 if(newWatch)ValorantAlerts.stop(this);
@@ -45,8 +45,8 @@ public final class WidgetActionService extends Service {
             String code=store.load();if(code==null || store.revoked())throw new IllegalStateException();
             Bridge client=Bridge.reconnect(code);
             store.save(client.savedCode());
-            getSharedPreferences("MainActivity",MODE_PRIVATE).edit().remove("appDisconnected").apply();
-            QueueAlerts.connection=client;ConnectionMonitor.start(client);return;
+            MainActivity.connectionPreferences(this).edit().remove("appDisconnected").apply();
+            QueueAlerts.connection=client;ConnectionMonitor.start(client);ConnectionService.start(this);return;
         }
         if(action.equals("stats")){WidgetSummary.toggleStats(this,game);return;}
         if(action.equals("alerts")){
@@ -67,7 +67,7 @@ public final class WidgetActionService extends Service {
         if(action.equals("mode")){WidgetSummary.nextMode(this,game);return;}
         if(action.equals("choose") || action.equals("confirm")){WidgetSummary.draftAction(this,game,action.equals("confirm"));return;}
         if(WidgetDemo.active(game)){WidgetDemo.perform(game,action);return;}
-        if(getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("appDisconnected",false))
+        if(MainActivity.connectionPreferences(this).getBoolean("appDisconnected",false))
             throw new IllegalStateException();
         if(game.equals(ConnectionWidget.LOL) && action.equals("search") &&
             getSystemService(NotificationManager.class).areNotificationsEnabled()){
@@ -80,6 +80,7 @@ public final class WidgetActionService extends Service {
             bridge=Bridge.reconnect(code);QueueAlerts.connection=bridge;
         }
         ConnectionMonitor.start(bridge);
+        ConnectionService.start(this);
         boolean val=game.equals(ConnectionWidget.VAL);
         JSONObject state=checked(bridge.send(val?"valAlertState":"readyStatus",null,null));
         String phase=state.optString("phase");

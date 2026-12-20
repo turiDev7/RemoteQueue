@@ -79,7 +79,7 @@ public final class QueueAlerts extends Service {
 
     static synchronized Bridge restoreConnection(Context context){
         if(connection!=null)return connection;
-        if(context.getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false))return null;
+        if(MainActivity.connectionPreferences(context).getBoolean("appDisconnected",false))return null;
         String code=new PairStore(context).load();
         if(code==null)return null;
         try{

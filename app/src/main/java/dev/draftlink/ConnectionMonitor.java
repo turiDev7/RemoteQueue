@@ -19,13 +19,6 @@ final class ConnectionMonitor {
     private static int failures;
     private static volatile State state=State.UNPAIRED;
     private static Runnable networkListener;
-    private static final long BACKGROUND_GRACE_MS=600000;
-    private static final Runnable endGrace=()->{
-        synchronized(ConnectionMonitor.class){
-            if(!RemoteQueueApp.visible() && app!=null && !QueueAlerts.backgroundEnabled(app) &&
-                !QueueAlerts.autoAccept(app) && !ValorantAlerts.watching())stop();
-        }
-    };
 
     static synchronized void init(Context context){
         if(app!=null)return;
@@ -53,8 +46,13 @@ final class ConnectionMonitor {
     }
     static synchronized void listen(Runnable listener){networkListener=listener;}
     static synchronized void unlisten(Runnable listener){if(networkListener==listener)networkListener=null;}
+    static synchronized void restoreSaved(){
+        if(app==null || owner!=null || MainActivity.connectionPreferences(app).getBoolean("appDisconnected",false))return;
+        String code=new PairStore(app).load();
+        if(code==null)return;
+        try{start(new Bridge(code));}catch(Exception ignored){}
+    }
     static synchronized void start(Bridge client){
-        main.removeCallbacks(endGrace);
         if(client==null || owner==client)return;
         if(client.isRevoked()){publish(State.REVOKED);return;}
         owner=client;failures=0;
@@ -63,17 +61,13 @@ final class ConnectionMonitor {
         if(networkListener!=null)main.post(networkListener);
     }
     static synchronized void stop(){
-        main.removeCallbacks(endGrace);
         if(owner==null)return;
         owner=null;generation++;
         if(pending!=null)pending.cancel(false);
         publish(app!=null && new PairStore(app).load()!=null?State.IDLE:State.UNPAIRED);
     }
     static synchronized void pause(){
-        // Keep the link through short interruptions and game loading. Android may
-        // still suspend the process; start() verifies it again when the app returns.
-        main.removeCallbacks(endGrace);
-        if(owner!=null)main.postDelayed(endGrace,BACKGROUND_GRACE_MS);
+        // Continue checking while Android allows the process to run.
     }
     static synchronized void demo(boolean active){
         if(owner==null)publish(active?State.DEMO:app!=null && new PairStore(app).load()!=null?State.IDLE:State.UNPAIRED);
@@ -141,8 +135,21 @@ final class ConnectionMonitor {
         }
         synchronized(ConnectionMonitor.class){
             if(version!=generation || owner!=client)return;
-            if(revoked){client.markRevoked();publish(State.REVOKED);owner=null;return;}
-            if(ok){failures=0;publish(State.CONNECTED);schedule(ConnectionPolicy.retryDelay(0));}
+            if(revoked){
+                client.markRevoked();
+                if(app!=null){new PairStore(app).markRevoked();ConnectionService.stop(app);}
+                if(QueueAlerts.connection==client)QueueAlerts.connection=null;
+                publish(State.REVOKED);owner=null;return;
+            }
+            if(ok){
+                failures=0;
+                if(QueueAlerts.connection==null && app!=null &&
+                    !MainActivity.connectionPreferences(app).getBoolean("appDisconnected",false)){
+                    QueueAlerts.connection=client;
+                    if(networkListener!=null)main.post(networkListener);
+                }
+                publish(State.CONNECTED);schedule(ConnectionPolicy.retryDelay(0));
+            }
             else {publish(State.UNREACHABLE);schedule(ConnectionPolicy.retryDelay(++failures));}
         }
     }

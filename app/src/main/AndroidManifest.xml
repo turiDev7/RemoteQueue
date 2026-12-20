@@ -29,6 +29,8 @@
         <service android:name=".QueueAlerts" android:exported="false"/>
         <service android:name=".ValorantAlerts" android:exported="false"/>
         <service android:name=".WidgetActionService" android:exported="false"/>
+        <service android:name=".ConnectionService" android:exported="false"
+            android:foregroundServiceType="connectedDevice"/>
         <service android:name=".DemoAlertsService" android:exported="false"/>
         <receiver android:name=".WidgetActionReceiver" android:exported="false"/>
         <receiver android:name=".QueueAlerts$OfferReceiver" android:exported="false"/>

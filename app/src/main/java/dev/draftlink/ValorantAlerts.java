@@ -85,7 +85,7 @@ public final class ValorantAlerts extends Service {
     }
     @Override public void onCreate(){
         super.onCreate();
-        if(watching && enabled(this) && !getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false)){
+        if(watching && enabled(this) && !MainActivity.connectionPreferences(this).getBoolean("appDisconnected",false)){
             running=true;startedAt=SystemClock.elapsedRealtime();timer.post(tick);
         }
     }
