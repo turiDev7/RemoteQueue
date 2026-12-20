@@ -79,14 +79,38 @@ async function pending(get){
       (x.fromPuuid || x.fromSummonerId ? await memberName(get,{puuid:x.fromPuuid,summonerId:x.fromSummonerId}) : '') || 'Invocador',
       queue:x.gameConfig?.queueId,allowed:x.canAcceptInvitation!==false})))
 }
-async function wardrobe(get,id){
-  const [all,ids]=await Promise.all([get('/lol-champ-select/v1/skin-carousel-skins'),
+export async function wardrobe(get,id){
+  const [all,ids]=await Promise.all([get('/lol-champ-select/v1/skin-carousel-skins').catch(()=>[]),
      get('/lol-champ-select/v1/pickable-skin-ids').catch(()=>null)])
   const owned=x=>!x.disabled && (x.isBase || (Array.isArray(ids)?ids.includes(x.id):!!(x.unlocked||x.ownership?.owned)))
-  return all.filter(x=>x.championId===id).map(x=>({id:x.id,name:x.name,
-    available:owned(x),chromas:(x.chromas||[]).filter(c=>c.id).map(c=>({id:c.id,
-      name:c.name || c.description || 'Chroma '+c.id,colors:c.colors||[],
-      available:!c.disabled && !!(ids?.includes?.(c.id) || c.unlocked || c.ownership?.owned)}))}))
+  const summoner=await get('/lol-summoner/v1/current-summoner').catch(()=>null)
+  const sid=summoner?.summonerId
+  const root=Number.isSafeInteger(sid) && sid>0?
+    '/lol-champions/v1/inventories/'+sid+'/champions/'+id:null
+  const inventory=root?await get(root+'/skins').catch(()=>[]):[]
+  const inventorySkins=new Map((Array.isArray(inventory)?inventory:[]).map(s=>[s.id,s]))
+  const carousel=Array.isArray(all)?all.filter(x=>x.championId===id):[]
+  const skins=carousel.length?carousel:[...inventorySkins.values()].filter(x=>x.championId===id)
+  const result=[]
+  // The carousel can omit chromas. The champion inventory supplies ownership and variants.
+  for(let i=0;i<skins.length;i+=6){
+    const batch=await Promise.all(skins.slice(i,i+6).map(async x=>{
+      const inv=inventorySkins.get(x.id)
+      const available=!!(owned(x) || (!x.disabled && inv?.ownership?.owned))
+      let variants=Array.isArray(inv?.chromas) && inv.chromas.length?inv.chromas:x.chromas
+      if((!Array.isArray(variants) || !variants.length || variants.some(c=>typeof c!=='object')) &&
+         root && available && !x.isBase){
+        const fetched=await get(root+'/skins/'+x.id+'/chromas').catch(()=>[])
+        if(Array.isArray(fetched) && fetched.length)variants=fetched
+      }
+      return {id:x.id,name:x.name,available,chromas:(Array.isArray(variants)?variants:[])
+        .filter(c=>c && Number.isInteger(c.id)).map(c=>({id:c.id,
+          name:c.name || c.description || 'Chroma '+c.id,colors:c.colors||[],
+          available:!c.disabled && !!(ids?.includes?.(c.id) || c.unlocked || c.ownership?.owned)}))}
+    }))
+    result.push(...batch)
+  }
+  return result
 }
 function equippedSkin(skins,selected){
   return skins.find(s=>s.id===selected || s.chromas.some(c=>c.id===selected))
@@ -665,12 +689,16 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
             (player && player.nameVisibilityType!=='HIDDEN' ? 'Jugador '+(player.cellId+1) : 'Jugador'),body:m.body}
         })}
     }
-    if(locked && action==='skins' && a===local.championId)return {skins:await wardrobe(get,a)}
+    if(locked && action==='skins' && a===local.championId){
+      const key=String(session.gameId ?? '')+':'+a
+      return {skins:draftWardrobe.key===key && draftWardrobe.skins || await wardrobe(get,a)}
+    }
     if(locked && action==='chromaImage' && Number.isSafeInteger(a) &&
       a>=0 && Math.floor(a/1000)===local.championId)
       return api('GET','/lol-game-data/assets/v1/champion-chroma-images/'+local.championId+'/'+a+'.png',undefined,true)
     if(locked && action==='skin' && b===local.championId){
-      const skins=await wardrobe(get,b)
+      const key=String(session.gameId ?? '')+':'+b
+      const skins=draftWardrobe.key===key && draftWardrobe.skins || await wardrobe(get,b)
       const target=skins.find(s=>s.available && s.id===a)
       if(target)return api('PATCH',draft+'/my-selection',{selectedSkinId:a})
       const selection=await get(draft+'/my-selection').catch(()=>null)

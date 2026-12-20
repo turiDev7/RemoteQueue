@@ -1,6 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage} from './league.mjs'
+import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe} from './league.mjs'
+
+test('wardrobe loads owned and locked chromas from inventory when the carousel omits them',async()=>{
+  const root='/lol-champions/v1/inventories/123/champions/164'
+  const get=async path=>{
+    if(path.endsWith('skin-carousel-skins'))return [{id:164002,championId:164,name:'Skin',chromas:[]}]
+    if(path.endsWith('pickable-skin-ids'))return [164002,164003]
+    if(path.endsWith('current-summoner'))return {summonerId:123}
+    if(path===root+'/skins')return [{id:164002,ownership:{owned:true}}]
+    if(path===root+'/skins/164002/chromas')return [
+      {id:164003,name:'Blue',ownership:{owned:true}},
+      {id:164004,name:'Red',ownership:{owned:false}}]
+    throw Error('Unexpected request')
+  }
+  const [skin]=await wardrobe(get,164)
+  assert.equal(skin.available,true)
+  assert.deepEqual(skin.chromas.map(c=>[c.id,c.available]),[[164003,true],[164004,false]])
+})
 
 test('lobby profiles require a visible current member',async()=>{
   const calls=[]

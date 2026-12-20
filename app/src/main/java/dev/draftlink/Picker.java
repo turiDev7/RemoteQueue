@@ -113,13 +113,17 @@ final class Picker {
                 }
             }
             TextView title=Rift.text(host,(available?"":"🔒  ")+name+
+                (variants!=null && variants.length()>0?" · "+Language.t("Chromas"):"")+
                 (active?"  ✓":""),16,Rift.IVORY);
             title.setPadding(16,12,16,12);title.setBackgroundColor(0xcc04111c);
             card.addView(title,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             rows.addView(card,-1,height);
             if(available)card.setOnClickListener(v->{
                 dialog.dismiss();
-                if(available && !isSelected(skin,selected))equip.accept(skin);
+                if(!isSelected(skin,selected))equip.accept(skin);
+                if(variants!=null && variants.length()>0)
+                    chromas(host,variants,skin,true,isSelected(skin,selected)?selected:skin.optInt("id"),
+                        skin.optInt("id")/1000,client,equip);
             });
         }
         dialog.show();Rift.skin(dialog);
