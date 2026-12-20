@@ -19,6 +19,7 @@ public final class ValorantAlerts extends Service {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Runnable tick=this::poll;
     private boolean running;
+    private boolean selectionSeen;
     private long startedAt;
     private static volatile boolean watching;
     static boolean enabled(Context c){return c.getSharedPreferences("valorant-alerts",0).getBoolean("enabled",true);}
@@ -52,14 +53,7 @@ public final class ValorantAlerts extends Service {
         if(match.equals(prefs.getString("lastMatch","")))return;
         prefs.edit().putString("lastMatch",match).apply();
         MatchSound.play(c);
-        if(RemoteQueueApp.visible())return;
-        NotificationManager m=c.getSystemService(NotificationManager.class);
-        if(!m.areNotificationsEnabled())return;
-        channels(c);
-        m.notify(MATCH_ID,new Notification.Builder(c,MATCH).setSmallIcon(android.R.drawable.stat_notify_more)
-            .setContentTitle(Language.t("¡Partida encontrada!"))
-            .setContentText(Language.t("Selecciona tu agente.")).setContentIntent(open(c))
-            .setTimeoutAfter(60000).setAutoCancel(true).build());
+        GamePhaseAlerts.update(c,true,false,"select");
     }
     static void demoFound(Context c){
         NotificationManager m=c.getSystemService(NotificationManager.class);
@@ -106,11 +100,17 @@ public final class ValorantAlerts extends Service {
                 if(current!=null && current.isRevoked()){
                     QueueAlerts.revokeConnection(this,current);stop(this);return;
                 }
-                if(state!=null && "select".equals(state.optString("phase"))){
-                    found(this,state.optString("match"));stop(this);return;
+                if(state!=null && state.has("phase") && !state.has("error")){
+                    String phase=state.optString("phase");
+                    if(!WidgetDemo.active(ConnectionWidget.VAL))GamePhaseAlerts.update(this,true,false,phase);
+                    if("select".equals(phase)){
+                        selectionSeen=true;
+                        if(!RemoteQueueApp.visible())found(this,state.optString("match"));
+                    }
+                    if("game".equals(phase)){stop(this);return;}
                 }
                 if(state!=null && "lobby".equals(state.optString("phase")) &&
-                    SystemClock.elapsedRealtime()-startedAt>20000){stop(this);return;}
+                    (selectionSeen || SystemClock.elapsedRealtime()-startedAt>20000)){stop(this);return;}
                 timer.postDelayed(tick,3000);
             });
         });

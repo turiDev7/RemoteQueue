@@ -93,7 +93,7 @@ public final class QueueAlerts extends Service {
 
     static void hideBackgroundNotices(Context context){
         NotificationManager manager=context.getSystemService(NotificationManager.class);
-        for(int id:new int[]{41,43,45,46,141,143,49})manager.cancel(id);
+        for(int id:new int[]{41,43,45,46,141,143,49,51,52})manager.cancel(id);
         if(active!=null){active.offer=0;active.champShown=false;}
     }
 
@@ -288,7 +288,10 @@ public final class QueueAlerts extends Service {
                 }
                 if(result!=null && result.has("phase")){
                     String phase=result.optString("phase");
-                    if(!WidgetDemo.active(ConnectionWidget.LOL))DraftTurnAlerts.update(this,result,false);
+                    if(!WidgetDemo.active(ConnectionWidget.LOL)){
+                        DraftTurnAlerts.update(this,result,false);
+                        GamePhaseAlerts.update(this,false,false,phase);
+                    }
                     ConnectionWidget.publish(this,ConnectionWidget.LOL,phase,0);
                     if(result.optBoolean("pending") && autoAccept(this))kickAutoAccept(this);
                     if(!phase.equals("ReadyCheck"))found=false;
@@ -373,6 +376,7 @@ public final class QueueAlerts extends Service {
         if(notifications!=null)clearOffer();
         if(notifications!=null)notifications.cancel(43);
         if(notifications!=null)DraftTurnAlerts.clear(this,false);
+        if(notifications!=null)GamePhaseAlerts.clear(this,false,false);
         worker.shutdownNow();
         super.onDestroy();
     }

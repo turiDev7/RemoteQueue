@@ -134,7 +134,7 @@ public final class ValorantActivity extends Activity {
                         if(demo==null)ValorantAlerts.found(this,data.optString("match"));
                     }
                     if(!phase.equals("select"))selectClock.clear();
-                    if(!phase.equals("queue") && alertStarted){
+                    if(!phase.equals("queue") && !phase.equals("select") && alertStarted){
                         ValorantAlerts.stop(this);alertStarted=false;
                     }
                     phaseSeen=phase;

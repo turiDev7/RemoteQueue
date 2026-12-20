@@ -75,6 +75,10 @@ final class Language {
         words.put("Reconectar","Reconnect");
         words.put("Avisos","Alerts");
         words.put("Notificaciones","Notifications");
+        words.put("Estado de partida","Match status");
+        words.put("¡La partida ha empezado!","The match has started!");
+        words.put("Has entrado en partida.","You have entered the match.");
+        words.put("Has entrado en la elección de agente.","You have entered agent select.");
         words.put("Equipo rival","Enemy team");
         words.put("Sin partidas recientes","No recent matches");
         words.put("RemoteQueue actualizado","RemoteQueue updated");

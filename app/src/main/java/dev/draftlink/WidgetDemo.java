@@ -12,7 +12,6 @@ final class WidgetDemo {
     private static volatile boolean leagueAlerts;
     private static volatile boolean valorantAlerts=true;
     private static LeagueAlertPhase.Kind lastNotice=LeagueAlertPhase.Kind.NONE;
-    private static boolean valorantNotified;
     private static boolean valorantSoundSelect;
     static void leagueAlerts(boolean enabled){leagueAlerts=enabled;lastNotice=LeagueAlertPhase.Kind.NONE;}
     static boolean leagueAlerts(){return leagueAlerts;}
@@ -21,7 +20,7 @@ final class WidgetDemo {
         return game.equals(ConnectionWidget.LOL)?league.send(action,a,b):valorant.send(action,a,b);
     }
     static boolean valorantAlerts(){return valorantAlerts;}
-    static void valorantAlerts(boolean enabled){valorantAlerts=enabled;valorantNotified=false;}
+    static void valorantAlerts(boolean enabled){valorantAlerts=enabled;}
     private static final Handler timer=new Handler(Looper.getMainLooper());
     private static final Runnable refresh=new Runnable(){
         @Override public void run(){
@@ -37,20 +36,19 @@ final class WidgetDemo {
                         if(select && !valorantSoundSelect)MatchSound.play(c);
                         valorantSoundSelect=select;
                     }
-                    boolean watching=league!=null?leagueAlerts && (phase.equals("Matchmaking") || phase.equals("ChampSelect")):valorantAlerts && phase.equals("queue");
+                    boolean watching=league!=null?leagueAlerts && (phase.equals("Matchmaking") || phase.equals("ChampSelect") || phase.equals("GameStart")):
+                        valorantAlerts && (phase.equals("queue") || phase.equals("select"));
                     if(league!=null && (RemoteQueueApp.visible() || leagueAlerts))DraftTurnAlerts.update(c,state,true);
+                    if(RemoteQueueApp.visible() || (league!=null?leagueAlerts:valorantAlerts))
+                        GamePhaseAlerts.update(c,valorant!=null,true,phase);
                     if(watching)DemoAlertsService.start(c);else DemoAlertsService.stop(c);
                     ConnectionWidget.publish(c,league!=null?ConnectionWidget.LOL:ConnectionWidget.VAL,state.optString("phase"),0);
                     if(!RemoteQueueApp.visible()){
                         if(league!=null && leagueAlerts){
                             LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(state.optString("phase"),true);
                             if(kind!=lastNotice){QueueAlerts.demoNotice(c,kind);lastNotice=kind;}
-                        }else if(valorant!=null && valorantAlerts){
-                            boolean select="select".equals(state.optString("phase"));
-                            if(select && !valorantNotified)ValorantAlerts.demoFound(c);
-                            valorantNotified=select;
                         }
-                    }else{lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;}
+                    }else lastNotice=LeagueAlertPhase.Kind.NONE;
                 }
             }catch(Exception ignored){}
             if(league!=null || valorant!=null)timer.postDelayed(this,1000);
@@ -71,9 +69,10 @@ final class WidgetDemo {
         if(demo==null || (demo!=league && demo!=valorant))return;
         String game=demo==league?ConnectionWidget.LOL:ConnectionWidget.VAL;
         if(demo==league && context!=null)DraftTurnAlerts.clear(context,true);
+        if(context!=null)GamePhaseAlerts.clear(context,demo==valorant,true);
         league=null;valorant=null;timer.removeCallbacks(refresh);
         if(context!=null)DemoAlertsService.stop(context);
-        leagueAlerts=false;valorantAlerts=true;lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;valorantSoundSelect=false;
+        leagueAlerts=false;valorantAlerts=true;lastNotice=LeagueAlertPhase.Kind.NONE;valorantSoundSelect=false;
         if(context!=null){ConnectionWidget.clearPhase(context,game);context=null;}
         if(game.equals(ConnectionWidget.LOL) && QueueAlerts.connection==null)LeagueWidgetDraft.stop();
     }
