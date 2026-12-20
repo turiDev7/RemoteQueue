@@ -1,10 +1,11 @@
 # Instrucciones de DraftLink
 
 - No mantener el emulador Android en ejecución. Pedir permiso al usuario antes de iniciarlo cuando sea necesario y cerrarlo al terminar las pruebas.
-- Iniciar el emulador en segundo plano con `-no-window` y `-WindowStyle Hidden`.
+- Iniciar el emulador en segundo plano con `-no-window`, `-no-audio` y `-WindowStyle Hidden`.
 - Después de cada tarea con cambios en la app o el puente, compilar e instalar el APK Dev actualizado en el emulador conectado conservando sus datos. Verificar la instalación. Si no está conectado, pedir permiso antes de iniciarlo y cerrar el emulador iniciado al terminar las pruebas.
 
 - Al iniciar cualquier chat nuevo dentro de este proyecto, lee primero AGENTS.md y PROJECT_STATE.md antes de planificar o modificar código. Es obligatorio.
+- Al empezar una tarea ejecuta `scripts/dev-task.ps1 -Action Begin`. Al terminar y verificar los cambios ejecuta `scripts/dev-task.ps1 -Action Finish`. El script publica Dev en un proceso oculto de una sola ejecución y espera su resultado. Para publicar un avance durante una tarea ejecuta `scripts/dev-task.ps1 -Action Publish`. No mantengas un vigilante Dev abierto.
 - Modifica solo las funciones y líneas necesarias. Conserva el resto del código y evita reescribir archivos enteros.
 - Al terminar cada tarea, actualiza obligatoriamente PROJECT_STATE.md con los cambios, la verificación y lo que quede pendiente.
 - Crea un commit por cada cambio realizado. Escribe los mensajes de commit en inglés.

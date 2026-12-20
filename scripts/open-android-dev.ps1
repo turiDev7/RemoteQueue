@@ -56,7 +56,7 @@ try {
         if (!$port) { throw 'No emulator port available.' }
         $serial = "emulator-$port"
         $startedSerial = $serial
-        Start-Process -FilePath $emulator -ArgumentList @('-avd', $Avd, '-port', "$port") | Out-Null
+        Start-Process -FilePath $emulator -ArgumentList @('-avd', $Avd, '-port', "$port", '-no-window', '-no-audio') -WindowStyle Hidden | Out-Null
     }
     $deadline = (Get-Date).AddMinutes(5)
     do {

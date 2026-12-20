@@ -106,11 +106,13 @@ function Publish-DevWindows {
     & $compiler @arguments
     if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de Windows.' }
     if ($BuildOnly) { Write-Host 'Windows Dev compilado.'; return }
+    $runningDev = @(Get-Process -Name DraftLink -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $windows 'DraftLink.exe') }).Count -gt 0
     Stop-DevTray
     New-Item -ItemType Directory -Force $windows | Out-Null
     foreach ($file in Get-ChildItem $payload -File) {
         Copy-Item $file.FullName $windows -Force
     }
+    if (!$runningDev) { Write-Host 'Windows Dev actualizado.'; return }
     $start = New-Object System.Diagnostics.ProcessStartInfo
     $start.FileName = Join-Path $windows 'DraftLink.exe'
     $start.Arguments = '--background'
@@ -194,12 +196,13 @@ function Install-DevAndroid {
     $apk = Join-Path $dev 'DraftLink-Dev.apk'
     $hash = (Get-FileHash $apk -Algorithm SHA256).Hash
     if ($script:installedHash -eq $hash -and $script:installedDevice -eq $device) { return }
-    $wasRunning = [bool](& $adb -s $device shell pidof dev.draftlink.dev)
     & $adb -s $device install -r -t $apk
     if ($LASTEXITCODE -ne 0) { throw 'ADB no pudo instalar el APK de desarrollo.' }
-    if ($wasRunning -or !$script:installedHash) {
-        & $adb -s $device shell am start -n 'dev.draftlink.dev/dev.draftlink.MainActivity' | Out-Null
-    }
+    $packagePath = (& $adb -s $device shell pm path dev.draftlink.dev | Select-Object -First 1).Trim()
+    if (!$packagePath.StartsWith('package:')) { throw 'No se encontró el paquete Dev instalado.' }
+    $remotePath = $packagePath.Substring(8)
+    $installedHash = ((& $adb -s $device shell sha256sum $remotePath) -split '\s+')[0]
+    if ($LASTEXITCODE -ne 0 -or $installedHash -ne $hash) { throw 'No coincide el SHA-256 del APK instalado.' }
     $script:installedHash = $hash
     $script:installedDevice = $device
     Write-Host "Android Dev instalado en $device."
@@ -207,10 +210,8 @@ function Install-DevAndroid {
 
 $windowsPaths = @('windows/Tray.cs','windows/TrayDesign.cs','windows/Updates.cs','bridge.mjs','league.mjs','loadout.mjs','pairing.mjs','valorant.mjs')
 $androidPaths = @('app/src','app/build.gradle','settings.gradle')
-$windowsStamp = ''
-$androidStamp = ''
-$script:installedHash = ''
-$script:installedDevice = ''
+$windowsStampFile = Join-Path $dev 'windows-source-stamp.txt'
+$androidStampFile = Join-Path $dev 'android-source-stamp.txt'
 $previousAndroidHome = $env:ANDROID_HOME
 $watcher = New-Object System.Threading.Mutex($false, 'Local\RemoteQueueDevWatcher')
 $ownsWatcher = $false
@@ -218,38 +219,28 @@ try { $ownsWatcher = $watcher.WaitOne(0) }
 catch [System.Threading.AbandonedMutexException] { $ownsWatcher = $true }
 if (!$ownsWatcher) {
     $watcher.Dispose()
-    throw 'RemoteQueue Dev ya está vigilando el proyecto en otra consola.'
+    throw 'Ya hay una publicación Dev en curso.'
 }
 Push-Location $root
 try {
-    Write-Host 'RemoteQueue Dev activo. Ctrl+C detiene la vigilancia.'
-    do {
-        if (!$Once -and !$BuildOnly -and !(Test-DevAutomaticUpdates)) {
-            Start-Sleep -Seconds 5
-            continue
+    if (!$SkipWindows) {
+        $stamp = Get-SourceStamp $windowsPaths
+        $old = if (Test-Path $windowsStampFile) { [IO.File]::ReadAllText($windowsStampFile) } else { '' }
+        if ($BuildOnly -or $stamp -ne $old -or !(Test-Path (Join-Path $windows 'DraftLink.exe'))) {
+            Publish-DevWindows
+            if (!$BuildOnly) { [IO.File]::WriteAllText($windowsStampFile,$stamp) }
         }
-        if (!$SkipWindows) {
-            $stamp = Get-SourceStamp $windowsPaths
-            if ($stamp -ne $windowsStamp) {
-                try { Publish-DevWindows; $windowsStamp = $stamp }
-                catch { Write-Warning $_.Exception.Message; if ($Once) { throw } }
-            }
+    }
+    if (!$SkipAndroid) {
+        $stamp = Get-SourceStamp $androidPaths
+        $old = if (Test-Path $androidStampFile) { [IO.File]::ReadAllText($androidStampFile) } else { '' }
+        if ($BuildOnly -or $stamp -ne $old -or !(Test-Path (Join-Path $dev 'DraftLink-Dev.apk'))) {
+            Publish-DevAndroid
+            if (!$BuildOnly) { [IO.File]::WriteAllText($androidStampFile,$stamp) }
         }
-        if (!$SkipAndroid) {
-            $stamp = Get-SourceStamp $androidPaths
-            if ($stamp -ne $androidStamp) {
-                try { Publish-DevAndroid; $androidStamp = $stamp }
-                catch { Write-Warning $_.Exception.Message; if ($Once) { throw } }
-            }
-            if ($androidStamp) {
-                if (!$BuildOnly) {
-                    try { Install-DevAndroid }
-                    catch { Write-Warning $_.Exception.Message; if ($Once) { throw } }
-                }
-            }
-        }
-        if (!$Once) { Start-Sleep -Seconds 5 }
-    } while (!$Once)
+        if (!$BuildOnly) { Install-DevAndroid }
+    }
+    Write-Host 'Publicación Dev terminada.'
 } finally {
     $env:ANDROID_HOME = $previousAndroidHome
     Pop-Location
