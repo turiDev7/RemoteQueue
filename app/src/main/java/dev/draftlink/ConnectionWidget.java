@@ -68,6 +68,12 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widget_sound,PendingIntent.getBroadcast(c,0,toggle,
             PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
     }
+    private static void openAppOnBackground(Context c,RemoteViews view,int id){
+        Intent open=Intent.makeMainActivity(new ComponentName(c,MainActivity.class))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        view.setOnClickPendingIntent(R.id.widget_root,PendingIntent.getActivity(c,id,open,
+            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+    }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
         if(action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
@@ -117,7 +123,6 @@ public final class ConnectionWidget extends AppWidgetProvider {
             height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,height);
         else width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,width);
         int level=layoutLevel(width,height);
-        boolean full=level==2;
         boolean summary=level>=1;
         boolean expanded=summary;
         State state=ConnectionMonitor.state();
@@ -222,9 +227,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
             view.setContentDescription(R.id.widget_primary,Language.t("Elegir agente"));
             view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,"valChoose"));
         }
-        Intent open=new Intent(context,MainActivity.class).setAction(Intent.ACTION_MAIN)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if(!full)view.setOnClickPendingIntent(R.id.widget_root,PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        openAppOnBackground(context,view,id);
         manager.updateAppWidget(id,view);
     }
     private static void renderLeagueDraft(Context c,AppWidgetManager manager,int id,int level){
@@ -258,6 +261,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
             LeagueWidgetDraft.actionId()+"_"+LeagueWidgetDraft.hover()):null);
         Intent toggle=new Intent(c,ConnectionWidget.class).setAction(TOGGLE);
         view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(c,id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        openAppOnBackground(c,view,id);
         manager.updateAppWidget(id,view);
     }
     private static void renderValorantDraft(Context c,AppWidgetManager manager,int id){
@@ -297,6 +301,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         Intent toggle=new Intent(c,ConnectionWidget.class).setAction(TOGGLE);
         view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(c,id,toggle,
             PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        openAppOnBackground(c,view,id);
         manager.updateAppWidget(id,view);
     }
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids){
