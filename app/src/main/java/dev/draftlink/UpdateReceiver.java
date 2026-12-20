@@ -8,7 +8,6 @@ import android.widget.Toast;
 
 public final class UpdateReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c,Intent intent){
-        if(c.getPackageName().endsWith(".dev"))return;
         String action=intent.getAction();
         if(Updates.CANCEL.equals(action)){
             Updates.dismiss(c,intent.getStringExtra("tag"));return;
@@ -19,7 +18,9 @@ public final class UpdateReceiver extends BroadcastReceiver {
                 Intent confirm=intent.getParcelableExtra(Intent.EXTRA_INTENT);
                 if(confirm!=null)c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             }else if(status!=PackageInstaller.STATUS_SUCCESS){
-                Toast.makeText(c,"No se pudo instalar la actualización",Toast.LENGTH_LONG).show();
+                String detail=intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                Toast.makeText(c,Language.t("No se pudo instalar la actualización")+
+                    (detail==null?"":" · "+detail),Toast.LENGTH_LONG).show();
             }
             return;
         }
