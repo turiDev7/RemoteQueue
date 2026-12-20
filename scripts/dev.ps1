@@ -156,11 +156,27 @@ function Find-AndroidSdk {
 function Publish-DevAndroid {
     $env:ANDROID_HOME = Find-AndroidSdk
     $gradleCommand = Find-Gradle
-    & $gradleCommand '-PdraftlinkDev=true' ':app:assembleDebug'
+    $revisionFile = Join-Path $dev 'android-revision.txt'
+    $previous = if (Test-Path $revisionFile) { [long](Get-Content $revisionFile -Raw) } else { 22L }
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1577836800L
+    $revision = [Math]::Max($previous + 1L, [Math]::Max(23L, $now))
+    Set-Content -LiteralPath $revisionFile -Value $revision
+    & $gradleCommand '-PdraftlinkDev=true' "-PdevRevision=$revision" ':app:assembleDebug'
     if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación Android.' }
     $apk = Join-Path $root 'app/build/outputs/apk/debug/app-debug.apk'
     if (!(Test-Path $apk)) { throw 'No se encontró el APK de desarrollo.' }
     Copy-Item $apk (Join-Path $dev 'DraftLink-Dev.apk') -Force
+    $metadata = Get-Content (Join-Path $root 'app/build/outputs/apk/debug/output-metadata.json') -Raw | ConvertFrom-Json
+    $tag = $metadata.elements[0].versionName
+    $manifest = @{tag=$tag;hash=(Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant();size=(Get-Item $apk).Length} | ConvertTo-Json -Compress
+    foreach ($directory in $windows,(Join-Path $stage 'Windows')) {
+        if (!(Test-Path $directory)) { continue }
+        $temporary = Join-Path $directory 'DraftLink.apk.tmp'
+        Copy-Item $apk $temporary -Force
+        Move-Item $temporary (Join-Path $directory 'DraftLink.apk') -Force
+        [IO.File]::WriteAllText((Join-Path $directory 'update-manifest.json.tmp'), $manifest)
+        Move-Item (Join-Path $directory 'update-manifest.json.tmp') (Join-Path $directory 'update-manifest.json') -Force
+    }
     Write-Host 'Android Dev compilado.'
 }
 

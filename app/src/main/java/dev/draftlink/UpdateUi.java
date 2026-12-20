@@ -4,6 +4,8 @@ import android.app.*;
 import android.content.*;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.widget.Toast;
 import java.io.File;
@@ -15,15 +17,22 @@ final class UpdateUi {
     private Bridge bridge;
     private AlertDialog dialog;
     private String noticeTitle,noticeMessage;
+    private final Handler timer=new Handler(Looper.getMainLooper());
+    private final Runnable devPoll=()->{if(resumed && devBuild() && bridge!=null){checkDev(false);scheduleDev();}};
+    private void scheduleDev(){timer.removeCallbacks(devPoll);if(resumed && devBuild() && bridge!=null)timer.postDelayed(devPoll,60000);}
     private boolean devBuild(){return activity.getPackageName().endsWith(".dev");}
     UpdateUi(MainActivity a){activity=a;if(!devBuild())Updates.schedule(a);}
     void start(Intent intent){
-        if(devBuild())return;
+        if(devBuild()){
+            if(Updates.UPDATE.equals(intent.getAction())){requested=true;if(bridge!=null)checkDev(true);}
+            return;
+        }
         boolean update=Updates.UPDATE.equals(intent.getAction());
         check(update,false);
     }
     void resume(){
         resumed=true;
+        scheduleDev();
         if(noticeTitle!=null)popup(noticeTitle,noticeMessage);
         if(settings){
             settings=false;
@@ -31,18 +40,19 @@ final class UpdateUi {
             else message("Permite instalar actualizaciones desde RemoteQueue para continuar.");
         }else show();
     }
-    void pause(){resumed=false;}
-    void close(){if(dialog!=null)dialog.dismiss();resumed=false;}
+    void pause(){resumed=false;timer.removeCallbacks(devPoll);}
+    void close(){if(dialog!=null)dialog.dismiss();pause();}
     void check(boolean manual){
         if(devBuild()){
-            if(manual)message("Modo desarrollo · Actualiza desde el script local.");
+            if(bridge==null){if(manual)message("Vincula el PC Dev para buscar actualizaciones por Wi-Fi.");return;}
+            checkDev(manual);
             return;
         }
         check(manual,false);
     }
     void connected(Bridge connection){
-        if(devBuild())return;
         bridge=connection;
+        if(devBuild()){checkDev(false);scheduleDev();return;}
         Updates.worker.execute(()->{
             Updates.Release release=null;
             try{release=Updates.local(activity,connection);}catch(Exception ignored){}
@@ -54,7 +64,28 @@ final class UpdateUi {
             });
         });
     }
-    void disconnected(){bridge=null;if(pending!=null && pending.bridge!=null)pending=null;}
+    private void checkDev(boolean manual){
+        if(checking || downloading || bridge==null)return;
+        checking=true;Bridge connection=bridge;
+        Updates.worker.execute(()->{
+            Updates.Release release=null;String error=null;
+            try{release=Updates.local(activity,connection);}catch(Exception e){error=e.getMessage();}
+            Updates.Release result=release;String failure=error;
+            activity.runOnUiThread(()->{
+                checking=false;
+                if(bridge!=connection || activity.isFinishing() || activity.isDestroyed())return;
+                boolean install=requested;requested=false;
+                if(failure!=null){if(manual)popup("No se pudieron consultar las actualizaciones",failure);return;}
+                pending=result;
+                if(result==null){if(manual)popup("Actualizaciones","No hay una versión Dev más reciente en el PC.");return;}
+                if(install){begin();return;}
+                if(manual || !Updates.dismissed(activity,result.tag)){
+                    Updates.notifyUpdate(activity,result);show();
+                }
+            });
+        });
+    }
+    void disconnected(){bridge=null;timer.removeCallbacks(devPoll);if(pending!=null && pending.bridge!=null)pending=null;}
     private void check(boolean manual,boolean install){
         if(downloading)return;
         requested|=install;

@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' version '9.1.1' }
 def draftlinkDev = providers.gradleProperty('draftlinkDev').orNull == 'true'
+def devRevision = draftlinkDev ? (providers.gradleProperty('devRevision').orNull?.toLong() ?:
+    Math.max(23L, (System.currentTimeMillis() / 1000L).longValue() - 1577836800L)) : 0L
+if (draftlinkDev && (devRevision < 23 || devRevision > 2100000000L)) throw new GradleException('Invalid Dev revision')
 android {
     namespace 'dev.draftlink'
     buildFeatures { buildConfig true }
@@ -8,8 +11,8 @@ android {
         applicationId 'dev.draftlink'
         minSdk 26
         targetSdk 36
-        versionCode 22
-        versionName '0.8.4'
+        versionCode = draftlinkDev ? devRevision.intValue() : 22
+        versionName = draftlinkDev ? "0.8.${devRevision}" : '0.8.4'
         buildConfigField 'boolean', 'REMOTEQUEUE_DEV', draftlinkDev.toString()
         manifestPlaceholders = [appLabel: draftlinkDev ? 'RemoteQueue Dev' : 'RemoteQueue']
     }

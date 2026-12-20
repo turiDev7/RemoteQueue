@@ -160,6 +160,8 @@ Run `./scripts/dev.ps1` from PowerShell in the repository root. It watches sourc
 
 Windows Dev uses ports 18787 and 18788, allowing the production connector to remain open. Android Dev uses `dev.draftlink.dev` and connects to the Dev connector. Windows Dev keeps separate pairing credentials. Ctrl+C stops the watcher and leaves the Windows app running.
 
+After installing a compatible Dev build once and pairing it using QR or PIN, use **Check for updates** to update over Wi-Fi. RemoteQueue Dev must be running on the PC and reachable on the local network. The app also checks for new builds every minute while its main screen is active. Android requests installation permission and confirmation. Dev APKs must use the same signing key.
+
 To create the desktop shortcut, run `./scripts/create-dev-shortcut.ps1`. Open **RemoteQueue Dev** to start the watcher. Keep its console open for automatic local builds and ADB installation.
 
 Requirements are .NET Framework 4.8, Node.js 24, Android SDK 36.1, Gradle 9.3.1 and ADB. Run `node artwork.mjs` once if artwork is missing. The first build may download dependencies. Windows dependencies are reused from `build/Windows` or the local ZIP in `outputs/`.

@@ -532,6 +532,7 @@ public class MainActivity extends Activity {
             game="valorant";
             startActivityForResult(new android.content.Intent(this,ValorantActivity.class),14);
         });
+        if(BuildConfig.REMOTEQUEUE_DEV && bridge!=null)button("Buscar actualizaciones",()->updates.check(true));
         button("Desconectar",this::pairing);
         button("Diagnóstico de conexión",this::showDiagnostics);
         timer.removeCallbacks(checkConnection);
