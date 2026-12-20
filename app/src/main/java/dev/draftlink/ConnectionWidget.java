@@ -24,6 +24,22 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(width>=150 && height>=90)return 1;
         return 0;
     }
+    static int textSize(int base,int width,int height){
+        if(width>=240 && height>=220)return base+2;
+        if(width>=190 && height>=175)return base+1;
+        return base;
+    }
+    private static void sizeSummaryText(RemoteViews view,int width,int height){
+        int unit=android.util.TypedValue.COMPLEX_UNIT_SP;
+        view.setTextViewTextSize(R.id.widget_game,unit,textSize(14,width,height));
+        view.setTextViewTextSize(R.id.widget_status,unit,textSize(10,width,height));
+        view.setTextViewTextSize(R.id.widget_primary,unit,textSize(12,width,height));
+        for(int item:new int[]{R.id.widget_stats,R.id.widget_alerts,R.id.widget_change_mode,R.id.widget_invite,R.id.widget_mode})
+            view.setTextViewTextSize(item,unit,textSize(11,width,height));
+        int memberSize=width>=320 && height>=220?12:width>=240 && height>=190?11:10;
+        for(int item:new int[]{R.id.widget_member_one,R.id.widget_member_two,R.id.widget_member_three,R.id.widget_member_four,R.id.widget_member_five})
+            view.setTextViewTextSize(item,unit,memberSize);
+    }
     static boolean showConnectionActions(State state){return state==State.CONNECTED || state==State.CHECKING;}
     static boolean inGame(String game,String phase){
         return (LOL.equals(game) && "InProgress".equals(phase)) || (VAL.equals(game) && "game".equals(phase));
@@ -148,6 +164,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         PairStore saved=new PairStore(context);
         if(disconnected)primary=saved.load()!=null && !saved.revoked()?"reconnect":"open";
         if(summary){
+            sizeSummaryText(view,width,height);
             boolean rosterVisible=!disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"));
             WidgetLobby.render(view,game,rosterVisible && height>=145);
             if(rosterVisible){
@@ -159,10 +176,11 @@ public final class ConnectionWidget extends AppWidgetProvider {
                 }
             }
             WidgetSummary.render(context,view,game,phase);
-            if(rosterVisible && height>=145 && height<165){
+            if(rosterVisible && height>=145 && height<185){
                 view.setViewVisibility(R.id.widget_rank_strip,View.GONE);
                 view.setViewVisibility(R.id.widget_mode,View.GONE);
             }
+            if(height<115)view.setViewVisibility(R.id.widget_rank_strip,View.GONE);
             if(height<210){
                 view.setViewVisibility(R.id.widget_match_one,View.GONE);
                 view.setViewVisibility(R.id.widget_match_two,View.GONE);

@@ -1,7 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center_vertical" android:padding="7dp" android:background="@drawable/widget_background">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="22dp"
+    android:orientation="vertical" android:padding="7dp" android:background="@drawable/widget_background">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:layout_weight="0.6"
         android:orientation="horizontal" android:gravity="center_vertical">
         <TextView android:id="@+id/widget_game" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:gravity="center_vertical" android:textColor="#E6C681"
@@ -15,7 +15,7 @@
     </LinearLayout>
     <ImageView android:id="@+id/widget_rank_strip" android:layout_width="match_parent" android:layout_height="22dp"
         android:scaleType="fitStart" android:visibility="gone"/>
-    <LinearLayout android:id="@+id/widget_members" android:layout_width="match_parent" android:layout_height="46dp"
+    <LinearLayout android:id="@+id/widget_members" android:layout_width="match_parent" android:layout_height="46dp" android:layout_weight="1.5"
         android:layout_marginTop="2dp" android:orientation="horizontal" android:visibility="gone">
         <TextView android:id="@+id/widget_member_one" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:layout_marginEnd="2dp" android:gravity="center" android:background="@drawable/widget_secondary_background"
@@ -33,7 +33,7 @@
             android:layout_weight="1" android:layout_marginEnd="2dp" android:gravity="center" android:background="@drawable/widget_secondary_background"
             android:textSize="10sp" android:maxLines="3" android:ellipsize="end" android:visibility="gone"/>
     </LinearLayout>
-    <LinearLayout android:id="@+id/widget_actions_row" android:layout_width="match_parent" android:layout_height="28dp"
+    <LinearLayout android:id="@+id/widget_actions_row" android:layout_width="match_parent" android:layout_height="28dp" android:layout_weight="1"
         android:layout_marginTop="2dp" android:orientation="horizontal">
         <TextView android:id="@+id/widget_primary" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:gravity="center" android:background="@drawable/widget_action_background"
@@ -48,7 +48,7 @@
             android:layout_weight="1" android:layout_marginStart="3dp" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:textColor="#E6C681" android:textSize="11sp" android:maxLines="1"/>
     </LinearLayout>
-    <LinearLayout android:id="@+id/widget_lobby_actions" android:layout_width="match_parent" android:layout_height="25dp"
+    <LinearLayout android:id="@+id/widget_lobby_actions" android:layout_width="match_parent" android:layout_height="25dp" android:layout_weight="1"
         android:layout_marginTop="3dp" android:orientation="horizontal">
         <TextView android:id="@+id/widget_change_mode" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:gravity="center" android:background="@drawable/widget_secondary_background"
@@ -57,7 +57,7 @@
             android:layout_weight="1" android:layout_marginStart="3dp" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:textColor="#B6C7D1" android:textSize="11sp" android:maxLines="1"/>
     </LinearLayout>
-    <TextView android:id="@+id/widget_mode" android:layout_width="match_parent" android:layout_height="19dp"
+    <TextView android:id="@+id/widget_mode" android:layout_width="match_parent" android:layout_height="19dp" android:layout_weight="0.5"
         android:gravity="center_vertical" android:textColor="#B6C7D1" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
         <ImageView android:id="@+id/widget_rank_icon" android:layout_width="22dp" android:layout_height="22dp"

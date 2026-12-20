@@ -4,6 +4,12 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionWidgetTest {
+    @Test public void widgetTextGrowsOnlyWhenThereIsRoom(){
+        assertEquals(12,ConnectionWidget.textSize(12,150,90));
+        assertEquals(13,ConnectionWidget.textSize(12,200,180));
+        assertEquals(14,ConnectionWidget.textSize(12,260,240));
+        assertEquals(12,ConnectionWidget.textSize(12,160,300));
+    }
     @Test public void widgetRecognizesClientRoleCasingAndBothPreferences()throws Exception{
         String[] roles={"top","jungle","middle","bottom","utility"};
         for(int i=0;i<roles.length;i++){
