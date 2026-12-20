@@ -3,6 +3,8 @@ package dev.draftlink;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 import org.json.*;
 import java.util.ArrayList;
@@ -82,6 +84,29 @@ public final class WidgetControlsActivity extends Activity {
                 if(list.length()==0)message.append(Language.t("Sin asignar"));
                 AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(Language.t("Equipo de la sala"))
                     .setMessage(message.toString()).setPositiveButton(Language.t("Cerrar"),(d,w)->finish());
+                if(!val && list.length()>0){
+                    LinearLayout roster=new LinearLayout(this);
+                    roster.setOrientation(LinearLayout.VERTICAL);
+                    roster.setPadding(dp(16),dp(8),dp(16),dp(8));
+                    for(int i=0;i<list.length();i++){
+                        JSONObject p=list.getJSONObject(i);
+                        LinearLayout row=new LinearLayout(this);
+                        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                        row.addView(Rift.text(this,(p.optBoolean("self")?"★ ":"")+p.optString("name")+
+                            (p.optBoolean("leader")?" ♛":""),15,Rift.GOLD),new LinearLayout.LayoutParams(0,-2,1));
+                        for(int slot=0;slot<2;slot++){
+                            String role=p.optString(slot==0?"first":"second");
+                            int index=WidgetRoleIcons.index(role);
+                            if(index<0)continue;
+                            View icon=LeagueRolePicker.badge(this,index,slot==0,false);
+                            icon.setContentDescription(Language.t(slot==0?"Posición principal":"Posición secundaria")+
+                                " · "+WidgetLobby.role(role));
+                            row.addView(icon,dp(32),dp(32));
+                        }
+                        roster.addView(row,-1,dp(40));
+                    }
+                    dialog.setMessage(null).setView(roster);
+                }
                 if(!val && state.optString("phase").equals("Lobby") &&
                     LeagueRolePreferences.supported(ConnectionWidget.queue(this)))
                     dialog.setNeutralButton(Language.t("Cambiar posiciones"),(d,w)->loadRoles());

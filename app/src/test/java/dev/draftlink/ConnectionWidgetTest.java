@@ -4,6 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionWidgetTest {
+    @Test public void widgetIconsRecognizeAllPreferencesAndUnknownRoles(){
+        String[] roles={"top","JUNGLE","middle","BOTTOM","utility","fill"};
+        for(int i=0;i<roles.length;i++)assertEquals(i,WidgetRoleIcons.index(roles[i]));
+        assertEquals(-1,WidgetRoleIcons.index(""));
+        assertEquals(-1,WidgetRoleIcons.index(null));
+        assertEquals(-1,WidgetRoleIcons.index("unknown"));
+    }
     @Test public void widgetTextGrowsOnlyWhenThereIsRoom(){
         assertEquals(12,ConnectionWidget.textSize(12,150,90));
         assertEquals(13,ConnectionWidget.textSize(12,200,180));

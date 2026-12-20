@@ -11,6 +11,29 @@ final class WidgetLobby {
     private static volatile JSONArray members=new JSONArray();
     private static final int[] SLOTS={R.id.widget_member_one,R.id.widget_member_two,R.id.widget_member_three,
         R.id.widget_member_four,R.id.widget_member_five};
+    private static final int[] NAMES={R.id.widget_member_one_name,R.id.widget_member_two_name,R.id.widget_member_three_name,
+        R.id.widget_member_four_name,R.id.widget_member_five_name};
+    private static final int[] FIRST={R.id.widget_member_one_first,R.id.widget_member_two_first,R.id.widget_member_three_first,
+        R.id.widget_member_four_first,R.id.widget_member_five_first};
+    private static final int[] SECOND={R.id.widget_member_one_second,R.id.widget_member_two_second,R.id.widget_member_three_second,
+        R.id.widget_member_four_second,R.id.widget_member_five_second};
+    static int[] nameIds(){return NAMES;}
+
+    static JSONObject localMember(String selected){
+        if(!selected.equals(game))return null;
+        JSONArray list=members;
+        for(int i=0;i<list.length();i++){
+            JSONObject p=list.optJSONObject(i);
+            if(p!=null && p.optBoolean("self"))return p;
+        }
+        return null;
+    }
+
+    static void localIcons(Context c,RemoteViews view,String selected){
+        JSONObject p=localMember(selected);
+        WidgetRoleIcons.render(c,view,R.id.widget_local_first,p==null?"":p.optString("first"),true);
+        WidgetRoleIcons.render(c,view,R.id.widget_local_second,p==null?"":p.optString("second"),false);
+    }
 
     static JSONArray roster(String selected,JSONObject state)throws JSONException{
         JSONArray out=new JSONArray();
@@ -54,7 +77,7 @@ final class WidgetLobby {
         }
         return "";
     }
-    static void render(RemoteViews view,String selected,boolean visible,android.app.PendingIntent editRoles){
+    static void render(Context c,RemoteViews view,String selected,boolean visible,android.app.PendingIntent editRoles){
         JSONArray list=members;
         boolean show=visible && selected.equals(game) && list.length()>0;
         view.setViewVisibility(R.id.widget_members,show?View.VISIBLE:View.GONE);
@@ -66,10 +89,10 @@ final class WidgetLobby {
             boolean self=p.optBoolean("self");
             String name=self?Language.t("Tú"):p.optString("name");
             String first=p.optString("first"),second=p.optString("second");
-            String roles=first.isEmpty()?"—":"① "+role(first);
-            if(!second.isEmpty())roles+="\n② "+role(second);
-            view.setTextViewText(SLOTS[i],(self?"★ ":"")+name+(self && editRoles!=null?" ✎":"")+"\n"+roles);
-            view.setTextColor(SLOTS[i],self?0xff89e4cf:0xffe6c681);
+            view.setTextViewText(NAMES[i],(self?"★ ":"")+name+(self && editRoles!=null?" ✎":""));
+            view.setTextColor(NAMES[i],self?0xff89e4cf:0xffe6c681);
+            WidgetRoleIcons.render(c,view,FIRST[i],first,true);
+            WidgetRoleIcons.render(c,view,SECOND[i],second,false);
             view.setContentDescription(SLOTS[i],p.optString("name")+", "+preferences(p)+
                 (self && editRoles!=null?", "+Language.t("Cambiar posiciones"):""));
         }

@@ -190,9 +190,10 @@ final class LeagueWidgetDraft {
                         canvas.drawBitmap(roleImage,null,new Rect(x+40,y+12,x+59,y+31),p);p.setColorFilter(null);
                     }
                     String label=role<0 && row==1?"—":roleLabel(role);
-                    p.setTextAlign(Paint.Align.CENTER);p.setTextSize(10);p.setTypeface(self?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
-                    p.setColor(self?0xff6fd9db:0xffe6c681);
-                    canvas.drawText((self?"★ ":"")+label,x+33,y+52,p);p.setTextAlign(Paint.Align.LEFT);
+                    if(self){
+                        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(11);p.setColor(0xff6fd9db);
+                        canvas.drawText("★",x+33,y+52,p);p.setTextAlign(Paint.Align.LEFT);
+                    }
                     if(self)desc.append(Language.t("Tú")).append(" · ");
                     desc.append(label).append(" ");
                 }

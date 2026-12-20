@@ -37,7 +37,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         for(int item:new int[]{R.id.widget_stats,R.id.widget_alerts,R.id.widget_change_mode,R.id.widget_invite,R.id.widget_mode})
             view.setTextViewTextSize(item,unit,textSize(11,width,height));
         int memberSize=width>=320 && height>=220?12:width>=240 && height>=190?11:10;
-        for(int item:new int[]{R.id.widget_member_one,R.id.widget_member_two,R.id.widget_member_three,R.id.widget_member_four,R.id.widget_member_five})
+        for(int item:WidgetLobby.nameIds())
             view.setTextViewTextSize(item,unit,memberSize);
     }
     static boolean showConnectionActions(State state){return state==State.CONNECTED || state==State.CHECKING;}
@@ -167,13 +167,16 @@ public final class ConnectionWidget extends AppWidgetProvider {
             sizeSummaryText(view,width,height);
             boolean rosterVisible=!disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"));
             boolean editRoles=game.equals(LOL) && phase.equals("Lobby") && LeagueRolePreferences.supported(queue(context));
-            WidgetLobby.render(view,game,rosterVisible && height>=145,editRoles?action(context,game,"roles"):null);
+            WidgetLobby.render(context,view,game,rosterVisible && height>=145,editRoles?action(context,game,"roles"):null);
             if(rosterVisible){
                 view.setOnClickPendingIntent(R.id.widget_members,action(context,game,"roster"));
                 view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
                 if(height<145){
                     String role=WidgetLobby.localRole(game);
-                    if(!role.isEmpty())view.setTextViewText(R.id.widget_status,"★ "+Language.t("Tú")+" · "+role);
+                    if(!role.isEmpty()){
+                        view.setTextViewText(R.id.widget_status,"★ "+Language.t("Tú"));
+                        WidgetLobby.localIcons(context,view,game);
+                    }
                 }
             }
             WidgetSummary.render(context,view,game,phase);
@@ -209,7 +212,10 @@ public final class ConnectionWidget extends AppWidgetProvider {
         }
         if(!summary && !disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"))){
             String role=WidgetLobby.localRole(game);
-                    if(!role.isEmpty())view.setTextViewText(R.id.widget_status,"★ "+Language.t("Tú")+" · "+role);
+            if(!role.isEmpty()){
+                view.setTextViewText(R.id.widget_status,"★ "+Language.t("Tú"));
+                WidgetLobby.localIcons(context,view,game);
+            }
             view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
         }
         if(!disconnected && inGame(game,phase)){
@@ -243,8 +249,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(draft)view.setViewVisibility(R.id.widget_decline,View.VISIBLE);
         if(!summary && game.equals(LOL) && phase.equals("ChampSelect") && !disconnected){
             int role=LeagueWidgetDraft.localRole();
-            view.setTextViewText(R.id.widget_status,role<0?Language.t("Champ Select"):
-                Language.t("Tú")+" · "+LeagueWidgetDraft.roleLabel(role));
+            view.setTextViewText(R.id.widget_status,role<0?Language.t("Champ Select"):Language.t("Tú"));
+            if(role>=0)WidgetRoleIcons.render(context,view,R.id.widget_local_first,LeagueRolePreferences.ROLES[role],true);
             view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"draftBoard"));
             view.setTextViewText(R.id.widget_primary,"▾");
             view.setContentDescription(R.id.widget_primary,Language.t("Elegir campeón"));
@@ -275,7 +281,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         String label=turn.equals("ban")?"Fase de vetos":turn.equals("pick")?"Tu elección":
             turn.equals("intent")?"Fase de preselección":"Esperando turno";
         int role=LeagueWidgetDraft.localRole();
-        view.setTextViewText(R.id.widget_status,Language.t(label)+(role<0?"":" · ★ "+Language.t("Tú")+" · "+LeagueWidgetDraft.roleLabel(role)));
+        view.setTextViewText(R.id.widget_status,Language.t(label)+(role<0?"":" · ★ "+Language.t("Tú")));
+        if(role>=0)WidgetRoleIcons.render(c,view,R.id.widget_local_first,LeagueRolePreferences.ROLES[role],true);
         android.graphics.Bitmap board=LeagueWidgetDraft.board();
         if(board!=null)view.setImageViewBitmap(R.id.widget_draft_board,board);
         view.setContentDescription(R.id.widget_draft_board,LeagueWidgetDraft.description());
