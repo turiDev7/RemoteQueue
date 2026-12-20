@@ -39,6 +39,8 @@ public class MainActivity extends Activity {
         }
     };
     private Demo demo;
+    private boolean demoSuspended;
+    private String widgetGame="";
     private boolean demoMenu, valorantPreview;
     private boolean demoBackgroundAlerts;
     private LeagueAlertPhase.Kind demoAlertKind=LeagueAlertPhase.Kind.NONE;
@@ -113,6 +115,7 @@ public class MainActivity extends Activity {
 
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        readWidgetIntent(getIntent());
         Language.init(this);
         try{artwork=new JSONObject(skinData());}catch(Exception e){artwork=new JSONObject();}
         try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("demo.json"),"UTF-8"))){
@@ -162,6 +165,7 @@ public class MainActivity extends Activity {
         status = label("", 34, 0xffffe2a8);
         status.setTypeface(android.graphics.Typeface.SERIF,1);
         info = label("", 15, 0xffffce89);
+        manualReconnectOnly=getPreferences(MODE_PRIVATE).getBoolean("appDisconnected",false);
         pairing();
         updates=new UpdateUi(this);
         updates.start(getIntent());
@@ -169,8 +173,24 @@ public class MainActivity extends Activity {
     }
     protected void onNewIntent(android.content.Intent intent){
         super.onNewIntent(intent);
+        readWidgetIntent(intent);
+        if(bridge!=null && !widgetGame.isEmpty())timer.post(this::openWidgetGame);
         if(updates!=null && Updates.UPDATE.equals(intent.getAction()))updates.start(intent);
         if(ConnectionWidget.DIAGNOSTICS.equals(intent.getAction()))timer.post(this::showDiagnostics);
+    }
+    private void readWidgetIntent(android.content.Intent intent){
+        if(ConnectionWidget.OPEN_GAME.equals(intent.getAction())){
+            String selected=intent.getStringExtra("game");
+            if(ConnectionWidget.LOL.equals(selected) || ConnectionWidget.VAL.equals(selected))widgetGame=selected;
+        }
+    }
+    private void openWidgetGame(){
+        String selected=widgetGame;widgetGame="";
+        if(selected.equals(ConnectionWidget.LOL))openLeague();
+        else if(selected.equals(ConnectionWidget.VAL)){
+            game="valorant";
+            startActivityForResult(new android.content.Intent(this,ValorantActivity.class),14);
+        }
     }
 
     private String skinData()throws java.io.IOException{return assetLine("art/skins.json");}
@@ -295,6 +315,7 @@ public class MainActivity extends Activity {
     }
     private void pairing() {
         ConnectionMonitor.demo(false);
+        demoSuspended=false;
         demoMenu=false;
         autoAccept.setVisibility(View.GONE);
         if(bridge!=null)manualReconnectOnly=true;
@@ -319,7 +340,7 @@ public class MainActivity extends Activity {
         if(updates!=null)updates.disconnected();
         game="";
         if(demo!=null){QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE);demoAlertKind=LeagueAlertPhase.Kind.NONE;}
-        demo=null;
+        WidgetDemo.detach(demo);demo=null;
         catalog=null; latest=null; waiting.clear();
         busy = false;
         previous = "";
@@ -380,6 +401,7 @@ public class MainActivity extends Activity {
                 demoMenu=false;
                 try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("demo.json"),"UTF-8"))){
                     demo=new Demo(reader.readLine(),artwork.toString(),assetLine("classic-roster.json"));
+                    WidgetDemo.attach(this,demo);
                     ConnectionMonitor.demo(true);
                     demoBackgroundAlerts=false;
                     autoAccept.setChecked(false);
@@ -423,7 +445,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(n,result,data);
         if(n==8 && result==RESULT_OK && data!=null) connect(data.getStringExtra("code"));
         if(n==14 && result==Bridge.RESULT_PC_REVOKED)forgetRevoked();
-        else if(n==14 && result==RESULT_FIRST_USER)pairing();
+        else if(n==14 && result==RESULT_FIRST_USER){rememberAppDisconnect("valorant");pairing();}
         if(n==15){
             valorantPreview=false;
             showDemoGames();
@@ -502,6 +524,14 @@ public class MainActivity extends Activity {
                 QueueAlerts.connection=result;
                 game="";
                 chooseGame();
+                if(!widgetGame.isEmpty()){timer.post(this::openWidgetGame);return;}
+                String resume=getPreferences(MODE_PRIVATE).getString("resumeAfterAppDisconnect","");
+                getPreferences(MODE_PRIVATE).edit().remove("resumeAfterAppDisconnect").remove("appDisconnected").apply();
+                if(resume.equals("lol")){openLeague();return;}
+                if(resume.equals("valorant")){
+                    game="valorant";
+                    startActivityForResult(new android.content.Intent(this,ValorantActivity.class),14);return;
+                }
                 if((QueueAlerts.autoAccept(this) || QueueAlerts.backgroundEnabled(this)) && getPreferences(MODE_PRIVATE).getBoolean("resumeLeague",false))
                     openLeague();
     }
@@ -511,11 +541,31 @@ public class MainActivity extends Activity {
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",false).apply();
         chooseGame();
     }
+    private void rememberAppDisconnect(String gameName){
+        getPreferences(MODE_PRIVATE).edit().putBoolean("appDisconnected",true)
+            .putString("resumeAfterAppDisconnect",gameName).apply();
+        manualReconnectOnly=true;
+    }
+    private void disconnectLobbyApp(){
+        if(demo!=null){
+            WidgetDemo.detach(demo);
+            demoSuspended=true;generation++;busy=false;waiting.clear();timer.removeCallbacks(poll);ConnectionMonitor.demo(false);
+            autoAccept.setVisibility(View.GONE);clear();status.setText(Language.t("App desconectada"));
+            section("La sala se conserva.");
+            button("Reconectar app",()->{
+                demoSuspended=false;WidgetDemo.attach(this,demo);ConnectionMonitor.demo(true);previous="";poll.run();
+            });
+            return;
+        }
+        rememberAppDisconnect("lol");pairing();
+    }
     private void backFromModes(){
         if(demo!=null){pairing();showDemoGames();}
         else leaveLeague();
     }
     private void openLeague(){
+        if(demo==null)ConnectionWidget.selectGame(this,ConnectionWidget.LOL);
+        else WidgetDemo.attach(this,demo);
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",true).apply();
         game="lol";
         autoAccept.setChecked(QueueAlerts.autoAccept(this));
@@ -627,7 +677,7 @@ public class MainActivity extends Activity {
     public void onResume() {
         super.onResume();visible=true;QueueAlerts.inApp=true;
         ConnectionMonitor.listen(networkRetry);
-        if(demo!=null)ConnectionMonitor.demo(true);
+        if(demo!=null && !demoSuspended)ConnectionMonitor.demo(true);
         if(bridge!=null && bridge.isRevoked()){forgetRevoked();return;}
         if(game.equals("lol"))previous="";
         QueueAlerts.resumeMonitoring();
@@ -643,13 +693,14 @@ public class MainActivity extends Activity {
         timer.removeCallbacks(tickDraftClock);timer.post(tickDraftClock);
         timer.removeCallbacks(tickPenalty);timer.post(tickPenalty);
         if(bridge==null && demo==null)timer.post(retryConnection);
+        if(demoSuspended)return;
         if(demo!=null || game.equals("lol"))poll.run();
         else if(bridge!=null && game.equals("valorant"))chooseGame();
         else if(bridge!=null)timer.post(checkConnection);
         if(chatDialog!=null && chatDialog.isShowing())timer.post(chatPoll);
     }
     public void onPause() { visible=false; ConnectionMonitor.unlisten(networkRetry); Bridge.pauseHeartbeat(); if(demo!=null)ConnectionMonitor.demo(false); QueueAlerts.inApp=false; if(updates!=null)updates.pause(); timer.removeCallbacks(checkConnection);timer.removeCallbacks(poll);timer.removeCallbacks(chatPoll);timer.removeCallbacks(retryConnection);timer.removeCallbacks(tickDraftClock);timer.removeCallbacks(tickPenalty); super.onPause(); }
-    public void onDestroy() { stopAlerts(); if(demo!=null)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE); timer.removeCallbacks(chatPoll); timer.removeCallbacks(tickPenalty); if(chatDialog!=null)chatDialog.dismiss(); if(penaltyDialog!=null)penaltyDialog.dismiss(); generation++; if(updates!=null)updates.close(); worker.shutdownNow(); super.onDestroy(); }
+    public void onDestroy() { WidgetDemo.detach(demo);stopAlerts(); if(demo!=null)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE); timer.removeCallbacks(chatPoll); timer.removeCallbacks(tickPenalty); if(chatDialog!=null)chatDialog.dismiss(); if(penaltyDialog!=null)penaltyDialog.dismiss(); generation++; if(updates!=null)updates.close(); worker.shutdownNow(); super.onDestroy(); }
 
     private void request(String action, Object a, Object b) {
         if (bridge == null && demo == null) return;
@@ -1458,6 +1509,7 @@ public class MainActivity extends Activity {
         dialog.show();Rift.skin(dialog);
     }
     private void render(JSONObject state) {
+        if(demo==null)ConnectionWidget.publish(this,ConnectionWidget.LOL,state.optString("phase"),state.optInt("queue",0));
         autoAccept.setVisibility(View.VISIBLE);
         penaltyNotice=null;
         draftClock=null;
@@ -1536,6 +1588,7 @@ public class MainActivity extends Activity {
                 footer.setPadding(dp(16),dp(4),dp(16),dp(8));
                 footer.addView(search,-1,dp(54));dock.addView(footer,-1,-2);
                 button("Historial y rango",()->HistoryActivity.open(this,false,demo!=null));
+                button("Desconectar app",this::disconnectLobbyApp);
                 break;
             case "Matchmaking":case "ReadyCheck":
                 status.setText(Language.t(phase.equals("ReadyCheck")?"Partida encontrada":"Buscando partida"));

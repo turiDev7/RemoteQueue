@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
+import android.view.View;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
@@ -14,6 +17,44 @@ import static dev.draftlink.ConnectionPolicy.State;
 
 public final class ConnectionWidget extends AppWidgetProvider {
     static final String DIAGNOSTICS="dev.draftlink.DIAGNOSTICS";
+    static final String OPEN_GAME="dev.draftlink.OPEN_GAME",TOGGLE="dev.draftlink.WIDGET_TOGGLE";
+    static final String LOL="lol",VAL="valorant";
+    private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-actions",0);}
+    static String game(Context c){return prefs(c).getString("game",LOL);}
+    static void selectGame(Context c,String game){
+        if(!game.equals(LOL) && !game.equals(VAL))return;
+        prefs(c).edit().putString("game",game).apply();updateAll(c);
+    }
+    static int queue(Context c){return prefs(c).getInt("lolQueue",420);}
+    static String phase(Context c,String game){return prefs(c).getString(game+"Phase","");}
+    static void markDemo(Context c,String game){prefs(c).edit().putString("demoGame",game).apply();selectGame(c,game);}
+    static void clearPhase(Context c,String game){prefs(c).edit().remove(game+"Phase").remove("demoGame").apply();updateAll(c);}
+    static void resetDemo(Context c){
+        String game=prefs(c).getString("demoGame","");
+        if(!game.isEmpty())clearPhase(c,game);
+    }
+    static void publish(Context c,String game,String phase,int queue){
+        SharedPreferences p=prefs(c);
+        if(phase.isEmpty() || (phase.equals(p.getString(game+"Phase","")) && (queue<=0 || queue==p.getInt("lolQueue",420))))return;
+        SharedPreferences.Editor edit=p.edit().putString(game+"Phase",phase);
+        if(game.equals(LOL) && (queue==400 || queue==420 || queue==440 || queue==450 || queue==480 || queue==2400 || queue==1700 || queue==1750 || queue==4310))edit.putInt("lolQueue",queue);
+        edit.apply();updateAll(c);
+    }
+    static String primary(String game,String phase){
+        if(phase.equals("Matchmaking") || phase.equals("queue"))return "cancel";
+        if(game.equals(LOL) && phase.equals("ReadyCheck"))return "accept";
+        if(phase.isEmpty() || phase.equals("None") || phase.equals("Lobby") || phase.equals("lobby"))return "search";
+        return "open";
+    }
+    static String actionLabel(String action){
+        switch(action){case "search":return Language.t("Buscar partida");case "cancel":return Language.t("Cancelar búsqueda");
+            case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");default:return Language.t("Abrir");}
+    }
+    private static PendingIntent action(Context c,String game,String action){
+        Intent intent=new Intent(c,WidgetActionActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
+            .putExtra("game",game).putExtra("action",action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        return PendingIntent.getActivity(c,0,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
     static String label(State state){
         switch(state){
             case CONNECTED:return Language.t("Conectado");
@@ -38,16 +79,30 @@ public final class ConnectionWidget extends AppWidgetProvider {
         Bundle options=manager.getAppWidgetOptions(id);
         int width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,110);
         int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,48);
-        boolean expanded=width>=220 && height>=100;
+        boolean expanded=width>=220 && height>=190;
         RemoteViews view=new RemoteViews(context.getPackageName(),expanded?R.layout.connection_widget_expanded:R.layout.connection_widget_compact);
         State state=ConnectionMonitor.state();
-        if(!expanded && width<160)view.setTextViewText(R.id.widget_title,"RQ");
         String status=state==State.CONNECTED?Language.t("Verificado")+" "+time(context,ConnectionMonitor.verifiedAt()):label(state);
         view.setTextViewText(R.id.widget_status,status);
+        if(WidgetDemo.active(game(context)))view.setTextViewText(R.id.widget_status,Language.t("Demo local"));
         if(expanded){
             view.setTextViewText(R.id.widget_detail,Language.t("Última verificación")+" · "+time(context,ConnectionMonitor.verifiedAt()));
             view.setTextViewText(R.id.widget_diagnostics,Language.t("Diagnóstico de conexión"));
         }
+        String game=game(context),phase=phase(context,game),primary=primary(game,phase);
+        boolean ready=game.equals(LOL) && phase.equals("ReadyCheck");
+        view.setTextViewText(R.id.widget_primary,expanded?actionLabel(primary):
+            primary.equals("search")?"▶":primary.equals("cancel")?"■":primary.equals("accept")?"✓":"↗");
+        view.setContentDescription(R.id.widget_primary,actionLabel(primary));
+        view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,primary));
+        view.setTextViewText(R.id.widget_game,(game.equals(LOL)?(expanded?"League of Legends":"LoL"):"VALORANT")+
+            (WidgetDemo.active(game)?"":"  ⇄"));
+        Intent toggle=new Intent(context,ConnectionWidget.class).setAction(TOGGLE);
+        view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(context,id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        view.setTextViewText(R.id.widget_decline,expanded?actionLabel("decline"):"×");
+        view.setContentDescription(R.id.widget_decline,actionLabel("decline"));
+        view.setViewVisibility(R.id.widget_decline,ready?View.VISIBLE:View.GONE);
+        view.setOnClickPendingIntent(R.id.widget_decline,action(context,game,"decline"));
         view.setContentDescription(R.id.widget_diagnostics,Language.t("Diagnóstico de conexión"));
         Intent open=new Intent(context,MainActivity.class).setAction(Intent.ACTION_MAIN)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -58,6 +113,13 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids){
         for(int id:ids)update(context,manager,id);
+    }
+    @Override public void onReceive(Context context,Intent intent){
+        if(TOGGLE.equals(intent.getAction())){
+            if(!WidgetDemo.active(game(context)))selectGame(context,game(context).equals(LOL)?VAL:LOL);
+            return;
+        }
+        super.onReceive(context,intent);
     }
     @Override public void onAppWidgetOptionsChanged(Context context,AppWidgetManager manager,int id,Bundle options){
         update(context,manager,id);

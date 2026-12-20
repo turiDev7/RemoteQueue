@@ -3,11 +3,15 @@
     android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp"
     android:background="@drawable/widget_background">
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-        <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        <TextView android:id="@+id/widget_game" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="RemoteQueue" android:textColor="#E6C681" android:textStyle="bold" android:textSize="14sp" android:maxLines="1"/>
         <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textColor="#E4EAF0" android:textSize="11sp" android:maxLines="2" android:ellipsize="end"/>
     </LinearLayout>
-    <TextView android:id="@+id/widget_diagnostics" android:layout_width="44dp" android:layout_height="match_parent"
+    <TextView android:id="@+id/widget_decline" android:layout_width="32dp" android:layout_height="match_parent"
+        android:gravity="center" android:textColor="#F28C83" android:textSize="18sp"/>
+    <TextView android:id="@+id/widget_primary" android:layout_width="48dp" android:layout_height="match_parent"
+        android:gravity="center" android:textColor="#E6C681" android:textSize="12sp"/>
+    <TextView android:id="@+id/widget_diagnostics" android:layout_width="36dp" android:layout_height="match_parent"
         android:gravity="center" android:text="ⓘ" android:textColor="#E6C681" android:textSize="22sp"/>
 </LinearLayout>

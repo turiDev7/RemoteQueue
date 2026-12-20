@@ -75,6 +75,7 @@ public final class ValorantAlerts extends Service {
             JSONObject state=reply;
             timer.post(()->{
                 if(!running)return;
+                if(state!=null)ConnectionWidget.publish(this,ConnectionWidget.VAL,state.optString("phase"),0);
                 if(client.isRevoked()){
                     QueueAlerts.revokeConnection(this,client);watching=false;stopSelf();return;
                 }

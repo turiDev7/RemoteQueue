@@ -24,7 +24,7 @@ public final class ValorantActivity extends Activity {
     private Bridge bridge;
     private ValorantDemo demo;
     private boolean active,busy;
-    private boolean played;
+    private boolean played,demoSuspended;
     private boolean alertStarted,permissionAsked;
     private String phaseSeen="",agentRole="";
     private long queueSince,selectDeadline;
@@ -59,6 +59,7 @@ public final class ValorantActivity extends Activity {
                 StringBuilder json=new StringBuilder();String line;
                 while((line=in.readLine())!=null)json.append(line);
                 demo=new ValorantDemo(json.toString());
+                WidgetDemo.attach(this,demo);
                 try(java.util.Scanner roles=new java.util.Scanner(getAssets().open("valorant/agent-roles.json"),"UTF-8").useDelimiter("\\A")){
                     demo.setAgentRoles(new JSONObject(roles.next()));
                 }
@@ -66,7 +67,7 @@ public final class ValorantActivity extends Activity {
                 Toast.makeText(this,Language.t("No se pudo cargar la demo."),Toast.LENGTH_LONG).show();
                 finish();return;
             }
-        }else bridge=QueueAlerts.connection;
+        }else {bridge=QueueAlerts.connection;ConnectionWidget.selectGame(this,ConnectionWidget.VAL);}
         ScrollView scroll=new ScrollView(this);
         viewport=scroll;
         scroll.setBackground(new ValorantStyle.Backdrop());
@@ -94,9 +95,9 @@ public final class ValorantActivity extends Activity {
                 v.post(()->{if(last!=null)render(last);});
         });
     }
-    @Override public void onResume(){super.onResume();active=true;if(bridge!=null)Bridge.startHeartbeat(bridge);if(demo!=null)ConnectionMonitor.demo(true);timer.post(tick);timer.post(clockTick);}
+    @Override public void onResume(){super.onResume();active=true;if(demoSuspended)return;if(bridge!=null)Bridge.startHeartbeat(bridge);if(demo!=null)ConnectionMonitor.demo(true);timer.post(tick);timer.post(clockTick);}
     @Override public void onPause(){active=false;Bridge.pauseHeartbeat();if(demo!=null)ConnectionMonitor.demo(false);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);super.onPause();}
-    @Override public void onDestroy(){timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);worker.shutdownNow();images.shutdownNow();super.onDestroy();}
+    @Override public void onDestroy(){WidgetDemo.detach(demo);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);worker.shutdownNow();images.shutdownNow();super.onDestroy();}
     private TextView label(String s,int size,int color){
         TextView t=Rift.text(this,s,size,color);t.setPadding(0,dp(8),0,dp(8));panel.addView(t);return t;
     }
@@ -107,9 +108,10 @@ public final class ValorantActivity extends Activity {
         panel.addView(b,lp);b.setOnClickListener(v->action.run());
     }
     private void poll(){
-        if(!active)return;
+        if(!active || demoSuspended)return;
         if(bridge==null && demo==null){finish();return;}
         if(!busy)send("valState",null,null,data->{
+            if(demoSuspended)return;
             if(data.has("error")){if(info!=null)info.setText(data.optString("error"));else{
                 panel.removeAllViews();label("RemoteQueue",30,Rift.GOLD);
                 info=label(data.optString("error"),16,Rift.IVORY);
@@ -287,6 +289,7 @@ public final class ValorantActivity extends Activity {
         }
     }
     private void render(JSONObject data){
+        if(demo==null)ConnectionWidget.publish(this,ConnectionWidget.VAL,data.optString("phase"),0);
         last=data;panel.removeAllViews();clockText=null;
         if(lockFooter!=null){lockFooter.setVisibility(View.GONE);lockFooter.setOnClickListener(null);}
         String phase=data.optString("phase");
@@ -328,7 +331,7 @@ public final class ValorantActivity extends Activity {
         }
         backLink();
         if(phase.equals("lobby"))action("Historial y rango",false,()->HistoryActivity.open(this,true,demo!=null));
-        if(demo==null && phase.equals("lobby"))action("Desconectar",false,this::disconnect);
+        if(phase.equals("lobby"))action("Desconectar app",false,this::disconnectLobbyApp);
     }
     private void renderSelection(JSONObject data){
         JSONObject map=data.optJSONObject("map");
@@ -455,6 +458,17 @@ public final class ValorantActivity extends Activity {
     }
     private void disconnect(){
         setResult(RESULT_FIRST_USER);finish();
+    }
+    private void disconnectLobbyApp(){
+        if(demo==null){disconnect();return;}
+        WidgetDemo.detach(demo);
+        demoSuspended=true;timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);ConnectionMonitor.demo(false);
+        panel.removeAllViews();clockText=null;lockFooter.setVisibility(View.GONE);
+        heading("App desconectada",28,ValorantStyle.WHITE);
+        heading("La sala se conserva.",16,ValorantStyle.MUTED);
+        action("Reconectar app",true,()->{
+            demoSuspended=false;WidgetDemo.attach(this,demo);ConnectionMonitor.demo(true);previous="";timer.post(tick);timer.post(clockTick);
+        });
     }
     private String selectionState(String state){
         switch(state){

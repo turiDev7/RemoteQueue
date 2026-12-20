@@ -23,6 +23,10 @@ final class Language {
         words.put("Esperando resultados","Waiting for results");
         words.put("Primera elección","First pick");
         words.put("Tu equipo","Your team");
+        words.put("Desconectar app","Disconnect app");
+        words.put("App desconectada","App disconnected");
+        words.put("La sala se conserva.","Your lobby stays open.");
+        words.put("Reconectar app","Reconnect app");
         words.put("Equipo rival","Enemy team");
         String[] statsWords={"Ver historial y rango|View history and rank","Historial y rango|History and rank","Rango competitivo|Competitive rank",
             "Partidas recientes|Recent matches","Sin rango disponible|Rank unavailable","Sin resultado|Result unavailable",
