@@ -6,6 +6,7 @@
 
 - Al iniciar cualquier chat nuevo dentro de este proyecto, lee primero AGENTS.md y PROJECT_STATE.md antes de planificar o modificar código. Es obligatorio.
 - Al empezar una tarea ejecuta `scripts/dev-task.ps1 -Action Begin`. Al terminar y verificar los cambios ejecuta `scripts/dev-task.ps1 -Action Finish`. El script publica Dev en un proceso oculto de una sola ejecución y espera su resultado. Para publicar un avance durante una tarea ejecuta `scripts/dev-task.ps1 -Action Publish`. No mantengas un vigilante Dev abierto.
+- Después de cada tarea con cambios que afecten a la app móvil, envía automáticamente la actualización Dev al último móvil vinculado por Wi-Fi. Al finalizar la publicación, comprueba que el servidor temporal de actualizaciones esté disponible y, si falta, inícialo oculto mediante `scripts/serve-dev-update.ps1`. No solicites al usuario que abra una terminal. Android puede requerir que acepte la instalación. Comprueba la descarga cuando sea posible y comunica si la instalación queda sin confirmar.
 - Modifica solo las funciones y líneas necesarias. Conserva el resto del código y evita reescribir archivos enteros.
 - Al terminar cada tarea, actualiza obligatoriamente PROJECT_STATE.md con los cambios, la verificación y lo que quede pendiente.
 - Crea un commit por cada cambio realizado. Escribe los mensajes de commit en inglés.
