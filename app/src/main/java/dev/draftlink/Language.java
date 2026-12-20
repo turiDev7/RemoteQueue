@@ -14,6 +14,14 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("Modo","Mode");
+        words.put("Invitar","Invite");
+        words.put("Historial","History");
+        words.put("Buscar","Search");
+        words.put("Abrir","Open");
+        words.put("Cancelar","Cancel");
+        words.put("Acción completada","Action completed");
+        words.put("Invitación enviada a ","Invitation sent to ");
         words.put("Cambiar croma del aspecto equipado","Change equipped skin chroma");
         words.put("El aspecto equipado no tiene cromas disponibles","The equipped skin has no available chromas");
         words.put("Tiempo de cola no disponible","Queue time unavailable");

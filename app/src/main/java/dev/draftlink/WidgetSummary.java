@@ -8,7 +8,7 @@ import org.json.*;
 
 /** Small, local widget controls and cached summaries for both games. */
 final class WidgetSummary {
-    private static final int[] QUEUES={480,400,420,440,4310,2400,450,1700,1750};
+    static final int[] QUEUES={480,400,420,440,4310,2400,450,1700,1750};
     private static final String[] NAMES={"Swiftplay","Draft Pick","Solo/Dúo","Flexible","Classic 5v5","ARAM: Mayhem","ARAM","Arena clásica","Arena 3x6"};
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-summary",0);}
     static void clearChoice(Context c,String game){prefs(c).edit().remove(game+"Choice").apply();}
@@ -16,7 +16,7 @@ final class WidgetSummary {
     static void rememberMode(Context c,String mode){
         if(mode!=null && !mode.isEmpty())prefs(c).edit().putString("valorantMode",mode).apply();
     }
-    private static String leagueMode(int id){
+    static String leagueMode(int id){
         for(int i=0;i<QUEUES.length;i++)if(QUEUES[i]==id)return Language.t(NAMES[i]);
         return Language.t("Sin elegir");
     }
@@ -31,10 +31,10 @@ final class WidgetSummary {
         ConnectionWidget.updateAll(c);
         if(open)refresh(c,game);
     }
-    private static JSONObject read(Context c,String game,String command,Object arg)throws Exception{
+    static JSONObject read(Context c,String game,String command,Object arg)throws Exception{
         return read(c,game,command,arg,null);
     }
-    private static JSONObject read(Context c,String game,String command,Object arg,Object second)throws Exception{
+    static JSONObject read(Context c,String game,String command,Object arg,Object second)throws Exception{
         if(WidgetDemo.active(game)){
             JSONObject result=WidgetDemo.send(game,command,arg,second);
             if(result.has("error"))throw new IllegalStateException();
@@ -118,9 +118,29 @@ final class WidgetSummary {
             ConnectionWidget.publish(c,game,"Lobby",next);
         }
     }
+    static void selectLeagueMode(Context c,int queue)throws Exception{
+        boolean supported=false;
+        for(int id:QUEUES)if(id==queue)supported=true;
+        if(!supported)throw new IllegalArgumentException();
+        JSONObject state=read(c,ConnectionWidget.LOL,"state",null);
+        String phase=state.optString("phase");
+        if(!phase.equals("Lobby") && !phase.equals("None"))throw new IllegalStateException();
+        read(c,ConnectionWidget.LOL,"lobby",queue);
+        ConnectionWidget.publish(c,ConnectionWidget.LOL,"Lobby",queue);
+    }
+    static void selectValorantMode(Context c,String queue)throws Exception{
+        JSONObject state=read(c,ConnectionWidget.VAL,"valState",null);
+        JSONArray queues=state.optJSONArray("queues");
+        if(!state.optString("phase").equals("lobby") || !state.optBoolean("owner") || queues==null)
+            throw new IllegalStateException();
+        boolean supported=false;
+        for(int i=0;i<queues.length();i++)if(queue.equals(queues.optString(i)))supported=true;
+        if(!supported)throw new IllegalArgumentException();
+        read(c,ConnectionWidget.VAL,"valQueueType",queue);rememberMode(c,queue);
+    }
     static void render(Context c,RemoteViews view,String game,String phase){
         boolean val=game.equals(ConnectionWidget.VAL),open=prefs(c).getBoolean(game+"Open",false);
-        String mode=val?HistoryActivity.modeName(true,prefs(c).getString("valorantMode","unrated")):leagueMode(ConnectionWidget.queue(c));
+        String mode=val?ValorantActivity.modeName(prefs(c).getString("valorantMode","unrated")):leagueMode(ConnectionWidget.queue(c));
         boolean lobby=phase.isEmpty() || phase.equals("None") || phase.equals("Lobby") || phase.equals("lobby");
         view.setTextViewText(R.id.widget_mode,Language.t("Modo de juego")+" · "+mode+(lobby?"  ⇄":""));
         view.setTextViewText(R.id.widget_alerts,Language.t("Avisos en segundo plano")+" · "+Language.t(alerts(c,game)?"Activados":"Desactivados"));

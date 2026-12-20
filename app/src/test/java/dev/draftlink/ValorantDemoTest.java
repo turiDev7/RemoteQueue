@@ -6,6 +6,13 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.Assert.*;
 
 public class ValorantDemoTest {
+    @Test public void widgetModeAndInviteStayLocal()throws Exception{
+        assertTrue(demo.send("valQueueType","competitive",null).getBoolean("ok"));
+        assertEquals("competitive",demo.send("valState",null,null).getString("queue"));
+        assertTrue(demo.send("valInvite","friend2",null).getBoolean("ok"));
+        assertEquals("Nova#EUW",demo.send("valState",null,null).getString("invited"));
+        assertTrue(demo.send("valQueueType","invalid",null).has("error"));
+    }
     @Test public void widgetSearchAndCancelUpdateTheDemoPhase()throws Exception{
         demo.send("valQueue",null,null);
         assertEquals("queue",demo.send("valState",null,null).getString("phase"));

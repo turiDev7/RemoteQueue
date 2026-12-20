@@ -1561,6 +1561,8 @@ public class MainActivity extends Activity {
                 else if(queues[mode]==480)section("Configura los campeones en el cliente de League.");
                 else if(queues[mode]==4310)classicPositions(state);
                 invitations(state);
+                if(demo!=null && state.has("invitedFriend"))
+                    section(Language.t("Invitación enviada a ")+state.optString("invitedFriend"));
                 JSONArray members=state.optJSONArray("members");
                 lobbyTeamHeader(state,members==null?0:members.length());
                 for(int i=0;members!=null && i<members.length();i++)member(members.optJSONObject(i),group[mode]==0 && queues[mode]!=480);

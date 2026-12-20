@@ -4,6 +4,7 @@ import org.json.*;
 
 final class Demo {
     private String partyType="closed";
+    private String invitedFriend="";
     private String phase="Lobby",turn="ban";
     private long started;
     private long penaltyUntil;
@@ -190,6 +191,10 @@ final class Demo {
                 return classicCatalog;
             case "championFavorites":return new JSONObject().put("favorites",catalog.getJSONObject("favorites"));
             case "friends":return new JSONObject("{friends:[{name:'Luna#EUW',id:'1',online:true,folder:'General'},{name:'Draco#MID',id:'2',folder:'General'}]}");
+            case "invite":
+                if(!phase.equals("Lobby") || guestLeader!=-1 || !"1".equals(a))
+                    return new JSONObject().put("error","Amigo no disponible");
+                invitedFriend="Luna#EUW";break;
             case "pages":return new JSONObject().put("pages",pages).put("canCreate",pages.length()<3)
                 .put("freeSlots",Math.max(0,3-pages.length()));
             case "createPage":
@@ -342,6 +347,7 @@ final class Demo {
                         .put("leader",guestLeader==i).put("manage",guestLeader==-1?"demo-"+i:""));
                 }
                 state.put("invites",invites).put("queue",queue).put("first",first).put("second",second).put("third",third).put("members",members);
+                if(!invitedFriend.isEmpty() && phase.equals("Lobby"))state.put("invitedFriend",invitedFriend);
                 if(queue==480 && phase.equals("Lobby"))state.put("quickSlots",quickSlots).put("quickPartySize",1);
                 if(phase.equals("Lobby"))state.put("partyType",partyType).put("canChangePrivacy",guestLeader==-1);
                 if(queue==400 || queue==420 || queue==440){

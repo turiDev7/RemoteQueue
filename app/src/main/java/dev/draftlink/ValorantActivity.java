@@ -559,7 +559,7 @@ public final class ValorantActivity extends Activity {
             default:return state;
         }
     }
-    private String modeName(String queue){
+    static String modeName(String queue){
         switch(queue.toLowerCase(java.util.Locale.ROOT)){
             case "unrated":return Language.t("Sin clasificación");
             case "competitive":return Language.t("Competitivo");

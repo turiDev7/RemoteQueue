@@ -6,6 +6,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LeagueDemoTest {
+    @Test public void widgetModeAndInviteStayLocal()throws Exception{
+        Demo demo=new Demo("{}","{}");
+        assertTrue(demo.send("lobby",440,null).getBoolean("ok"));
+        assertEquals(440,demo.send("state",null,null).getInt("queue"));
+        assertTrue(demo.send("invite","1",null).getBoolean("ok"));
+        assertEquals("Luna#EUW",demo.send("state",null,null).getString("invitedFriend"));
+        assertTrue(demo.send("invite","missing",null).has("error"));
+    }
     @Test public void widgetSearchAndCancelUpdateTheDemoPhase() throws Exception {
         Demo demo=new Demo("{}","{}");
         assertTrue(demo.send("search",null,"widget").optBoolean("ok"));
