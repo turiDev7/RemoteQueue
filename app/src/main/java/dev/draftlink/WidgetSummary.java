@@ -24,6 +24,20 @@ final class WidgetSummary {
         if(WidgetDemo.active(game))return game.equals(ConnectionWidget.LOL)?WidgetDemo.leagueAlerts():WidgetDemo.valorantAlerts();
         return game.equals(ConnectionWidget.LOL)?QueueAlerts.backgroundEnabled(c):ValorantAlerts.enabled(c);
     }
+    static void toggleAlerts(Context c,String game){
+        if(!alerts(c,game) && !c.getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())
+            throw new IllegalStateException();
+        if(WidgetDemo.active(game)){
+            if(game.equals(ConnectionWidget.LOL))WidgetDemo.leagueAlerts(!WidgetDemo.leagueAlerts());
+            else WidgetDemo.valorantAlerts(!WidgetDemo.valorantAlerts());
+        }else if(game.equals(ConnectionWidget.LOL)){
+            boolean enabled=!QueueAlerts.backgroundEnabled(c);QueueAlerts.setBackgroundEnabled(c,enabled);
+            if(enabled)QueueAlerts.startBackground(c);else QueueAlerts.stopBackground(c);
+        }else{
+            boolean enabled=!ValorantAlerts.enabled(c);ValorantAlerts.setEnabled(c,enabled);
+            if(enabled && "queue".equals(ConnectionWidget.phase(c,game))){ValorantAlerts.watch(c);ValorantAlerts.start(c);}
+        }
+    }
     static boolean statsOpen(Context c,String game){return prefs(c).getBoolean(game+"Open",false);}
     static void toggleStats(Context c,String game)throws Exception{
         boolean open=!prefs(c).getBoolean(game+"Open",false);
@@ -45,6 +59,43 @@ final class WidgetSummary {
         JSONObject result=bridge.send(command,arg,second);
         if(result.has("error"))throw new IllegalStateException();
         return result;
+    }
+    static JSONObject valorantSelf(JSONObject state){
+        if(state==null)return null;
+        String self=state.optString("self");
+        JSONArray team=state.optJSONArray("team");
+        for(int i=0;!self.isEmpty() && team!=null && i<team.length();i++){
+            JSONObject player=team.optJSONObject(i);
+            if(player!=null && self.equals(player.optString("id")))return player;
+        }
+        return null;
+    }
+    static JSONArray valorantChoices(JSONObject state)throws JSONException{
+        JSONArray result=new JSONArray();
+        if(state==null || !state.optString("phase").equals("select"))return result;
+        JSONObject self=valorantSelf(state);
+        if(self==null || self.optString("state").equalsIgnoreCase("locked"))return result;
+        java.util.Set<String> used=new java.util.HashSet<>();
+        JSONArray team=state.optJSONArray("team");
+        for(int i=0;team!=null && i<team.length();i++){
+            JSONObject p=team.optJSONObject(i);
+            if(p!=null && p!=self && p.optString("state").equalsIgnoreCase("locked"))used.add(p.optString("agent"));
+        }
+        for(JSONObject agent:ValorantAgents.filter(state.optJSONArray("agents"),""))
+            if(agent.optBoolean("available",true) && !used.contains(agent.optString("id")))result.put(agent);
+        return result;
+    }
+    static void selectValorant(Context c,String match,String agent,boolean lock)throws Exception{
+        JSONObject state=read(c,ConnectionWidget.VAL,"valState",null);
+        if(!state.optString("phase").equals("select") || match.isEmpty() || !match.equals(state.optString("match")))
+            throw new IllegalStateException();
+        JSONObject self=valorantSelf(state);
+        if(self==null || self.optString("state").equalsIgnoreCase("locked"))throw new IllegalStateException();
+        if(lock){
+            if(agent.isEmpty() || !agent.equals(self.optString("agent")) ||
+                !self.optString("state").equalsIgnoreCase("selected"))throw new IllegalStateException();
+        }else if(ValorantWidgetDraft.find(valorantChoices(state),agent)==null)throw new IllegalStateException();
+        read(c,ConnectionWidget.VAL,lock?"valLock":"valSelect",agent);
     }
     static void draftAction(Context c,String game,boolean confirm)throws Exception{
         boolean val=game.equals(ConnectionWidget.VAL);

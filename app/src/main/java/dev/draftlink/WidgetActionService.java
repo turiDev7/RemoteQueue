@@ -17,7 +17,7 @@ public final class WidgetActionService extends Service {
     }
     private final LocalBinder binder=new LocalBinder();
     private void runAction(String game,String action,Runnable done){
-        boolean draftLock=action.startsWith("draftLock_");
+        boolean draftLock=action.startsWith("draftLock_") || action.startsWith("valLock_");
         if((!ConnectionWidget.LOL.equals(game) && !ConnectionWidget.VAL.equals(game)) ||
             (!draftLock && !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm","reconnect","playAgain").contains(action))){
             done.run();return;
@@ -50,25 +50,18 @@ public final class WidgetActionService extends Service {
             QueueAlerts.connection=client;ConnectionMonitor.start(client);ConnectionService.start(this);return;
         }
         if(action.equals("stats")){WidgetSummary.toggleStats(this,game);return;}
+        if(action.startsWith("valLock_") && game.equals(ConnectionWidget.VAL)){
+            String[] parts=action.split("_",-1);
+            if(parts.length!=3)throw new IllegalArgumentException();
+            WidgetSummary.selectValorant(this,parts[1],parts[2],true);return;
+        }
         if(action.startsWith("draftLock_") && game.equals(ConnectionWidget.LOL)){
             String[] parts=action.split("_");
             if(parts.length!=4)throw new IllegalArgumentException();
             WidgetSummary.lockLeagueChampion(this,parts[1],Integer.parseInt(parts[2]),Integer.parseInt(parts[3]));return;
         }
         if(action.equals("alerts")){
-            if(!WidgetSummary.alerts(this,game) && !getSystemService(NotificationManager.class).areNotificationsEnabled())
-                throw new IllegalStateException();
-            if(WidgetDemo.active(game)){
-                if(game.equals(ConnectionWidget.LOL))WidgetDemo.leagueAlerts(!WidgetDemo.leagueAlerts());
-                else WidgetDemo.valorantAlerts(!WidgetDemo.valorantAlerts());
-            }else if(game.equals(ConnectionWidget.LOL)){
-                boolean enabled=!QueueAlerts.backgroundEnabled(this);QueueAlerts.setBackgroundEnabled(this,enabled);
-                if(enabled)QueueAlerts.startBackground(this);else QueueAlerts.stopBackground(this);
-            }else{
-                boolean enabled=!ValorantAlerts.enabled(this);ValorantAlerts.setEnabled(this,enabled);
-                if(enabled && "queue".equals(ConnectionWidget.phase(this,game))){ValorantAlerts.watch(this);ValorantAlerts.start(this);}
-            }
-            return;
+            WidgetSummary.toggleAlerts(this,game);return;
         }
         if(action.equals("mode")){WidgetSummary.nextMode(this,game);return;}
         if(action.equals("choose") || action.equals("confirm")){WidgetSummary.draftAction(this,game,action.equals("confirm"));return;}

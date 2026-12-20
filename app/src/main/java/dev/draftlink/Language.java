@@ -14,6 +14,12 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("Abrir app","Open app");
+        words.put("¿Confirmar agente?","Confirm agent?");
+        words.put("Elección de agente","Agent Select");
+        words.put("Perfiles del equipo","Team profiles");
+        words.put("Elegir agente","Choose agent");
+        words.put("Más tarde","Later");
         words.put("Silenciar sonido","Mute sound");
         words.put("Activar sonido","Enable sound");
         words.put("V","W");

@@ -12,6 +12,8 @@
     </LinearLayout>
     <ImageView android:id="@+id/widget_sound" android:layout_width="24dp" android:layout_height="24dp"
         android:src="@drawable/widget_sound_on" android:scaleType="fitCenter"/>
+    <TextView android:id="@+id/widget_more" android:layout_width="22dp" android:layout_height="match_parent"
+        android:gravity="center" android:text="⋮" android:textColor="#E6C681" android:textSize="18sp" android:visibility="gone"/>
     <TextView android:id="@+id/widget_decline" android:layout_width="32dp" android:layout_height="match_parent"
         android:gravity="center" android:textColor="#F28C83" android:textSize="18sp"/>
     <TextView android:id="@+id/widget_primary" android:layout_width="48dp" android:layout_height="match_parent"

@@ -10,6 +10,7 @@ final class ValorantDemo {
     private String phase="lobby",queue="unrated",selected="",invited="";
     private long transition,selectedAt;
     private boolean locked;
+    private int matchNumber;
     private final LongSupplier clock;
 
     ValorantDemo(String json)throws JSONException{this(json,System::currentTimeMillis);}
@@ -77,7 +78,7 @@ final class ValorantDemo {
     private void update(){
         if(transition==0 || clock.getAsLong()<transition)return;
         transition=0;
-        if(phase.equals("queue")){phase="select";selected="";locked=false;selectedAt=clock.getAsLong();}
+        if(phase.equals("queue")){phase="select";selected="";locked=false;selectedAt=clock.getAsLong();matchNumber++;}
         else if(phase.equals("select") && locked)phase="game";
     }
     synchronized JSONObject send(String action,Object a,Object b)throws JSONException{
@@ -95,6 +96,7 @@ final class ValorantDemo {
                     .put("cardImage","valorant/card-"+(i+1)+".png").put("ready",true));
                 state.put("members",members);
                 if(phase.equals("select")){
+                    state.put("match","demo-"+matchNumber);
                     JSONArray team=new JSONArray();
                     team.put(new JSONObject().put("id","self").put("agent",selected)
                         .put("name","Tú").put("cardImage","valorant/card-1.png")

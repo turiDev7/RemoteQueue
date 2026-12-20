@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 import java.util.Date;
+import org.json.JSONObject;
 import static dev.draftlink.ConnectionPolicy.State;
 
 public final class ConnectionWidget extends AppWidgetProvider {
@@ -69,7 +70,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
-        if(action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard")){
+        if(action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
+            action.equals("more") || action.equals("valChoose") || action.equals("valBoard")){
             Intent controls=new Intent(c,WidgetControlsActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
                 .putExtra("game",game).putExtra("control",action)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
@@ -103,6 +105,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     static void updateAll(Context context){
         AppWidgetManager manager=AppWidgetManager.getInstance(context);
         WidgetRank.start(context);
+        ValorantWidgetDraft.start(context);
         for(int id:manager.getAppWidgetIds(new ComponentName(context,ConnectionWidget.class)))update(context,manager,id);
     }
     private static void update(Context context,AppWidgetManager manager,int id){
@@ -123,8 +126,13 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(summary && game.equals(LOL) && phase.equals("ChampSelect") && !disconnected){
             renderLeagueDraft(context,manager,id,level);return;
         }
+        if(summary && game.equals(VAL) && phase.equals("select") && !disconnected){
+            renderValorantDraft(context,manager,id);return;
+        }
         RemoteViews view=new RemoteViews(context.getPackageName(),summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
         soundControl(context,view);
+        view.setViewVisibility(R.id.widget_more,game.equals(VAL)?View.VISIBLE:View.GONE);
+        if(game.equals(VAL))view.setOnClickPendingIntent(R.id.widget_more,action(context,game,"more"));
         WidgetRank.render(context,view,game);
         view.setTextViewText(R.id.widget_status,state==State.CONNECTED?"● "+Language.t("Conectado"):label(state));
         if(state!=State.CONNECTED)view.setTextColor(R.id.widget_status,0xffb6c7d1);
@@ -163,7 +171,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         Intent toggle=new Intent(context,ConnectionWidget.class).setAction(TOGGLE);
         view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(context,id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         boolean ready=!disconnected && game.equals(LOL) && phase.equals("ReadyCheck");
-        boolean draft=summary && !disconnected && (phase.equals("ChampSelect") || phase.equals("select"));
+        boolean draft=summary && !disconnected && phase.equals("ChampSelect");
         if(draft){
             view.setTextViewText(R.id.widget_status,WidgetSummary.choice(context,game));
             view.setTextViewText(R.id.widget_primary,Language.t(game.equals(LOL)?"Elegir campeón":"Siguiente agente"));
@@ -189,6 +197,12 @@ public final class ConnectionWidget extends AppWidgetProvider {
             view.setContentDescription(R.id.widget_primary,Language.t("Elegir campeón"));
             view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,"draftChoose"));
             view.setViewVisibility(R.id.widget_decline,View.GONE);
+        }
+        if(!summary && game.equals(VAL) && phase.equals("select") && !disconnected){
+            view.setTextViewText(R.id.widget_status,Language.t("Elección de agente"));
+            view.setTextViewText(R.id.widget_primary,"▾");
+            view.setContentDescription(R.id.widget_primary,Language.t("Elegir agente"));
+            view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,"valChoose"));
         }
         Intent open=new Intent(context,MainActivity.class).setAction(Intent.ACTION_MAIN)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -222,12 +236,52 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(c,id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         manager.updateAppWidget(id,view);
     }
+    private static void renderValorantDraft(Context c,AppWidgetManager manager,int id){
+        RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
+        soundControl(c,view);WidgetRank.render(c,view,VAL);
+        view.setViewVisibility(R.id.widget_more,View.VISIBLE);
+        view.setOnClickPendingIntent(R.id.widget_more,action(c,VAL,"more"));
+        view.setTextViewText(R.id.widget_game,"VALORANT  ⇄");
+        view.setTextViewText(R.id.widget_status,Language.t("Elección de agente"));
+        JSONObject draftState=ValorantWidgetDraft.state();
+        if(draftState!=null && draftState.optJSONObject("map")!=null){
+            String map=draftState.optJSONObject("map").optString("name");
+            if(!map.isEmpty())view.setTextViewText(R.id.widget_status,map);
+        }
+        long deadline=ValorantWidgetDraft.deadline();
+        if(deadline>0 && android.os.Build.VERSION.SDK_INT>=24){
+            view.setViewVisibility(R.id.widget_val_clock,View.VISIBLE);
+            view.setChronometerCountDown(R.id.widget_val_clock,true);
+            view.setChronometer(R.id.widget_val_clock,deadline,null,true);
+        }
+        android.graphics.Bitmap board=ValorantWidgetDraft.board();
+        if(board!=null)view.setImageViewBitmap(R.id.widget_draft_board,board);
+        view.setContentDescription(R.id.widget_draft_board,ValorantWidgetDraft.description());
+        view.setOnClickPendingIntent(R.id.widget_draft_board,action(c,VAL,"valBoard"));
+        JSONObject self=WidgetSummary.valorantSelf(ValorantWidgetDraft.state());
+        boolean locked=self!=null && self.optString("state").equalsIgnoreCase("locked");
+        String agent=self==null?"":self.optString("agent");
+        JSONObject state=ValorantWidgetDraft.state();
+        String match=state==null?"":state.optString("match");
+        boolean confirm=!locked && !agent.isEmpty();
+        view.setTextViewText(R.id.widget_primary,Language.t("Elegir agente"));
+        view.setViewVisibility(R.id.widget_primary,locked?View.GONE:View.VISIBLE);
+        view.setOnClickPendingIntent(R.id.widget_primary,action(c,VAL,"valChoose"));
+        view.setTextViewText(R.id.widget_decline,Language.t("Fijar agente"));
+        view.setViewVisibility(R.id.widget_decline,confirm?View.VISIBLE:View.GONE);
+        view.setOnClickPendingIntent(R.id.widget_decline,confirm?action(c,VAL,"valLock_"+match+"_"+agent):null);
+        Intent toggle=new Intent(c,ConnectionWidget.class).setAction(TOGGLE);
+        view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(c,id,toggle,
+            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        manager.updateAppWidget(id,view);
+    }
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids){
         WidgetRank.start(context);
+        ValorantWidgetDraft.start(context);
         LeagueWidgetDraft.start(context);
         for(int id:ids)update(context,manager,id);
     }
-    @Override public void onDisabled(Context context){LeagueWidgetDraft.stop();WidgetRank.stop();}
+    @Override public void onDisabled(Context context){LeagueWidgetDraft.stop();ValorantWidgetDraft.stop();WidgetRank.stop();}
     @Override public void onReceive(Context context,Intent intent){
         if(TOGGLE.equals(intent.getAction())){
             if(!WidgetDemo.active(game(context)))selectGame(context,game(context).equals(LOL)?VAL:LOL);
@@ -237,6 +291,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     @Override public void onAppWidgetOptionsChanged(Context context,AppWidgetManager manager,int id,Bundle options){
         WidgetRank.start(context);
+        ValorantWidgetDraft.start(context);
         update(context,manager,id);
     }
 }

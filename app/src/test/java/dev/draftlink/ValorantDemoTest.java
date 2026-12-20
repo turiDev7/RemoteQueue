@@ -63,6 +63,16 @@ public class ValorantDemoTest {
         time.addAndGet(1000);
         assertEquals(remaining-1000000000L,demo.send("valState",null,null).getLong("remaining"));
     }
+    @Test public void widgetChoicesRespectTheCurrentSelectionAndMatch()throws Exception{
+        assertEquals(0,WidgetSummary.valorantChoices(demo.send("valState",null,null)).length());
+        demo.send("valQueue",null,null);time.addAndGet(15000);
+        JSONObject state=demo.send("valState",null,null);
+        assertFalse(state.getString("match").isEmpty());
+        assertEquals(1,WidgetSummary.valorantChoices(state).length());
+        assertEquals("jett",WidgetSummary.valorantChoices(state).getJSONObject(0).getString("id"));
+        state.getJSONArray("team").getJSONObject(0).put("state","locked");
+        assertEquals(0,WidgetSummary.valorantChoices(state).length());
+    }
     @Test public void simulatesInvitesAndEquippingOwnedSkins()throws Exception{
         assertEquals(2,demo.send("valFriends",null,null).getJSONArray("friends").length());
         demo.send("valInvite","friend1",null);
