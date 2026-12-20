@@ -70,7 +70,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
-        if(action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
+        if(action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
             action.equals("more") || action.equals("runes") || action.equals("swaps") || action.equals("valChoose") || action.equals("valBoard")){
             Intent controls=new Intent(c,WidgetControlsActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
                 .putExtra("game",game).putExtra("control",action)
@@ -140,6 +140,16 @@ public final class ConnectionWidget extends AppWidgetProvider {
         PairStore saved=new PairStore(context);
         if(disconnected)primary=saved.load()!=null && !saved.revoked()?"reconnect":"open";
         if(summary){
+            boolean rosterVisible=!disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"));
+            WidgetLobby.render(view,game,rosterVisible && height>=145);
+            if(rosterVisible){
+                view.setOnClickPendingIntent(R.id.widget_members,action(context,game,"roster"));
+                view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
+                if(height<145){
+                    String role=WidgetLobby.localRole(game);
+                    if(!role.isEmpty())view.setTextViewText(R.id.widget_status,Language.t("Tú")+" · ≈ "+role);
+                }
+            }
             WidgetSummary.render(context,view,game,phase);
             if(height<210){
                 view.setViewVisibility(R.id.widget_match_one,View.GONE);
@@ -165,6 +175,11 @@ public final class ConnectionWidget extends AppWidgetProvider {
             }
             if(!disconnected && (phase.equals("Matchmaking") || phase.equals("queue")))view.setTextViewText(R.id.widget_status,Language.t("Buscando partida"));
             else if(!disconnected && phase.equals("ReadyCheck"))view.setTextViewText(R.id.widget_status,Language.t("¡Partida encontrada!"));
+        }
+        if(!summary && !disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"))){
+            String role=WidgetLobby.localRole(game);
+            if(!role.isEmpty())view.setTextViewText(R.id.widget_status,Language.t("Tú")+" · ≈ "+role);
+            view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
         }
         view.setTextViewText(R.id.widget_game,(game.equals(LOL)?(width>=200 && expanded?"League of Legends":"LoL"):"VALORANT")+
             (WidgetDemo.active(game)?"":"  ⇄"));

@@ -458,7 +458,27 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
       }catch{} // The client may still be transitioning into the pick turn.
     }
   }
-  if(action==='widgetDraft')return widgetDraftSnapshot(phase,session)
+  if(action==='widgetDraft'){
+    const snapshot=widgetDraftSnapshot(phase,session)
+    if(['Lobby','Matchmaking'].includes(phase)){
+      const room=await get(lobby).catch(()=>null)
+      snapshot.members=await Promise.all((room?.members || []).map(async p=>{
+        const hidden=p.nameVisibilityType && !['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase())
+        const key=p.puuid || (p.summonerId>0?'id:'+p.summonerId:'')
+        let name=hidden?'':p.gameName || p.summonerName || (key && draftNames.get(key)) || await memberName(get,p)
+        if(!hidden && key && name){
+          if(draftNames.size>=100)draftNames.clear()
+          draftNames.set(key,name)
+        }
+        return {
+        name:name || (p.isLocalPlayer?'Tú':'Invocador'),
+        self:!!p.isLocalPlayer,leader:!!p.isLeader,first:p.firstPositionPreference || '',
+        second:p.secondPositionPreference || ''
+        }
+      }))
+    }
+    return snapshot
+  }
   const locked=local?.championId>0 && (session.actions.flat().some(x=>x.type==='pick' &&
     x.actorCellId===local.cellId && x.completed) || session.timer?.phase==='FINALIZATION' ||
     !session.actions.flat().some(x=>x.type==='pick' && x.actorCellId===local.cellId))
@@ -526,7 +546,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         manage:memberAction(room,String(p.puuid || p.summonerId))?String(p.puuid || p.summonerId):undefined,
         profile:!p.isLocalPlayer && p.puuid && (!p.nameVisibilityType ||
           ['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))?p.puuid:undefined,
-        icon:p.summonerIconId,leader:!!p.isLeader,
+        icon:p.summonerIconId,leader:!!p.isLeader,self:!!p.isLocalPlayer,
         first:p.firstPositionPreference,second:p.secondPositionPreference
       })))
     }

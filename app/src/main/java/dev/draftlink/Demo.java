@@ -336,7 +336,7 @@ final class Demo {
                     .put("readyRemainingMs",Math.max(0,10000-(now-started)));
                 int penalty=(int)Math.max(0,(penaltyUntil-System.nanoTime()/1000000L+999)/1000);
                 state.put("penaltySeconds",penalty).put("dodgePenaltySeconds",penalty);
-                JSONArray members=new JSONArray().put(new JSONObject().put("name",Language.t("Tú"))
+                JSONArray members=new JSONArray().put(new JSONObject().put("name",Language.t("Tú")).put("self",true)
                     .put("leader",guestLeader==-1).put("first",first).put("second",second).put("icon",29));
                 String[] names={"Luna#EUW","Draco#MID","Raptor","Scuttle Crab"};
                 String[] roles={"JUNGLE","TOP","BOTTOM","UTILITY"};

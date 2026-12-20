@@ -42,6 +42,12 @@ final class ValorantWidgetDraft {
             if(!demo && ConnectionMonitor.state()!=ConnectionPolicy.State.CONNECTED)return;
             JSONObject phase=WidgetSummary.read(c,ConnectionWidget.VAL,demo?"valState":"valAlertState",null);
             String next=phase.optString("phase");
+            if(!ConnectionWidget.VAL.equals(ConnectionWidget.game(c)))return;
+            if(next.equals("lobby") || next.equals("queue")){
+                JSONObject lobby=demo?phase:WidgetSummary.read(c,ConnectionWidget.VAL,"valState",null);
+                if(!ConnectionWidget.VAL.equals(ConnectionWidget.game(c)))return;
+                if(WidgetLobby.update(ConnectionWidget.VAL,lobby))main.post(()->ConnectionWidget.updateAll(c));
+            }else if(WidgetLobby.update(ConnectionWidget.VAL,phase))main.post(()->ConnectionWidget.updateAll(c));
             if(next.equals("select")){
                 JSONObject full=demo?phase:WidgetSummary.read(c,ConnectionWidget.VAL,"valState",null);
                 long remaining=full.optLong("remaining",-1);

@@ -38,6 +38,7 @@ public final class WidgetControlsActivity extends Activity {
         if("statsDialog".equals(control)){
             HistoryActivity.open(this,val,WidgetDemo.active(game));finish();return;
         }
+        if("roster".equals(control)){showLobbyRoster();return;}
         if("draftChoose".equals(control) && !val){loadChampions();return;}
         if("draftBoard".equals(control) && !val){showDraftBoard();return;}
         if("runes".equals(control) && !val){loadRunes();return;}
@@ -60,6 +61,28 @@ public final class WidgetControlsActivity extends Activity {
     }
     private void closeOnCancel(AlertDialog dialog){
         dialog.setOnCancelListener(d->finish());dialog.show();Rift.skin(dialog);
+    }
+    private void showLobbyRoster(){
+        data(val?"valState":"widgetDraft",null,state->{
+            try{
+                JSONArray list=WidgetLobby.roster(game,state);
+                StringBuilder message=new StringBuilder();
+                for(int i=0;i<list.length();i++){
+                    JSONObject p=list.getJSONObject(i);
+                    if(i>0)message.append("\n\n");
+                    String name=p.optString("name");
+                    if(name.isEmpty())name=Language.t("Aliado");
+                    message.append(name);
+                    if(p.optBoolean("self") && !name.equals(Language.t("Tú")))
+                        message.append(" · ").append(Language.t("Tú"));
+                    if(p.optBoolean("leader"))message.append(" ♛");
+                    if(!val)message.append("\n").append(Language.t("Preferencias")).append(" · ").append(WidgetLobby.preferences(p));
+                }
+                if(list.length()==0)message.append(Language.t("Sin asignar"));
+                closeOnCancel(new AlertDialog.Builder(this).setTitle(Language.t("Equipo de la sala"))
+                    .setMessage(message.toString()).setPositiveButton(Language.t("Cerrar"),(d,w)->finish()).create());
+            }catch(JSONException e){failure();}
+        });
     }
     private void valorantMenu(){
         java.util.ArrayList<String> labels=new java.util.ArrayList<>(),actions=new java.util.ArrayList<>();

@@ -411,6 +411,23 @@ test('only expose display fields for lobby members',async()=>{
   assert.equal(state.members[0].first,'TOP')
   assert.ok(!('puuid' in state.members[0]))
 })
+
+test('widget roster includes local and preferred roles in lobby and matchmaking',async()=>{
+  for(const phase of ['Lobby','Matchmaking']){
+    const state=await execute(async(_,path)=>path.endsWith('gameflow-phase')?phase:{
+      members:[
+        {gameName:'Local',isLocalPlayer:true,firstPositionPreference:'MIDDLE',secondPositionPreference:'TOP'},
+        {gameName:'Ally',firstPositionPreference:'JUNGLE'},
+        {gameName:'Hidden',nameVisibilityType:'HIDDEN',firstPositionPreference:'UTILITY'}
+      ]
+    },{action:'widgetDraft'})
+    assert.equal(state.members[0].self,true)
+    assert.equal(state.members[0].first,'MIDDLE')
+    assert.equal(state.members[0].second,'TOP')
+    assert.equal(state.members[1].self,false)
+    assert.notEqual(state.members[2].name,'Hidden')
+  }
+})
 test('expose the local position preferences for lobby controls',async()=>{
   const state=await execute(async(_,path)=>path.endsWith('phase')?'Lobby':{
     gameConfig:{queueId:420},localMember:{firstPositionPreference:'MIDDLE',secondPositionPreference:'TOP'},

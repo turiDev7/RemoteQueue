@@ -4,6 +4,20 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionWidgetTest {
+    @Test public void lobbyRosterTracksSelfAndPreferencesOnlyInLobby()throws Exception{
+        org.json.JSONObject league=new org.json.JSONObject("{phase:'Matchmaking',members:[{name:'Local',self:true,first:'MIDDLE',second:'TOP'},{name:'Ally',first:'JUNGLE'}]}");
+        org.json.JSONArray roster=WidgetLobby.roster("lol",league);
+        assertEquals(2,roster.length());
+        assertTrue(roster.getJSONObject(0).getBoolean("self"));
+        assertEquals("MIDDLE",roster.getJSONObject(0).getString("first"));
+        league.put("phase","ChampSelect");
+        assertEquals(0,WidgetLobby.roster("lol",league).length());
+        org.json.JSONObject val=new org.json.JSONObject("{phase:'lobby',self:'me',members:[{id:'me',name:'Local'},{id:'other',name:'Ally'}]}");
+        roster=WidgetLobby.roster("valorant",val);
+        assertTrue(roster.getJSONObject(0).getBoolean("self"));
+        assertFalse(roster.getJSONObject(1).getBoolean("self"));
+        assertEquals("",roster.getJSONObject(0).getString("first"));
+    }
     @Test public void leagueWidgetFiltersBansAndModeChoices()throws Exception{
         org.json.JSONObject state=new org.json.JSONObject("{turn:'pick',choices:[1,2],banTeams:{ally:[{championId:2}]}}");
         org.json.JSONArray catalog=new org.json.JSONArray("[{id:1,available:true},{id:2,available:true},{id:3,available:true}]");

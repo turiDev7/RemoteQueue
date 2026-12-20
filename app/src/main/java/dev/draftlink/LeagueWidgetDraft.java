@@ -56,9 +56,9 @@ final class LeagueWidgetDraft {
             if(state.has("error"))return;
             String phase=state.optString("phase");
             synchronized(LeagueWidgetDraft.class){
-                if(session!=generation)return;
+                if(session!=generation || !ConnectionWidget.LOL.equals(ConnectionWidget.game(c)))return;
                 String previous=ConnectionWidget.phase(c,ConnectionWidget.LOL);
-                boolean changed=false;
+                boolean changed=WidgetLobby.update(ConnectionWidget.LOL,state);
                 if(phase.equals("ChampSelect")){
                     JSONObject data=compact(state);
                     String language=Language.t("Aliados");
