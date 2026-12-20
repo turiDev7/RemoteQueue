@@ -4,6 +4,21 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionWidgetTest {
+    @Test public void widgetRecognizesClientRoleCasingAndBothPreferences()throws Exception{
+        String[] roles={"top","jungle","middle","bottom","utility"};
+        for(int i=0;i<roles.length;i++){
+            assertEquals(i,LeagueWidgetDraft.roleIndex(roles[i]));
+            assertEquals(i,LeagueWidgetDraft.roleIndex(roles[i].toUpperCase(java.util.Locale.ROOT)));
+        }
+        org.json.JSONObject player=new org.json.JSONObject().put("first","MIDDLE").put("second","UTILITY");
+        assertEquals(LeagueWidgetDraft.roleLabel(2)+" / "+LeagueWidgetDraft.roleLabel(4),WidgetLobby.preferences(player));
+        org.json.JSONObject state=new org.json.JSONObject().put("localCell",2)
+            .put("team",new org.json.JSONArray().put(new org.json.JSONObject()
+                .put("cellId",2).put("championId",0).put("pickHover",64).put("assignedPosition","middle")));
+        org.json.JSONObject slot=LeagueWidgetDraft.compact(state).getJSONArray("team").getJSONObject(0);
+        assertEquals(64,slot.getInt("id"));
+        assertEquals(2,LeagueWidgetDraft.roleIndex(slot.getString("role")));
+    }
     @Test public void inGameRequiresConfirmedGamePhase(){
         assertTrue(ConnectionWidget.inGame("lol","InProgress"));
         assertTrue(ConnectionWidget.inGame("valorant","game"));

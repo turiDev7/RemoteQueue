@@ -155,10 +155,14 @@ public final class ConnectionWidget extends AppWidgetProvider {
                 view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
                 if(height<145){
                     String role=WidgetLobby.localRole(game);
-                    if(!role.isEmpty())view.setTextViewText(R.id.widget_status,Language.t("Tú")+" · ≈ "+role);
+                    if(!role.isEmpty())view.setTextViewText(R.id.widget_status,"★ "+Language.t("Tú")+" · "+role);
                 }
             }
             WidgetSummary.render(context,view,game,phase);
+            if(rosterVisible && height>=145 && height<165){
+                view.setViewVisibility(R.id.widget_rank_strip,View.GONE);
+                view.setViewVisibility(R.id.widget_mode,View.GONE);
+            }
             if(height<210){
                 view.setViewVisibility(R.id.widget_match_one,View.GONE);
                 view.setViewVisibility(R.id.widget_match_two,View.GONE);
@@ -186,7 +190,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         }
         if(!summary && !disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"))){
             String role=WidgetLobby.localRole(game);
-            if(!role.isEmpty())view.setTextViewText(R.id.widget_status,Language.t("Tú")+" · ≈ "+role);
+                    if(!role.isEmpty())view.setTextViewText(R.id.widget_status,"★ "+Language.t("Tú")+" · "+role);
             view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
         }
         if(!disconnected && inGame(game,phase)){
@@ -251,7 +255,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         String turn=LeagueWidgetDraft.turn();
         String label=turn.equals("ban")?"Fase de vetos":turn.equals("pick")?"Tu elección":
             turn.equals("intent")?"Fase de preselección":"Esperando turno";
-        view.setTextViewText(R.id.widget_status,Language.t(label));
+        int role=LeagueWidgetDraft.localRole();
+        view.setTextViewText(R.id.widget_status,Language.t(label)+(role<0?"":" · ★ "+Language.t("Tú")+" · "+LeagueWidgetDraft.roleLabel(role)));
         android.graphics.Bitmap board=LeagueWidgetDraft.board();
         if(board!=null)view.setImageViewBitmap(R.id.widget_draft_board,board);
         view.setContentDescription(R.id.widget_draft_board,LeagueWidgetDraft.description());

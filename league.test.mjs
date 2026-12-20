@@ -428,6 +428,19 @@ test('widget roster includes local and preferred roles in lobby and matchmaking'
     assert.notEqual(state.members[2].name,'Hidden')
   }
 })
+
+test('identifies the local lobby player by ID when the client omits the local flag',async()=>{
+  const room={localMember:{summonerId:42,firstPositionPreference:'MIDDLE',secondPositionPreference:'UTILITY'},members:[
+    {summonerId:9,summonerName:'Ally',firstPositionPreference:'TOP'},
+    {summonerId:42,summonerName:'Local'}
+  ]}
+  for(const action of ['widgetDraft','state']){
+    const state=await execute(async(_,path)=>path.endsWith('gameflow-phase')?'Lobby':room,{action})
+    assert.equal(state.members[0].self,false)
+    assert.equal(state.members[1].self,true)
+    assert.equal(state.members[1].second,'UTILITY')
+  }
+})
 test('expose the local position preferences for lobby controls',async()=>{
   const state=await execute(async(_,path)=>path.endsWith('phase')?'Lobby':{
     gameConfig:{queueId:420},localMember:{firstPositionPreference:'MIDDLE',secondPositionPreference:'TOP'},

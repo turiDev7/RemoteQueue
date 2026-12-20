@@ -283,6 +283,18 @@ async function memberName(get,p){
   const profile=key?await get('/lol-summoner/'+key).catch(()=>null):null
   return profile?.gameName || profile?.displayName || profile?.internalName
 }
+async function lobbySelf(get,room){
+  const members=room?.members || []
+  const matches=(p,local)=>!!local && ((!!p.puuid && p.puuid===local.puuid) ||
+    (p.summonerId>0 && p.summonerId===local.summonerId))
+  if(members.some(p=>p.isLocalPlayer))return p=>!!p.isLocalPlayer
+  if(members.every(p=>p.nameVisibilityType && !['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase())))
+    return ()=>false
+  let local=room?.localMember
+  if(!members.some(p=>matches(p,local)) && members.length)
+    local=await get('/lol-summoner/v1/current-summoner').catch(()=>null)
+  return p=>matches(p,local)
+}
 async function draftChat(get,session){
   const rooms=await get('/lol-chat/v1/conversations')
   const active=session.chatDetails?.multiUserChatId
@@ -462,6 +474,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     const snapshot=widgetDraftSnapshot(phase,session)
     if(['Lobby','Matchmaking'].includes(phase)){
       const room=await get(lobby).catch(()=>null)
+      const isSelf=await lobbySelf(get,room)
       snapshot.members=await Promise.all((room?.members || []).map(async p=>{
         const hidden=p.nameVisibilityType && !['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase())
         const key=p.puuid || (p.summonerId>0?'id:'+p.summonerId:'')
@@ -471,9 +484,10 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
           draftNames.set(key,name)
         }
         return {
-        name:name || (p.isLocalPlayer?'Tú':'Invocador'),
-        self:!!p.isLocalPlayer,leader:!!p.isLeader,first:p.firstPositionPreference || '',
-        second:p.secondPositionPreference || ''
+        name:name || (isSelf(p)?'Tú':'Invocador'),
+        self:isSelf(p),leader:!!p.isLeader,
+        first:p.firstPositionPreference || (isSelf(p)?room?.localMember?.firstPositionPreference:'') || '',
+        second:p.secondPositionPreference || (isSelf(p)?room?.localMember?.secondPositionPreference:'') || ''
         }
       }))
     }
@@ -540,14 +554,16 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         if(protectedFill || localMember.autoFillEligible===false)state.autofill='protected'
         else if(localMember.autoFillEligible===true)state.autofill='possible'
       }
+      const isSelf=await lobbySelf(get,room)
       state.members=await Promise.all((room.members||[]).map(async p=>({
         name:((p.nameVisibilityType && !['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))
-          ? 'Invocador' : await memberName(get,p)) || (p.isLocalPlayer?'Tú':'Invocador'),
+          ? 'Invocador' : await memberName(get,p)) || (isSelf(p)?'Tú':'Invocador'),
         manage:memberAction(room,String(p.puuid || p.summonerId))?String(p.puuid || p.summonerId):undefined,
-        profile:!p.isLocalPlayer && p.puuid && (!p.nameVisibilityType ||
+        profile:!isSelf(p) && p.puuid && (!p.nameVisibilityType ||
           ['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))?p.puuid:undefined,
-        icon:p.summonerIconId,leader:!!p.isLeader,self:!!p.isLocalPlayer,
-        first:p.firstPositionPreference,second:p.secondPositionPreference
+        icon:p.summonerIconId,leader:!!p.isLeader,self:isSelf(p),
+        first:p.firstPositionPreference || (isSelf(p)?localMember?.firstPositionPreference:undefined),
+        second:p.secondPositionPreference || (isSelf(p)?localMember?.secondPositionPreference:undefined)
       })))
     }
     if(session) {

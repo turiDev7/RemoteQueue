@@ -1029,7 +1029,8 @@ public class MainActivity extends Activity {
         panel.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(12),1));
     }
     private String position(String role){
-        for(int i=0;i<roles.length;i++)if(roles[i].equals(role))return Language.t(positions[i]);
+        int index=roleIndex(role);
+        if(index>=0)return Language.t(positions[index]);
         return role.isEmpty()?Language.t("Sin asignar"):role;
     }
     private void notice(String text){Toast.makeText(this,Language.t(text),Toast.LENGTH_SHORT).show();}
@@ -1318,6 +1319,7 @@ public class MainActivity extends Activity {
         timer.post(chatPoll);
     }
     private int roleIndex(String role){
+        role=role==null?"":role.toUpperCase(java.util.Locale.ROOT);
         for(int i=0;i<roles.length;i++)if(roles[i].equals(role))return i;
         return -1;
     }

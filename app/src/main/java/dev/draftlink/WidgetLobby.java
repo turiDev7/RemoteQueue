@@ -38,7 +38,7 @@ final class WidgetLobby {
     static String role(String value){
         int index=LeagueWidgetDraft.roleIndex(value);
         if(index>=0)return LeagueWidgetDraft.roleLabel(index);
-        return value.equals("FILL")?Language.t("Polivalente"):Language.t("Sin asignar");
+        return "FILL".equalsIgnoreCase(value)?Language.t("Polivalente"):Language.t("Sin asignar");
     }
     static String preferences(JSONObject p){
         String first=p.optString("first"),second=p.optString("second");
@@ -50,7 +50,7 @@ final class WidgetLobby {
         JSONArray list=members;
         for(int i=0;i<list.length();i++){
             JSONObject p=list.optJSONObject(i);
-            if(p!=null && p.optBoolean("self") && !p.optString("first").isEmpty())return role(p.optString("first"));
+            if(p!=null && p.optBoolean("self") && !p.optString("first").isEmpty())return preferences(p);
         }
         return "";
     }
@@ -64,9 +64,10 @@ final class WidgetLobby {
             if(p==null)continue;
             boolean self=p.optBoolean("self");
             String name=self?Language.t("Tú"):p.optString("name");
-            String position=p.optString("first");
-            String shortRole=position.isEmpty()?"—":"≈ "+role(position);
-            view.setTextViewText(SLOTS[i],(self?"★ ":"")+name+"\n"+shortRole);
+            String first=p.optString("first"),second=p.optString("second");
+            String roles=first.isEmpty()?"—":"① "+role(first);
+            if(!second.isEmpty())roles+="\n② "+role(second);
+            view.setTextViewText(SLOTS[i],(self?"★ ":"")+name+"\n"+roles);
             view.setTextColor(SLOTS[i],self?0xff89e4cf:0xffe6c681);
             view.setContentDescription(SLOTS[i],p.optString("name")+", "+preferences(p));
         }

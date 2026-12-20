@@ -113,13 +113,14 @@ final class LeagueWidgetDraft {
         for(int i=0;source!=null && i<source.length() && i<5;i++){
             JSONObject p=source.optJSONObject(i);
             if(p!=null)out.put(new JSONObject().put("cellId",p.optInt("cellId",-1))
-                .put("id",p.optInt("championId",p.optInt("pickHover",0))>0?p.optInt("championId"):p.optInt("pickHover",0))
+                .put("id",p.optInt("championId")>0?p.optInt("championId"):p.optInt("pickHover",0))
                 .put("role",p.optString("assignedPosition")));
         }
         return out;
     }
     static int roleIndex(String role){
         String[] roles={"TOP","JUNGLE","MIDDLE","BOTTOM","UTILITY"};
+        role=role==null?"":role.toUpperCase(java.util.Locale.ROOT);
         for(int i=0;i<roles.length;i++)if(roles[i].equals(role))return i;
         return -1;
     }
