@@ -100,7 +100,7 @@ public final class QueueAlerts extends Service {
     static void demoNotice(Context context,LeagueAlertPhase.Kind kind){
         NotificationManager manager=context.getSystemService(NotificationManager.class);
         manager.cancel(141);manager.cancel(143);
-        if(kind==LeagueAlertPhase.Kind.NONE || !manager.areNotificationsEnabled())return;
+        if(kind!=LeagueAlertPhase.Kind.MATCH || !manager.areNotificationsEnabled())return;
         ensureChannels(context);
         boolean match=kind==LeagueAlertPhase.Kind.MATCH;
         PendingIntent open=PendingIntent.getActivity(context,140,new Intent(context,MainActivity.class)
@@ -273,6 +273,7 @@ public final class QueueAlerts extends Service {
             boolean didAccept=false;
             try{
                 state=client.send("readyStatus",null,null);
+                if("ChampSelect".equals(state.optString("phase")))state=client.send("widgetDraft",null,null);
                 didAccept=state.optBoolean("accepted");
             }catch(Exception ignored){}
             JSONObject result=state;
@@ -287,13 +288,13 @@ public final class QueueAlerts extends Service {
                 }
                 if(result!=null && result.has("phase")){
                     String phase=result.optString("phase");
+                    if(!WidgetDemo.active(ConnectionWidget.LOL))DraftTurnAlerts.update(this,result,false);
                     ConnectionWidget.publish(this,ConnectionWidget.LOL,phase,0);
                     if(result.optBoolean("pending") && autoAccept(this))kickAutoAccept(this);
                     if(!phase.equals("ReadyCheck"))found=false;
-                    if(result.optBoolean("pending") && !found){found=true;if(!RemoteQueueApp.visible())showFound();}
+                    if(result.optBoolean("pending") && !found){found=true;}
                     if(sent || result.optBoolean("accepted"))notifyAccepted(this);
                     LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(phase,result.optBoolean("pending") || result.optBoolean("accepted") || found);
-                    if(!RemoteQueueApp.visible() && kind==LeagueAlertPhase.Kind.CHAMP_SELECT && !champShown){showChampSelect();champShown=true;}
                     if(kind!=LeagueAlertPhase.Kind.CHAMP_SELECT){notifications.cancel(43);champShown=false;}
                     if(!result.optBoolean("pending"))handled=false;
                     if(kind==LeagueAlertPhase.Kind.MATCH && !RemoteQueueApp.visible()){
@@ -337,21 +338,6 @@ public final class QueueAlerts extends Service {
             .setAutoCancel(true).setOnlyAlertOnce(true).build());
     }
 
-    private void showFound(){
-        MatchSound.play(this);
-    }
-
-    private void showChampSelect(){
-        if(!notifications.areNotificationsEnabled())return;
-        PendingIntent open=PendingIntent.getActivity(this,43,new Intent(this,MainActivity.class)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE);
-        notifications.notify(43,new Notification.Builder(this,CHAMP)
-            .setSmallIcon(android.R.drawable.stat_notify_more)
-            .setContentTitle(Language.t("Selección de campeón"))
-            .setContentText(Language.t("Has entrado en la selección de campeón."))
-            .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build());
-    }
-
     private void showOffer(boolean actions){
         if(!notifications.areNotificationsEnabled())return;
         offer=(int)(SystemClock.elapsedRealtime() & 0x7fffffff)+1;
@@ -386,6 +372,7 @@ public final class QueueAlerts extends Service {
         timer.removeCallbacksAndMessages(null);
         if(notifications!=null)clearOffer();
         if(notifications!=null)notifications.cancel(43);
+        if(notifications!=null)DraftTurnAlerts.clear(this,false);
         worker.shutdownNow();
         super.onDestroy();
     }

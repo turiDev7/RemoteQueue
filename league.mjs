@@ -334,11 +334,18 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
           wins:r.wins ?? 0,losses:r.losses ?? 0}))}
     }
   }
-  if(action==='rank'){
+  if(action==='rank' || action==='rankBadge'){
     const data=await api('GET','/lol-ranked/v1/current-ranked-stats')
     const ranks=Object.entries(data?.queueMap || {}).filter(([key])=>['RANKED_SOLO_5x5','RANKED_FLEX_SR'].includes(key))
       .map(([queue,r])=>({queue,tier:r.tier || '',division:r.division || '',points:r.leaguePoints ?? 0,
         wins:r.wins ?? 0,losses:r.losses ?? 0}))
+    if(action==='rankBadge'){
+      const self=await api('GET','/lol-summoner/v1/current-summoner').catch(()=>null)
+      const icon=Number.isSafeInteger(self?.profileIconId) && self.profileIconId>=0
+        ?await api('GET','/lol-game-data/assets/v1/profile-icons/'+self.profileIconId+'.jpg',undefined,true).catch(()=>null):null
+      return {ranks,name:self?.gameName || self?.displayName || self?.summonerName || '',level:self?.summonerLevel || 0,
+        profileImage:icon?.image || ''}
+    }
     return {ranks}
   }
   if(action==='history' || action==='profileHistory'){

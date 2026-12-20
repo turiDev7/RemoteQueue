@@ -397,6 +397,7 @@ public final class ValorantActivity extends Activity {
             radar.addView(new ValorantStyle.Radar(this),new FrameLayout.LayoutParams(-1,-1));
             clockText=tileText("00:00",38,ValorantStyle.WHITE);clockText.setGravity(Gravity.CENTER);
             radar.addView(clockText,new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER));
+            panel.addView(new QueueRankCard(this,true,demo!=null,bridge,0),-1,-2);
             action("Cancelar búsqueda",false,()->send("valCancel",null,null,null));
             action(Language.t("Avisos en segundo plano")+" · "+Language.t(backgroundAlertsEnabled()?"Activados":"Desactivados"),false,this::backgroundAlertSettings);
             action("Historial y rango",false,()->HistoryActivity.openQueue(this,true,demo));

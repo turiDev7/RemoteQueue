@@ -878,3 +878,19 @@ test('reads solo and flex rank and paginated personal history',async()=>{
   assert.deepEqual((await execute(api,{action:'rank'})).ranks,[{queue:'RANKED_SOLO_5x5',tier:'GOLD',division:'II',points:42,wins:4,losses:2}])
   assert.deepEqual(await execute(api,{action:'history',a:10}),{matches:[{name:'Ahri',mode:'420',date:123,win:false,kills:2,deaths:3,assists:4}],next:11,hasMore:false})
 })
+
+test('rank badge includes the current profile and its icon when available',async()=>{
+  const api=async(method,path,body,binary)=>{
+    assert.equal(method,'GET')
+    if(path.endsWith('current-ranked-stats'))return {queueMap:{RANKED_SOLO_5x5:{tier:'DIAMOND',division:'II',leaguePoints:75,wins:109,losses:116}}}
+    if(path.endsWith('current-summoner'))return {gameName:'Player',summonerLevel:87,profileIconId:1}
+    assert.equal(path,'/lol-game-data/assets/v1/profile-icons/1.jpg')
+    assert.equal(binary,true)
+    return {image:'aW1hZ2U='}
+  }
+  const badge=await execute(api,{action:'rankBadge'})
+  assert.equal(badge.name,'Player')
+  assert.equal(badge.level,87)
+  assert.equal(badge.profileImage,'aW1hZ2U=')
+  assert.equal(badge.ranks[0].points,75)
+})

@@ -16,7 +16,7 @@ import java.util.Date;
 import static dev.draftlink.ConnectionPolicy.State;
 
 public final class ConnectionWidget extends AppWidgetProvider {
-    static final String OPEN_GAME="dev.draftlink.OPEN_GAME",TOGGLE="dev.draftlink.WIDGET_TOGGLE";
+    static final String OPEN_GAME="dev.draftlink.OPEN_GAME",TOGGLE="dev.draftlink.WIDGET_TOGGLE",SOUND="dev.draftlink.WIDGET_SOUND";
     static final String LOL="lol",VAL="valorant";
     static int layoutLevel(int width,int height){
         if(width>=220 && height>=250)return 2;
@@ -58,6 +58,14 @@ public final class ConnectionWidget extends AppWidgetProvider {
             case "playAgain":return Language.t("Volver a la sala");
             case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");
             case "reconnect":return Language.t("Reconectar");default:return Language.t("Abrir");}
+    }
+    private static void soundControl(Context c,RemoteViews view){
+        boolean enabled=MatchSound.enabled(c);
+        view.setImageViewResource(R.id.widget_sound,enabled?R.drawable.widget_sound_on:R.drawable.widget_sound_off);
+        view.setContentDescription(R.id.widget_sound,Language.t(enabled?"Silenciar sonido":"Activar sonido"));
+        Intent toggle=new Intent(c,WidgetActionReceiver.class).setAction(SOUND);
+        view.setOnClickPendingIntent(R.id.widget_sound,PendingIntent.getBroadcast(c,0,toggle,
+            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
     }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
@@ -116,6 +124,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
             renderLeagueDraft(context,manager,id,level);return;
         }
         RemoteViews view=new RemoteViews(context.getPackageName(),summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
+        soundControl(context,view);
         WidgetRank.render(context,view,game);
         view.setTextViewText(R.id.widget_status,state==State.CONNECTED?"● "+Language.t("Conectado"):label(state));
         if(state!=State.CONNECTED)view.setTextColor(R.id.widget_status,0xffb6c7d1);
@@ -188,6 +197,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static void renderLeagueDraft(Context c,AppWidgetManager manager,int id,int level){
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
+        soundControl(c,view);
         WidgetRank.render(c,view,LOL);
         view.setTextViewText(R.id.widget_game,"League of Legends  ⇄");
         String turn=LeagueWidgetDraft.turn();

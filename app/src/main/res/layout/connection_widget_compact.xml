@@ -10,6 +10,8 @@
         <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textColor="#E4EAF0" android:textSize="11sp" android:maxLines="2" android:ellipsize="end"/>
     </LinearLayout>
+    <ImageView android:id="@+id/widget_sound" android:layout_width="24dp" android:layout_height="24dp"
+        android:src="@drawable/widget_sound_on" android:scaleType="fitCenter"/>
     <TextView android:id="@+id/widget_decline" android:layout_width="32dp" android:layout_height="match_parent"
         android:gravity="center" android:textColor="#F28C83" android:textSize="18sp"/>
     <TextView android:id="@+id/widget_primary" android:layout_width="48dp" android:layout_height="match_parent"

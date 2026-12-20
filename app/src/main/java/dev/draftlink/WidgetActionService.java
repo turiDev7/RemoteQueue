@@ -77,7 +77,7 @@ public final class WidgetActionService extends Service {
             throw new IllegalStateException();
         if(game.equals(ConnectionWidget.LOL) && action.equals("search") &&
             getSystemService(NotificationManager.class).areNotificationsEnabled()){
-            if(!QueueAlerts.backgroundChoiceMade(this))QueueAlerts.setBackgroundEnabled(this,true);
+            if(!QueueAlerts.backgroundEnabled(this))QueueAlerts.setBackgroundEnabled(this,true);
             QueueAlerts.startBackground(this);
         }
         Bridge bridge=QueueAlerts.connection;
@@ -105,7 +105,7 @@ public final class WidgetActionService extends Service {
             checked(bridge.send(val?"valQueue":"search",null,null));
             if(val){if(ValorantAlerts.enabled(this)){ValorantAlerts.watch(this);ValorantAlerts.start(this);}}
             else if(getSystemService(NotificationManager.class).areNotificationsEnabled()){
-                if(!QueueAlerts.backgroundChoiceMade(this))QueueAlerts.setBackgroundEnabled(this,true);
+                if(!QueueAlerts.backgroundEnabled(this))QueueAlerts.setBackgroundEnabled(this,true);
                 QueueAlerts.startBackground(this);
             }
         }else if(action.equals("cancel")){

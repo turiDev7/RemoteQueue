@@ -8,6 +8,8 @@
             android:textStyle="bold" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
         <TextView android:id="@+id/widget_status" android:layout_width="wrap_content" android:layout_height="match_parent"
             android:gravity="center_vertical" android:textColor="#78D7BC" android:textSize="10sp" android:maxLines="1"/>
+        <ImageView android:id="@+id/widget_sound" android:layout_width="26dp" android:layout_height="match_parent"
+            android:layout_marginStart="4dp" android:src="@drawable/widget_sound_on" android:scaleType="fitCenter"/>
     </LinearLayout>
     <ImageView android:id="@+id/widget_rank_strip" android:layout_width="match_parent" android:layout_height="22dp"
         android:scaleType="fitStart" android:visibility="gone"/>

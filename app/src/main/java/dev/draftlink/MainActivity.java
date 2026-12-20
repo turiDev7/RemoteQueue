@@ -480,7 +480,10 @@ public class MainActivity extends Activity {
                 }).show());
         }
         else if(n==20){
-            if(grants.length>0 && grants[0]==0)enableBackgroundAlerts();
+            if(grants.length>0 && grants[0]==0){
+                if(demo!=null){demoBackgroundAlerts=true;WidgetDemo.leagueAlerts(true);}
+                else enableBackgroundAlerts();
+            }
             else{
                 QueueAlerts.setBackgroundEnabled(this,false);
                 Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
@@ -694,11 +697,12 @@ public class MainActivity extends Activity {
         previous="";
     }
     private void searchWithAlerts(){
-        if(demo==null && !QueueAlerts.backgroundChoiceMade(this)){
+        if(demo!=null?!demoBackgroundAlerts:!QueueAlerts.backgroundEnabled(this)){
             if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);return;
             }
-            enableBackgroundAlerts();
+            if(demo!=null){demoBackgroundAlerts=true;WidgetDemo.leagueAlerts(true);}
+            else enableBackgroundAlerts();
         }
         request("search",null,null);
     }
@@ -1661,6 +1665,7 @@ public class MainActivity extends Activity {
                         queueClock.setBase(queueStart);queueClock.setTextSize(40);queueClock.setGravity(Gravity.CENTER);
                         queueClock.setTextColor(Rift.GOLD);add(queueClock);queueClock.start();
                     }else section("Tiempo de cola no disponible");
+                    add(new QueueRankCard(this,false,demo!=null,bridge,queues[mode]));
                 }
                 spacer();
                 if(phase.equals("ReadyCheck")){

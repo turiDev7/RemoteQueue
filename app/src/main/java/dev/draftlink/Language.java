@@ -14,6 +14,14 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("Silenciar sonido","Mute sound");
+        words.put("Activar sonido","Enable sound");
+        words.put("V","W");
+        words.put("D","L");
+        words.put("Tu turno de selección","Your selection turn");
+        words.put("Te toca banear","Your turn to ban");
+        words.put("Te toca elegir campeón","Your turn to pick a champion");
+        words.put("Abre la selección de campeón para continuar.","Open champion select to continue.");
         words.put("Aliados","Allies");words.put("Rivales","Enemies");
         words.put("Vetos aliados","Ally bans");words.put("Vetos rivales","Enemy bans");
         words.put("Elegir veto","Choose ban");words.put("Elegir campeón","Choose champion");

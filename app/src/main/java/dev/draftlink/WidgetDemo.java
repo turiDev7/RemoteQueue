@@ -31,7 +31,8 @@ final class WidgetDemo {
                     valorant!=null?valorant.send("valState",null,null):null;
                 if(state!=null){
                     String phase=state.optString("phase");
-                    boolean watching=league!=null?leagueAlerts && phase.equals("Matchmaking"):valorantAlerts && phase.equals("queue");
+                    boolean watching=league!=null?leagueAlerts && (phase.equals("Matchmaking") || phase.equals("ChampSelect")):valorantAlerts && phase.equals("queue");
+                    if(league!=null && (RemoteQueueApp.visible() || leagueAlerts))DraftTurnAlerts.update(c,state,true);
                     if(watching)DemoAlertsService.start(c);else DemoAlertsService.stop(c);
                     ConnectionWidget.publish(c,league!=null?ConnectionWidget.LOL:ConnectionWidget.VAL,state.optString("phase"),0);
                     if(!RemoteQueueApp.visible()){
@@ -63,6 +64,7 @@ final class WidgetDemo {
     static void detach(Object demo){
         if(demo==null || (demo!=league && demo!=valorant))return;
         String game=demo==league?ConnectionWidget.LOL:ConnectionWidget.VAL;
+        if(demo==league && context!=null)DraftTurnAlerts.clear(context,true);
         league=null;valorant=null;timer.removeCallbacks(refresh);
         if(context!=null)DemoAlertsService.stop(context);
         leagueAlerts=false;valorantAlerts=true;lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;
@@ -72,6 +74,7 @@ final class WidgetDemo {
     static boolean active(String game){return game.equals(ConnectionWidget.LOL)?league!=null:valorant!=null;}
     static void perform(String game,String action)throws Exception{
         if(!active(game))throw new IllegalStateException();
+        if(league!=null && action.equals("search"))leagueAlerts(true);
         JSONObject result=league!=null?league.send(action,null,"widget"):
             valorant.send(action.equals("search")?"valQueue":"valCancel",null,null);
         if(result.has("error"))throw new IllegalStateException();

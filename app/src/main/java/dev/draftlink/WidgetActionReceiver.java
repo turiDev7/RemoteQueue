@@ -6,6 +6,10 @@ import android.os.IBinder;
 /** Keeps the local service bound until a widget action has completed. */
 public final class WidgetActionReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context,Intent intent){
+        if(ConnectionWidget.SOUND.equals(intent.getAction())){
+            MatchSound.setEnabled(context,!MatchSound.enabled(context));
+            ConnectionWidget.updateAll(context);return;
+        }
         String game=intent.getStringExtra("game"),action=intent.getStringExtra("action");
         if(game==null || action==null)return;
         Context app=context.getApplicationContext();
