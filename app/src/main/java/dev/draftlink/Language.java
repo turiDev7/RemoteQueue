@@ -88,6 +88,7 @@ final class Language {
         words.put("Duelista","Duelist");
         words.put("Favorito","Favorite");
         words.put("Avisos en segundo plano","Background alerts");
+        words.put("Recibe avisos de partida cuando la app esté en segundo plano.","Receive match alerts while the app is in the background.");
         words.put("Avisos de League en segundo plano activos","League background alerts are active");
         words.put("Detener avisos","Stop alerts");
         words.put("Activar avisos","Enable alerts");

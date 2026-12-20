@@ -669,6 +669,12 @@ public class MainActivity extends Activity {
         });
         Rift.skin(dialog.show());
     }
+    private void backgroundAlertControl(){
+        TextView background=Rift.text(this,Language.t("Avisos en segundo plano")+" · "+
+            Language.t((demo!=null?demoBackgroundAlerts:QueueAlerts.backgroundEnabled(this))?"Activados":"Desactivados"),13,Rift.GOLD);
+        background.setGravity(Gravity.CENTER);background.setPadding(0,dp(4),0,dp(8));
+        background.setOnClickListener(v->backgroundAlertSettings());add(background);
+    }
     public void onResume() {
         super.onResume();visible=true;QueueAlerts.inApp=true;
         ConnectionMonitor.listen(networkRetry);
@@ -1541,11 +1547,7 @@ public class MainActivity extends Activity {
                 queueStart=0;
                 for(int i=0;i<queues.length;i++)if(queues[i]==state.optInt("queue"))mode=i;
                 placeAutoAccept(true);
-                TextView background=Rift.text(this,Language.t("Avisos en segundo plano")+" · "+
-                    Language.t((demo!=null?demoBackgroundAlerts:QueueAlerts.backgroundEnabled(this))?"Activados":"Desactivados"),13,Rift.GOLD);
-                background.setGravity(Gravity.CENTER);background.setPadding(0,dp(4),0,dp(8));
-                background.setOnClickListener(v->backgroundAlertSettings());
-                add(background);
+                backgroundAlertControl();
                 lobbyModeCard();
                 if(state.has("quickSlots"))quickLobby(state,state.optJSONArray("quickSlots"));
                 else if(group[mode]==0 && queues[mode]!=480)lobbyPositions(state);
@@ -1601,6 +1603,7 @@ public class MainActivity extends Activity {
                 }
                 else {
                     button("Cancelar búsqueda",()->request("cancel",null,null));
+                    backgroundAlertControl();
                     button("Historial y rango",()->HistoryActivity.openQueue(this,false,demo));
                 }
                 break;

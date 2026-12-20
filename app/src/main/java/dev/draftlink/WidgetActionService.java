@@ -29,7 +29,7 @@ public final class WidgetActionService extends Service {
         }
         worker.execute(()->{
             String error=null;
-            boolean newWatch=game.equals(ConnectionWidget.VAL) && action.equals("search") && !WidgetDemo.active(game) &&
+            boolean newWatch=game.equals(ConnectionWidget.VAL) && action.equals("search") && !WidgetDemo.active(game) && ValorantAlerts.enabled(this) &&
                 !ValorantAlerts.watching() && !getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("appDisconnected",false);
             if(newWatch){ValorantAlerts.watch(this);if(!ValorantAlerts.start(this))ValorantAlerts.stop(this);}
             try{perform(game,action);}catch(Exception e){
@@ -74,7 +74,7 @@ public final class WidgetActionService extends Service {
             }
             if(!phase.equals(val?"lobby":"Lobby"))throw new IllegalStateException();
             checked(bridge.send(val?"valQueue":"search",null,null));
-            if(val){ValorantAlerts.watch(this);ValorantAlerts.start(this);}
+            if(val && ValorantAlerts.enabled(this)){ValorantAlerts.watch(this);ValorantAlerts.start(this);}
             else if(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()){
                 if(!QueueAlerts.backgroundChoiceMade(this))QueueAlerts.setBackgroundEnabled(this,true);
                 QueueAlerts.startBackground(this);

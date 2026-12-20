@@ -10,9 +10,12 @@ final class WidgetDemo {
     private static volatile Demo league;
     private static volatile ValorantDemo valorant;
     private static volatile boolean leagueAlerts;
+    private static volatile boolean valorantAlerts=true;
     private static LeagueAlertPhase.Kind lastNotice=LeagueAlertPhase.Kind.NONE;
     private static boolean valorantNotified;
     static void leagueAlerts(boolean enabled){leagueAlerts=enabled;lastNotice=LeagueAlertPhase.Kind.NONE;}
+    static boolean valorantAlerts(){return valorantAlerts;}
+    static void valorantAlerts(boolean enabled){valorantAlerts=enabled;valorantNotified=false;}
     private static final Handler timer=new Handler(Looper.getMainLooper());
     private static final Runnable refresh=new Runnable(){
         @Override public void run(){
@@ -23,14 +26,14 @@ final class WidgetDemo {
                     valorant!=null?valorant.send("valState",null,null):null;
                 if(state!=null){
                     String phase=state.optString("phase");
-                    boolean watching=league!=null?leagueAlerts && phase.equals("Matchmaking"):phase.equals("queue");
+                    boolean watching=league!=null?leagueAlerts && phase.equals("Matchmaking"):valorantAlerts && phase.equals("queue");
                     if(watching)DemoAlertsService.start(c);else DemoAlertsService.stop(c);
                     ConnectionWidget.publish(c,league!=null?ConnectionWidget.LOL:ConnectionWidget.VAL,state.optString("phase"),0);
                     if(!RemoteQueueApp.visible()){
                         if(league!=null && leagueAlerts){
                             LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(state.optString("phase"),true);
                             if(kind!=lastNotice){QueueAlerts.demoNotice(c,kind);lastNotice=kind;}
-                        }else if(valorant!=null){
+                        }else if(valorant!=null && valorantAlerts){
                             boolean select="select".equals(state.optString("phase"));
                             if(select && !valorantNotified)ValorantAlerts.demoFound(c);
                             valorantNotified=select;
@@ -57,7 +60,7 @@ final class WidgetDemo {
         String game=demo==league?ConnectionWidget.LOL:ConnectionWidget.VAL;
         league=null;valorant=null;timer.removeCallbacks(refresh);
         if(context!=null)DemoAlertsService.stop(context);
-        leagueAlerts=false;lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;
+        leagueAlerts=false;valorantAlerts=true;lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;
         if(context!=null){ConnectionWidget.clearPhase(context,game);context=null;}
     }
     static boolean active(String game){return game.equals(ConnectionWidget.LOL)?league!=null:valorant!=null;}

@@ -16,6 +16,11 @@ public final class ValorantAlerts extends Service {
     private boolean running;
     private long startedAt;
     private static volatile boolean watching;
+    static boolean enabled(Context c){return c.getSharedPreferences("valorant-alerts",0).getBoolean("enabled",true);}
+    static void setEnabled(Context c,boolean enabled){
+        c.getSharedPreferences("valorant-alerts",0).edit().putBoolean("enabled",enabled).apply();
+        if(!enabled)stop(c);
+    }
     static void initialize(Context c){watching=c.getSharedPreferences("valorant-alerts",0).getBoolean("watching",false);}
     static boolean watching(){return watching;}
     static void watch(Context c){
@@ -65,7 +70,7 @@ public final class ValorantAlerts extends Service {
             .setContentText(Language.t("Demo · Acción simulada")).setContentIntent(open).setAutoCancel(true).build());
     }
     static boolean start(Context c){
-        if(!c.getSystemService(NotificationManager.class).areNotificationsEnabled())return false;
+        if(!enabled(c) || !c.getSystemService(NotificationManager.class).areNotificationsEnabled())return false;
         try{c.startForegroundService(new Intent(c,ValorantAlerts.class));return true;}
         catch(RuntimeException e){android.util.Log.w("DraftLink","No se pudieron iniciar los avisos de VALORANT",e);return false;}
     }
@@ -75,7 +80,7 @@ public final class ValorantAlerts extends Service {
         c.stopService(new Intent(c,ValorantAlerts.class));
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
-        if(!watching || getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false)){
+        if(!watching || !enabled(this) || getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false)){
             stopSelf(startId);return START_NOT_STICKY;
         }
         try{

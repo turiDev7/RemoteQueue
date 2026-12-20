@@ -144,7 +144,7 @@ public final class ValorantActivity extends Activity {
         timer.removeCallbacks(tick);timer.postDelayed(tick,1800);
     }
     private void ensureQueueAlerts(){
-        if(alertStarted || !active)return;
+        if(alertStarted || !active || !backgroundAlertsEnabled())return;
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
             if(!permissionAsked){
                 permissionAsked=true;requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},83);
@@ -163,13 +163,13 @@ public final class ValorantActivity extends Activity {
         alertStarted=ValorantAlerts.start(this);
     }
     private void searchWithAlerts(){
-        if(demo==null && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0 && !permissionAsked){
+        if(demo==null && backgroundAlertsEnabled() && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0 && !permissionAsked){
             permissionAsked=true;requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},84);return;
         }
         beginSearch();
     }
     private void beginSearch(){
-        if(demo==null && getSystemService(NotificationManager.class).areNotificationsEnabled()){
+        if(demo==null && backgroundAlertsEnabled() && getSystemService(NotificationManager.class).areNotificationsEnabled()){
             ValorantAlerts.watch(this);alertStarted=ValorantAlerts.start(this);
         }
         played=false;
@@ -180,15 +180,53 @@ public final class ValorantActivity extends Activity {
             }
         });
     }
+    private boolean backgroundAlertsEnabled(){
+        return demo!=null?WidgetDemo.valorantAlerts():ValorantAlerts.enabled(this);
+    }
+    private void setBackgroundAlerts(boolean enabled){
+        if(demo!=null)WidgetDemo.valorantAlerts(enabled);
+        else{
+            ValorantAlerts.setEnabled(this,enabled);
+            if(!enabled)alertStarted=false;
+            else if("queue".equals(phaseSeen))ensureQueueAlerts();
+        }
+        previous="";if(active){timer.removeCallbacks(tick);timer.post(tick);}
+    }
+    private void backgroundAlertSettings(){
+        boolean enabled=backgroundAlertsEnabled();
+        new AlertDialog.Builder(this).setTitle(Language.t("Avisos en segundo plano"))
+            .setMessage(Language.t("Recibe avisos de partida cuando la app esté en segundo plano.")+
+                (demo!=null?"\n\n"+Language.t("Demo · Acción simulada"):""))
+            .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->{
+                if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},85);return;
+                }
+                if(!enabled && !getSystemService(NotificationManager.class).areNotificationsEnabled()){
+                    Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();return;
+                }
+                setBackgroundAlerts(!enabled);
+            }).setNegativeButton(Language.t("Cancelar"),null).show();
+    }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==85){
+            if(results.length>0 && results[0]==0)setBackgroundAlerts(true);
+            else Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
+            return;
+        }
         if(code==84){
-            if(results.length==0 || results[0]!=0)
+            if(results.length==0 || results[0]!=0){
+                ValorantAlerts.setEnabled(this,false);
                 Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
+            }
             beginSearch();return;
         }
         if(code==83 && results.length>0 && results[0]==0 && phaseSeen.equals("queue"))ensureQueueAlerts();
-        else if(code==83)Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
+        else if(code==83){
+            if(demo==null)ValorantAlerts.setEnabled(this,false);
+            previous="";
+            Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
+        }
     }
     private void send(String action,Object a,Object b,Consumer<JSONObject> callback){
         if(bridge==null && demo==null)return;
@@ -349,6 +387,7 @@ public final class ValorantActivity extends Activity {
             clockText=tileText("00:00",38,ValorantStyle.WHITE);clockText.setGravity(Gravity.CENTER);
             radar.addView(clockText,new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER));
             action("Cancelar búsqueda",false,()->send("valCancel",null,null,null));
+            action(Language.t("Avisos en segundo plano")+" · "+Language.t(backgroundAlertsEnabled()?"Activados":"Desactivados"),false,this::backgroundAlertSettings);
             action("Historial y rango",false,()->HistoryActivity.openQueue(this,true,demo));
             action("Colección de aspectos",false,this::collection);
             if(demo==null)action("Ajustar aviso permanente",false,()->ValorantAlerts.watchNotificationSettings(this));
