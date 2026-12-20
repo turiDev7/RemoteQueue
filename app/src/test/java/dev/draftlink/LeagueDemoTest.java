@@ -6,6 +6,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LeagueDemoTest {
+    @Test public void widgetSearchAndCancelUpdateTheDemoPhase() throws Exception {
+        Demo demo=new Demo("{}","{}");
+        assertTrue(demo.send("search",null,"widget").optBoolean("ok"));
+        assertEquals("Matchmaking",demo.send("state",null,null).getString("phase"));
+        demo.send("cancel",null,"widget");
+        assertEquals("Lobby",demo.send("state",null,null).getString("phase"));
+    }
     @Test public void demoShowsBothTeamsCompletedBans() throws Exception {
         long[] time={1000};
         Demo demo=new Demo("{}","{}","{}",()->time[0]);

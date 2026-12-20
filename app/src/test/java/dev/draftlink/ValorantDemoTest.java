@@ -6,6 +6,12 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.Assert.*;
 
 public class ValorantDemoTest {
+    @Test public void widgetSearchAndCancelUpdateTheDemoPhase()throws Exception{
+        demo.send("valQueue",null,null);
+        assertEquals("queue",demo.send("valState",null,null).getString("phase"));
+        demo.send("valCancel",null,null);
+        assertEquals("lobby",demo.send("valState",null,null).getString("phase"));
+    }
     private final AtomicLong time=new AtomicLong(1000);
     private final ValorantDemo demo;
     public ValorantDemoTest()throws Exception{

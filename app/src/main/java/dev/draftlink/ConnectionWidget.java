@@ -50,9 +50,16 @@ public final class ConnectionWidget extends AppWidgetProvider {
             case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");default:return Language.t("Abrir");}
     }
     private static PendingIntent action(Context c,String game,String action){
-        Intent intent=new Intent(c,WidgetActionActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
-            .putExtra("game",game).putExtra("action",action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-        return PendingIntent.getActivity(c,0,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
+        if(action.equals("open")){
+            Intent open=new Intent(c,WidgetActionActivity.class).setAction(OPEN_GAME).putExtra("game",game)
+                .setData(Uri.parse("remotequeue-widget://"+game+"/open"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            return PendingIntent.getActivity(c,0,open,flags);
+        }
+        Intent intent=new Intent(c,WidgetActionService.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
+            .putExtra("game",game).putExtra("action",action);
+        return PendingIntent.getForegroundService(c,0,intent,flags);
     }
     static String label(State state){
         switch(state){
