@@ -1194,7 +1194,8 @@ public class MainActivity extends Activity {
     }
     private void lobbyTeamHeader(JSONObject state,int count){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView heading=Rift.text(this,Language.t("Equipo")+" · "+count+(group[mode]==3?"":"/5"),20,Rift.GOLD);
+        TextView heading=Rift.text(this,Language.t("Equipo")+" · "+count+
+            (group[mode]==3?"":"/"+LeagueLobbySize.capacity(queues[mode])),20,Rift.GOLD);
         row.addView(heading,-2,-2);
         row.addView(new MenuAccent(this,Rift.GOLD,false),new LinearLayout.LayoutParams(0,dp(8),1));
         View privacy=lobbyPrivacy(state);

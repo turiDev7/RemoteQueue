@@ -151,7 +151,12 @@ final class Demo {
                 first=((JSONArray)a).getString(0);second=((JSONArray)a).getString(1);third=((JSONArray)a).getString(2);break;
             case "lobby":
                 if(!phase.equals("Lobby"))resetLobbyMembers();
-                queue=(Integer)a;phase="Lobby";partyType="closed";break;
+                queue=(Integer)a;
+                if(queue==420 && lobbyGuests.size()>1){
+                    while(lobbyGuests.size()>1)lobbyGuests.remove(lobbyGuests.size()-1);
+                    if(guestLeader!=-1 && !lobbyGuests.contains(guestLeader))guestLeader=-1;
+                }
+                phase="Lobby";partyType="closed";break;
             case "leave":phase="None";partyType="closed";resetLobbyMembers();break;
             case "kick":case "promote":
                 if(!phase.equals("Lobby") || guestLeader!=-1 || !(a instanceof String))
@@ -195,6 +200,8 @@ final class Demo {
             case "invite":
                 if(!phase.equals("Lobby") || guestLeader!=-1 || !"1".equals(a))
                     return new JSONObject().put("error","Amigo no disponible");
+                if(queue==420 && lobbyGuests.size()+1>=LeagueLobbySize.capacity(queue))
+                    return new JSONObject().put("error","Sala llena");
                 invitedFriend="Luna#EUW";break;
             case "pages":return new JSONObject().put("pages",pages).put("canCreate",pages.length()<3)
                 .put("freeSlots",Math.max(0,3-pages.length()));

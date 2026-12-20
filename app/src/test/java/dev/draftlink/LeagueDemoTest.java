@@ -223,7 +223,10 @@ public class LeagueDemoTest {
         assertTrue(demo.send("kick",second,null).has("error"));
         demo.send("leave",null,null);
         demo.send("lobby",420,null);
-        assertEquals(5,demo.send("state",null,null).getJSONArray("members").length());
+        assertEquals(2,demo.send("state",null,null).getJSONArray("members").length());
+        assertEquals(2,LeagueLobbySize.capacity(420));
+        assertEquals(5,LeagueLobbySize.capacity(440));
+        assertTrue(demo.send("invite","1",null).has("error"));
     }
     @Test public void dodgeSimulatesQueueWait() throws Exception {
         Demo demo=new Demo("{}","{}");
