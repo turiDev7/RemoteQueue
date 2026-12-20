@@ -14,6 +14,7 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("Intercambios","Swaps");
         words.put("Runas equipadas","Equipped runes");
         words.put("Cambiar página de runas","Change rune page");
         words.put("Abrir app","Open app");

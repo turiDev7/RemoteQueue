@@ -71,7 +71,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
         if(action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
-            action.equals("more") || action.equals("runes") || action.equals("valChoose") || action.equals("valBoard")){
+            action.equals("more") || action.equals("runes") || action.equals("swaps") || action.equals("valChoose") || action.equals("valBoard")){
             Intent controls=new Intent(c,WidgetControlsActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
                 .putExtra("game",game).putExtra("control",action)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
@@ -217,9 +217,12 @@ public final class ConnectionWidget extends AppWidgetProvider {
         soundControl(c,view);
         WidgetRank.render(c,view,LOL);
         view.setTextViewText(R.id.widget_game,"League of Legends  ⇄");
-        view.setViewVisibility(R.id.widget_runes,View.VISIBLE);
+        view.setViewVisibility(R.id.widget_draft_tools,View.VISIBLE);
         view.setTextViewText(R.id.widget_runes,"✎  "+Language.t("Runas equipadas"));
         view.setOnClickPendingIntent(R.id.widget_runes,action(c,LOL,"runes"));
+        int incoming=LeagueWidgetDraft.incomingSwaps();
+        view.setTextViewText(R.id.widget_swaps,"⇄  "+Language.t("Intercambios")+(incoming>0?" · "+incoming:""));
+        view.setOnClickPendingIntent(R.id.widget_swaps,action(c,LOL,"swaps"));
         String turn=LeagueWidgetDraft.turn();
         String label=turn.equals("ban")?"Fase de vetos":turn.equals("pick")?"Tu elección":
             turn.equals("intent")?"Fase de preselección":"Esperando turno";

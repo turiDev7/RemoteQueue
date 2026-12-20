@@ -41,6 +41,7 @@ public final class WidgetControlsActivity extends Activity {
         if("draftChoose".equals(control) && !val){loadChampions();return;}
         if("draftBoard".equals(control) && !val){showDraftBoard();return;}
         if("runes".equals(control) && !val){loadRunes();return;}
+        if("swaps".equals(control) && !val){loadSwaps();return;}
         if(val && "more".equals(control)){valorantMenu();return;}
         if(val && "valChoose".equals(control)){loadValorantAgents("");return;}
         if(val && "valBoard".equals(control)){showValorantBoard();return;}
@@ -234,12 +235,62 @@ public final class WidgetControlsActivity extends Activity {
         boardImage.setAdjustViewBounds(true);
         boardImage.setMinimumHeight((int)(180*getResources().getDisplayMetrics().density));
         boardImage.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        boardDialog=new AlertDialog.Builder(this).setTitle("Champ Select").setView(boardImage)
+        android.widget.LinearLayout content=new android.widget.LinearLayout(this);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);content.addView(boardImage,-1,-2);
+        int incoming=LeagueWidgetDraft.incomingSwaps();
+        android.widget.TextView swaps=Rift.text(this,Language.t("Intercambios")+(incoming>0?" · "+incoming:""),15,Rift.GOLD);
+        swaps.setGravity(android.view.Gravity.CENTER);Rift.buttonStyle(swaps,false);
+        content.addView(swaps,-1,dp(42));
+        boardDialog=new AlertDialog.Builder(this).setTitle("Champ Select").setView(content)
             .setPositiveButton(Language.t("Elegir campeón"),(d,w)->{openingPicker=true;loadChampions();})
             .setNeutralButton(Language.t("Runas equipadas"),(d,w)->{openingPicker=true;loadRunes();})
             .setNegativeButton(Language.t("Cerrar"),null).create();
         boardDialog.setOnDismissListener(d->{timer.removeCallbacks(refreshBoard);if(!openingPicker)finish();});
+        swaps.setOnClickListener(v->{openingPicker=true;boardDialog.dismiss();loadSwaps();});
         boardDialog.show();Rift.skin(boardDialog);timer.post(refreshBoard);
+    }
+    private void loadSwaps(){
+        data("state",null,state->{
+            if(!state.optString("phase").equals("ChampSelect")){failure();return;}
+            java.util.List<LeagueSwaps.Swap> swaps=LeagueSwaps.options(state);
+            if(swaps.isEmpty()){
+                Toast.makeText(this,Language.t("No hay intercambios disponibles con este jugador."),Toast.LENGTH_LONG).show();finish();return;
+            }
+            String[] labels=new String[swaps.size()];
+            for(int i=0;i<swaps.size();i++){
+                LeagueSwaps.Swap swap=swaps.get(i);
+                String type=Language.t(swap.action.equals("position")?"Cambiar de rol":"Cambiar pick order");
+                String name=Language.t("Invocador")+" "+(swap.cell+1),role="";
+                JSONArray team=state.optJSONArray("team");
+                for(int j=0;team!=null && j<team.length();j++){
+                    JSONObject p=team.optJSONObject(j);if(p==null || p.optInt("cellId",-1)!=swap.cell)continue;
+                    if(!p.optString("name").isEmpty())name=p.optString("name");
+                    int index=LeagueWidgetDraft.roleIndex(p.optString("assignedPosition"));
+                    if(index>=0)role=LeagueWidgetDraft.roleLabel(index);
+                }
+                labels[i]=(swap.received()?Language.t("Solicitud de intercambio de "+(swap.action.equals("position")?"rol":"pick order")):type)
+                    +" · "+name+(role.isEmpty()?"":" · "+role);
+            }
+            closeOnCancel(new AlertDialog.Builder(this).setTitle(Language.t("Intercambios"))
+                .setItems(labels,(d,i)->{
+                    LeagueSwaps.Swap swap=swaps.get(i);
+                    if(swap.received())closeOnCancel(new AlertDialog.Builder(this).setTitle(labels[i])
+                        .setPositiveButton(Language.t("Aceptar"),(a,b)->sendSwap(swap,"accept"))
+                        .setNegativeButton(Language.t("Rechazar"),(a,b)->sendSwap(swap,"decline"))
+                        .setNeutralButton(Language.t("Cancelar"),(a,b)->loadSwaps()).create());
+                    else closeOnCancel(new AlertDialog.Builder(this).setTitle(labels[i])
+                        .setPositiveButton(Language.t("Confirmar"),(a,b)->sendSwap(swap,"request"))
+                        .setNegativeButton(Language.t("Cancelar"),(a,b)->loadSwaps()).create());
+                }).setNegativeButton(Language.t("Cerrar"),(d,w)->finish()).create());
+        });
+    }
+    private void sendSwap(LeagueSwaps.Swap swap,String response){
+        execute(()->LeagueSwaps.send(new LeagueSwaps.ContextReader(){
+            public JSONObject state()throws Exception{return WidgetSummary.read(WidgetControlsActivity.this,game,"state",null);}
+            public void send(String action,int id,String reply)throws Exception{
+                WidgetSummary.read(WidgetControlsActivity.this,game,action,id,reply);
+            }
+        },swap.action,swap.id,response));
     }
     private JSONObject runeCatalog,runeCurrent;
     private JSONArray runePages;

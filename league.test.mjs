@@ -4,6 +4,8 @@ import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,
 
 test('widget draft reports visible picks, bans and the local turn',()=>{
   const session={localPlayerCellId:0,timer:{phase:'BAN_PICK'},
+    positionSwaps:[{id:101,cellId:1,state:'RECEIVED',extra:'ignored'}],
+    pickOrderSwaps:[{id:201,cellId:1,state:'AVAILABLE'}],
     myTeam:[{cellId:0,championId:0,assignedPosition:'MIDDLE'},{cellId:1,championId:64,assignedPosition:'JUNGLE'}],
     theirTeam:[{cellId:5,championId:103,assignedPosition:'TOP'}],
     actions:[[{actorCellId:1,type:'ban',completed:true,championId:30},
@@ -14,6 +16,8 @@ test('widget draft reports visible picks, bans and the local turn',()=>{
   assert.equal(data.team[0].championId,99);assert.equal(data.enemy[0].championId,103)
   assert.equal(data.localCell,0);assert.equal(data.team[0].assignedPosition,'MIDDLE')
   assert.equal(data.team[1].assignedPosition,'JUNGLE');assert.equal(data.enemy[0].assignedPosition,'TOP')
+  assert.deepEqual(data.positionSwaps,[{id:101,cellId:1,state:'RECEIVED'}])
+  assert.deepEqual(data.pickOrderSwaps,[{id:201,cellId:1,state:'AVAILABLE'}])
   assert.equal(data.banTeams.ally[0].championId,30);assert.equal(data.banTeams.enemy[0].championId,22)
   assert.deepEqual(widgetDraftSnapshot('Lobby',null),{phase:'Lobby'})
 })

@@ -19,6 +19,7 @@ final class LeagueWidgetDraft {
     private static volatile int hover;
     private static volatile int actionId;
     private static volatile int localRole=-1;
+    private static volatile int incomingSwaps;
     private static volatile String selectedName="";
     private static JSONObject names;
     private static String boardLanguage="";
@@ -34,7 +35,7 @@ final class LeagueWidgetDraft {
     static synchronized void stop(){
         generation++;
         if(task!=null)task.cancel(false);
-        task=null;signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;selectedName="";
+        task=null;signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;incomingSwaps=0;selectedName="";
     }
     static Bitmap board(){return board;}
     static String description(){return description;}
@@ -43,6 +44,7 @@ final class LeagueWidgetDraft {
     static int actionId(){return actionId;}
     static String selectedName(){return selectedName;}
     static int localRole(){return localRole;}
+    static int incomingSwaps(){return incomingSwaps;}
 
     private static void poll(Context c,long session){
         try{
@@ -65,6 +67,7 @@ final class LeagueWidgetDraft {
                     if(!next.equals(signature)){
                         signature=next;turn=data.optString("turn");hover=data.optInt("hover");
                         actionId=data.optInt("actionId",-1);selectedName=championName(c,hover);
+                        incomingSwaps=LeagueSwaps.incomingCount(data);
                         localRole=-1;
                         JSONArray team=data.optJSONArray("team");
                         for(int i=0;team!=null && i<team.length();i++){
@@ -75,7 +78,7 @@ final class LeagueWidgetDraft {
                         board=draw(c,data);changed=true;
                     }
                 }else if(!signature.isEmpty()){
-                    signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;selectedName="";changed=true;
+                    signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;incomingSwaps=0;selectedName="";changed=true;
                 }
                 if(!phase.isEmpty() && !phase.equals(previous))ConnectionWidget.publish(c,ConnectionWidget.LOL,phase,0);
                 else if(changed)ConnectionWidget.updateAll(c);
@@ -86,6 +89,15 @@ final class LeagueWidgetDraft {
         JSONObject data=new JSONObject().put("turn",state.optString("turn")).put("hover",state.optInt("hover"))
             .put("actionId",state.optInt("actionId",-1)).put("localCell",state.optInt("localCell",-1));
         data.put("team",slots(state.optJSONArray("team"))).put("enemy",slots(state.optJSONArray("enemy")));
+        for(String key:new String[]{"positionSwaps","pickOrderSwaps"}){
+            JSONArray source=state.optJSONArray(key),swaps=new JSONArray();
+            for(int i=0;source!=null && i<source.length();i++){
+                JSONObject s=source.optJSONObject(i);
+                if(s!=null)swaps.put(new JSONObject().put("id",s.optInt("id",-1))
+                    .put("cellId",s.optInt("cellId",-1)).put("state",s.optString("state")));
+            }
+            data.put(key,swaps);
+        }
         JSONObject bans=state.optJSONObject("banTeams");
         data.put("allyBans",slots(bans==null?null:bans.optJSONArray("ally")));
         data.put("enemyBans",slots(bans==null?null:bans.optJSONArray("enemy")));

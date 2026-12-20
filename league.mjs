@@ -193,7 +193,9 @@ export function widgetDraftSnapshot(phase,session){
   return {phase,localCell:local,turn:intent?'intent':current?.type || '',actionId:intent?-1:current?.id ?? -1,
     hover:intent?(pendingPick?.champion || session.myTeam?.find(p=>p.cellId===local)?.championPickIntent || 0):current?.championId || 0,
     team:members(session.myTeam),enemy:members(session.theirTeam),banTeams:draftBans(session,actions),
-    activeActions:draftProgress(session,actions).activeActions}
+    activeActions:draftProgress(session,actions).activeActions,
+    positionSwaps:(session.positionSwaps || []).map(({id,cellId,state})=>({id,cellId,state})),
+    pickOrderSwaps:(session.pickOrderSwaps || []).map(({id,cellId,state})=>({id,cellId,state}))}
 }
 let pendingPick=null
 let draftQueue={gameId:null,id:null}
