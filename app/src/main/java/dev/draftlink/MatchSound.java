@@ -2,7 +2,6 @@ package dev.draftlink;
 
 import android.content.Context;
 import android.media.AudioAttributes;
-import android.media.AudioManager;
 import android.media.MediaPlayer;
 
 final class MatchSound {
@@ -13,14 +12,16 @@ final class MatchSound {
         context.getSharedPreferences("alerts",0).edit().putBoolean("sound",enabled).apply();
     }
     static void play(Context context){
+        playResource(context,R.raw.match_found);
+    }
+    static void turn(Context context,boolean ban){
+        playResource(context,ban?R.raw.turn_ban:R.raw.turn_pick);
+    }
+    private static void playResource(Context context,int resource){
         if(!enabled(context))return;
-        AudioManager audio=(AudioManager)context.getSystemService(Context.AUDIO_SERVICE);
-        if(audio==null || audio.getRingerMode()!=AudioManager.RINGER_MODE_NORMAL)return;
         try{
-            int resource=context.getResources().getIdentifier("match_found","raw",context.getPackageName());
-            if(resource==0)return;
             MediaPlayer player=MediaPlayer.create(context.getApplicationContext(),resource,
-                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),0);
             if(player==null)return;
             player.setOnCompletionListener(MediaPlayer::release);

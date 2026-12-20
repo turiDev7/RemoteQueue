@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 
 /** Watches an explicitly started matchmaking search while the app is in the background. */
 public final class ValorantAlerts extends Service {
-    private static final String MATCH="remotequeue-val-match";
+    private static final String MATCH="remotequeue-val-match-media";
     private static final int MATCH_ID=49;
     private static boolean bound;
     private static final ServiceConnection binding=new ServiceConnection(){
@@ -39,24 +39,27 @@ public final class ValorantAlerts extends Service {
     }
     private static void channels(Context c){
         NotificationManager m=c.getSystemService(NotificationManager.class);
-        m.createNotificationChannel(new NotificationChannel(MATCH,Language.t("Partida encontrada"),NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel channel=new NotificationChannel(MATCH,Language.t("Partida encontrada"),NotificationManager.IMPORTANCE_HIGH);
+        channel.setSound(null,null);m.createNotificationChannel(channel);
     }
     static void watchNotificationSettings(Context c){
         channels(c);
         QueueAlerts.notificationSettings(c,MATCH);
     }
     static synchronized void found(Context c,String match){
-        if(RemoteQueueApp.visible() || match==null || match.isEmpty())return;
-        NotificationManager m=c.getSystemService(NotificationManager.class);
-        if(!m.areNotificationsEnabled())return;
+        if(match==null || match.isEmpty())return;
         android.content.SharedPreferences prefs=c.getSharedPreferences("valorant-alerts",0);
         if(match.equals(prefs.getString("lastMatch","")))return;
+        prefs.edit().putString("lastMatch",match).apply();
+        MatchSound.play(c);
+        if(RemoteQueueApp.visible())return;
+        NotificationManager m=c.getSystemService(NotificationManager.class);
+        if(!m.areNotificationsEnabled())return;
         channels(c);
         m.notify(MATCH_ID,new Notification.Builder(c,MATCH).setSmallIcon(android.R.drawable.stat_notify_more)
             .setContentTitle(Language.t("¡Partida encontrada!"))
             .setContentText(Language.t("Selecciona tu agente.")).setContentIntent(open(c))
             .setTimeoutAfter(60000).setAutoCancel(true).build());
-        prefs.edit().putString("lastMatch",match).apply();
     }
     static void demoFound(Context c){
         NotificationManager m=c.getSystemService(NotificationManager.class);

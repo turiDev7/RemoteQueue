@@ -3,10 +3,6 @@ package dev.draftlink;
 import android.app.*;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
-import android.os.Handler;
-import android.os.Looper;
 import org.json.JSONObject;
 
 /** Tracks the local player's actionable turns and removes their notices when finished. */
@@ -14,9 +10,6 @@ final class DraftTurnAlerts {
     private static final String CHANNEL="remotequeue-draft-turns";
     private static final int NOTICE=50;
     private static String liveKey="",demoKey="";
-    private static final class AudioTimer {
-        static final Handler main=new Handler(Looper.getMainLooper());
-    }
 
     static String key(JSONObject state,boolean demo){
         if(state==null)return "";
@@ -57,14 +50,7 @@ final class DraftTurnAlerts {
         c.getSystemService(NotificationManager.class).cancel(NOTICE);
     }
     private static void playTurn(Context c,boolean ban){
-        if(!MatchSound.enabled(c))return;
-        AudioManager audio=c.getSystemService(AudioManager.class);
-        if(audio==null || audio.getRingerMode()!=AudioManager.RINGER_MODE_NORMAL)return;
-        try{
-            ToneGenerator tone=new ToneGenerator(AudioManager.STREAM_NOTIFICATION,70);
-            tone.startTone(ban?ToneGenerator.TONE_PROP_NACK:ToneGenerator.TONE_PROP_ACK,350);
-            AudioTimer.main.postDelayed(tone::release,450);
-        }catch(RuntimeException ignored){}
+        MatchSound.turn(c,ban);
     }
     private DraftTurnAlerts(){}
 }

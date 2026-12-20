@@ -13,6 +13,7 @@ final class WidgetDemo {
     private static volatile boolean valorantAlerts=true;
     private static LeagueAlertPhase.Kind lastNotice=LeagueAlertPhase.Kind.NONE;
     private static boolean valorantNotified;
+    private static boolean valorantSoundSelect;
     static void leagueAlerts(boolean enabled){leagueAlerts=enabled;lastNotice=LeagueAlertPhase.Kind.NONE;}
     static boolean leagueAlerts(){return leagueAlerts;}
     static JSONObject send(String game,String action,Object a,Object b)throws Exception{
@@ -31,6 +32,11 @@ final class WidgetDemo {
                     valorant!=null?valorant.send("valState",null,null):null;
                 if(state!=null){
                     String phase=state.optString("phase");
+                    if(valorant!=null){
+                        boolean select=phase.equals("select");
+                        if(select && !valorantSoundSelect)MatchSound.play(c);
+                        valorantSoundSelect=select;
+                    }
                     boolean watching=league!=null?leagueAlerts && (phase.equals("Matchmaking") || phase.equals("ChampSelect")):valorantAlerts && phase.equals("queue");
                     if(league!=null && (RemoteQueueApp.visible() || leagueAlerts))DraftTurnAlerts.update(c,state,true);
                     if(watching)DemoAlertsService.start(c);else DemoAlertsService.stop(c);
@@ -67,7 +73,7 @@ final class WidgetDemo {
         if(demo==league && context!=null)DraftTurnAlerts.clear(context,true);
         league=null;valorant=null;timer.removeCallbacks(refresh);
         if(context!=null)DemoAlertsService.stop(context);
-        leagueAlerts=false;valorantAlerts=true;lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;
+        leagueAlerts=false;valorantAlerts=true;lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;valorantSoundSelect=false;
         if(context!=null){ConnectionWidget.clearPhase(context,game);context=null;}
         if(game.equals(ConnectionWidget.LOL) && QueueAlerts.connection==null)LeagueWidgetDraft.stop();
     }
