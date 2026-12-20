@@ -25,7 +25,7 @@ public class ValorantDemoTest {
         assertEquals("queue",demo.send("valState",null,null).getString("phase"));
         demo.send("valCancel",null,null);
         demo.send("valQueue",null,null);
-        time.addAndGet(4000);
+        time.addAndGet(15000);
         assertEquals("select",demo.send("valState",null,null).getString("phase"));
         assertTrue(demo.send("valSelect","locked",null).has("error"));
         assertTrue(demo.send("valSelect","sage",null).has("error"));
@@ -41,7 +41,7 @@ public class ValorantDemoTest {
     @Test public void selectionIncludesMapProfilesAndCountdown()throws Exception{
         assertEquals(3,demo.send("valState",null,null).getJSONArray("members").length());
         demo.send("valQueue",null,null);
-        time.addAndGet(4000);
+        time.addAndGet(15000);
         JSONObject selection=demo.send("valState",null,null);
         assertEquals("Ascent",selection.getJSONObject("map").getString("name"));
         assertEquals(5,selection.getJSONArray("team").length());

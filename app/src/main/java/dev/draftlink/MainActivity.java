@@ -1538,7 +1538,10 @@ public class MainActivity extends Activity {
                         status.setText(Language.t("Autoaceptando partida…"));
                     }else showReady();
                 }
-                else button("Cancelar búsqueda",()->request("cancel",null,null));
+                else {
+                    button("Cancelar búsqueda",()->request("cancel",null,null));
+                    button("Historial y rango",()->HistoryActivity.openQueue(this,false,demo));
+                }
                 break;
             case "EndOfGame":
                 status.setText(Language.t("Partida terminada"));

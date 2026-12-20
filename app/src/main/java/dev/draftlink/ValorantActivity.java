@@ -308,6 +308,7 @@ public final class ValorantActivity extends Activity {
             clockText=tileText("00:00",38,ValorantStyle.WHITE);clockText.setGravity(Gravity.CENTER);
             radar.addView(clockText,new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER));
             action("Cancelar búsqueda",false,()->send("valCancel",null,null,null));
+            action("Historial y rango",false,()->HistoryActivity.openQueue(this,true,demo));
             action("Colección de aspectos",false,this::collection);
             if(demo==null)action("Ajustar aviso permanente",false,()->ValorantAlerts.watchNotificationSettings(this));
         }else{

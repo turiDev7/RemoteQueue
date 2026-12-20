@@ -310,7 +310,7 @@ final class Demo {
                 }
                 long now=System.nanoTime()/1000000L;
                 if(queue==480 && phase.equals("InProgress") && now-started>12000)phase="EndOfGame";
-                if(phase.equals("Matchmaking") && now-started>3500){phase="ReadyCheck";started=now;autoAcceptAt=0;}
+                if(phase.equals("Matchmaking") && now-started>15000){phase="ReadyCheck";started=now;autoAcceptAt=0;}
                 if(phase.equals("ReadyCheck") && autoAccept){
                     if(autoAcceptAt==0)autoAcceptAt=now+java.util.concurrent.ThreadLocalRandom.current().nextLong(1000,2001);
                     if(now>=autoAcceptAt){phase=queue==480?"InProgress":"ChampSelect";resetDraft();started=clock.getAsLong();autoAcceptAt=0;

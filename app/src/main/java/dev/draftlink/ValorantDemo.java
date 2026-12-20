@@ -113,7 +113,7 @@ final class ValorantDemo {
             }
             case "valQueue":
                 if(!phase.equals("lobby"))return error("Ya estás en cola");
-                phase="queue";transition=clock.getAsLong()+4000;return ok();
+                phase="queue";transition=clock.getAsLong()+15000;return ok();
             case "valCancel":
                 if(!phase.equals("queue"))return error("No estás en cola");
                 phase="lobby";transition=0;return ok();

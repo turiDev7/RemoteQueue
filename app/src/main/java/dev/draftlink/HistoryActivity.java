@@ -3,6 +3,8 @@ package dev.draftlink;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.widget.*;
 import org.json.*;
@@ -10,6 +12,11 @@ import java.util.concurrent.*;
 
 public final class HistoryActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final ExecutorService queueWorker=Executors.newSingleThreadExecutor();
+    private final Handler queueTimer=new Handler(Looper.getMainLooper());
+    private static java.lang.ref.WeakReference<Object> queueDemo=new java.lang.ref.WeakReference<>(null);
+    private boolean fromQueue,watching;
+    private int watchGeneration;
     private LinearLayout content;
     private boolean valorant,demo,busy,wide,rankLoaded;
     private int next;
@@ -24,10 +31,16 @@ public final class HistoryActivity extends Activity {
         activity.startActivity(new Intent(activity,HistoryActivity.class).putExtra("valorant",valorant)
             .putExtra("demo",demo).putExtra("target",target).putExtra("name",name));
     }
+    static void openQueue(Activity activity,boolean valorant,Object demoSession){
+        queueDemo=new java.lang.ref.WeakReference<>(demoSession);
+        activity.startActivity(new Intent(activity,HistoryActivity.class).putExtra("valorant",valorant)
+            .putExtra("demo",demoSession!=null).putExtra("queue",true));
+    }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);Language.init(this);
         valorant=getIntent().getBooleanExtra("valorant",false);demo=getIntent().getBooleanExtra("demo",false);
+        fromQueue=getIntent().getBooleanExtra("queue",false);
         target=getIntent().getStringExtra("target");if(target==null)target="";
         profileName=getIntent().getStringExtra("name");if(profileName==null)profileName="";
         wide=getResources().getConfiguration().screenWidthDp>=600;
@@ -38,9 +51,36 @@ public final class HistoryActivity extends Activity {
         frame.addView(content,new FrameLayout.LayoutParams(width,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         setContentView(scroll);load(true);
     }
-    @Override protected void onResume(){super.onResume();if(demo)ConnectionMonitor.demo(true);else if(QueueAlerts.connection!=null)Bridge.startHeartbeat(QueueAlerts.connection);}
-    @Override protected void onPause(){Bridge.pauseHeartbeat();if(demo)ConnectionMonitor.demo(false);super.onPause();}
-    @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(demo)ConnectionMonitor.demo(true);else if(QueueAlerts.connection!=null)Bridge.startHeartbeat(QueueAlerts.connection);
+        if(fromQueue){watching=true;watchGeneration++;queueTimer.post(checkQueue);}}
+    @Override protected void onPause(){watching=false;watchGeneration++;queueTimer.removeCallbacks(checkQueue);
+        Bridge.pauseHeartbeat();if(demo)ConnectionMonitor.demo(false);super.onPause();}
+    @Override protected void onDestroy(){worker.shutdownNow();queueWorker.shutdownNow();super.onDestroy();}
+    private final Runnable checkQueue=this::pollQueue;
+    private void pollQueue(){
+        if(!watching)return;
+        int generation=watchGeneration;
+        queueWorker.execute(()->{
+            JSONObject state=null;Object local=queueDemo.get();
+            try{
+                if(demo){
+                    if(local instanceof Demo)state=((Demo)local).send("state",null,null);
+                    else if(local instanceof ValorantDemo)state=((ValorantDemo)local).send("valState",null,null);
+                }else if(QueueAlerts.connection!=null){
+                    state=QueueAlerts.connection.send(valorant?"valAlertState":"readyStatus",null,null);
+                }
+            }catch(Exception ignored){}
+            JSONObject result=state;
+            runOnUiThread(()->{
+                if(!watching || generation!=watchGeneration)return;
+                if((demo && local==null) || (result!=null && !result.has("error") &&
+                    QueueHistoryPolicy.shouldReturn(valorant,result.optString("phase"),result.optBoolean("pending")))){
+                    finish();return;
+                }
+                queueTimer.postDelayed(checkQueue,1200);
+            });
+        });
+    }
     private JSONObject read(String action,int offset)throws Exception{
         if(demo)return action.equals("rank")?StatsDemo.rank(valorant,target):StatsDemo.history(valorant,offset,System.currentTimeMillis(),target);
         Bridge bridge=QueueAlerts.connection;
