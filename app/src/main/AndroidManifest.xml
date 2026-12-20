@@ -23,9 +23,10 @@
         <activity android:name=".WidgetActionActivity" android:exported="false"
             android:theme="@android:style/Theme.Material.Dialog.Alert" android:excludeFromRecents="true"/>
         <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
-        <service android:name=".QueueAlerts" android:exported="false"/>
+        <service android:name=".QueueAlerts" android:foregroundServiceType="connectedDevice" android:exported="false"/>
         <service android:name=".ValorantAlerts" android:foregroundServiceType="connectedDevice" android:exported="false"/>
         <service android:name=".WidgetActionService" android:foregroundServiceType="dataSync" android:exported="false"/>
+        <service android:name=".DemoAlertsService" android:foregroundServiceType="shortService" android:exported="false"/>
         <receiver android:name=".QueueAlerts$OfferReceiver" android:exported="false"/>
         <activity android:name=".Scanner" android:screenOrientation="portrait"/>
         <activity android:name=".ValorantActivity" android:exported="false"/>

@@ -11,7 +11,8 @@ public final class QueueAlerts extends Service {
     private static final String CHAMP="riftbeacon-champ";
     private static final int BACKGROUND_ID=47;
     private static QueueAlerts active;
-    private static boolean backgroundBound;
+    private static volatile boolean backgroundBound;
+    private static volatile boolean foregroundRequested;
     private static final ServiceConnection backgroundConnection=new ServiceConnection(){
         @Override public void onServiceConnected(ComponentName name,IBinder binder){resumeMonitoring();}
         @Override public void onServiceDisconnected(ComponentName name){}
@@ -61,13 +62,16 @@ public final class QueueAlerts extends Service {
 
     static boolean startBackground(Context context){
         if(!backgroundEnabled(context) || !context.getSystemService(NotificationManager.class).areNotificationsEnabled())return false;
-        if(backgroundBound)return true;
         try{
+            if(!foregroundRequested){
+                context.getApplicationContext().startForegroundService(new Intent(context,QueueAlerts.class));
+                foregroundRequested=true;
+            }
+            if(backgroundBound)return true;
             backgroundBound=context.getApplicationContext().bindService(
                 new Intent(context,QueueAlerts.class),backgroundConnection,Context.BIND_AUTO_CREATE);
-            context.getSystemService(NotificationManager.class).cancel(BACKGROUND_ID);
             return backgroundBound;
-        }catch(RuntimeException e){return false;}
+        }catch(RuntimeException e){android.util.Log.w("DraftLink","No se pudieron iniciar los avisos",e);return false;}
     }
 
     static void stopBackground(Context context){
@@ -75,12 +79,53 @@ public final class QueueAlerts extends Service {
             context.getApplicationContext().unbindService(backgroundConnection);
             backgroundBound=false;
         }
+        if(foregroundRequested){
+            foregroundRequested=false;
+            if(active!=null)active.stopForeground(STOP_FOREGROUND_REMOVE);
+            context.stopService(new Intent(context,QueueAlerts.class));
+        }
         context.getSystemService(NotificationManager.class).cancel(BACKGROUND_ID);
     }
 
+    @Override public int onStartCommand(Intent intent,int flags,int startId){
+        if(!backgroundEnabled(this) || getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false)){
+            stopSelf(startId);return START_NOT_STICKY;
+        }
+        try{
+            foregroundRequested=true;
+            notifications.createNotificationChannel(new NotificationChannel("league-background",
+                Language.t("Avisos en segundo plano"),NotificationManager.IMPORTANCE_LOW));
+            PendingIntent open=PendingIntent.getActivity(this,BACKGROUND_ID,new Intent(this,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+            startForeground(BACKGROUND_ID,new Notification.Builder(this,"league-background")
+                .setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle("RemoteQueue")
+                .setContentText(Language.t("Avisos en segundo plano")).setContentIntent(open).setOngoing(true).build());
+        }catch(RuntimeException e){
+            foregroundRequested=false;
+            android.util.Log.w("DraftLink","No se pudo mantener el servicio de avisos",e);
+            stopSelf(startId);
+        }
+        return START_STICKY;
+    }
+
+    static synchronized Bridge restoreConnection(Context context){
+        if(connection!=null)return connection;
+        if(context.getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false))return null;
+        String code=new PairStore(context).load();
+        if(code==null)return null;
+        try{
+            Bridge restored=Bridge.reconnect(code);
+            if(connection==null){connection=restored;ConnectionMonitor.start(restored);}
+        }catch(Exception e){android.util.Log.w("DraftLink","No se pudo recuperar la conexión de avisos",e);}
+        return connection;
+    }
+
+    private static boolean monitoring(){return inApp || backgroundBound || foregroundRequested;}
+
     static void hideBackgroundNotices(Context context){
         NotificationManager manager=context.getSystemService(NotificationManager.class);
-        for(int id:new int[]{41,43,45,46})manager.cancel(id);
+        for(int id:new int[]{41,43,45,46,141,143,49})manager.cancel(id);
         if(active!=null){active.offer=0;active.champShown=false;}
     }
 
@@ -244,8 +289,15 @@ public final class QueueAlerts extends Service {
 
     private void poll(){
         Bridge client=connection;
-        if(!running || polling || (!inApp && !backgroundBound))return;
-        if(client==null){lastClient=null;found=false;clearOffer();notifications.cancel(43);champShown=false;timer.postDelayed(tick,1200);return;}
+        if(!running || polling || !monitoring())return;
+        if(client==null){
+            lastClient=null;found=false;clearOffer();notifications.cancel(43);champShown=false;
+            if(foregroundRequested){
+                polling=true;
+                worker.execute(()->{restoreConnection(this);timer.post(()->{polling=false;if(running)timer.postDelayed(tick,3000);});});
+            }else timer.postDelayed(tick,1200);
+            return;
+        }
         if(lastClient!=client){lastClient=client;found=false;clearOffer();notifications.cancel(43);champShown=false;}
         polling=true;
         worker.execute(()->{
@@ -259,7 +311,7 @@ public final class QueueAlerts extends Service {
             boolean sent=didAccept;
             timer.post(()->{
                 polling=false;
-                if(!running || (!inApp && !backgroundBound))return;
+                if(!running || !monitoring())return;
                 if(connection!=client){timer.post(tick);return;}
                 if(client.isRevoked()){
                     revokeConnection(this,client);
@@ -276,7 +328,7 @@ public final class QueueAlerts extends Service {
                     if(!RemoteQueueApp.visible() && kind==LeagueAlertPhase.Kind.CHAMP_SELECT && !champShown){showChampSelect();champShown=true;}
                     if(kind!=LeagueAlertPhase.Kind.CHAMP_SELECT){notifications.cancel(43);champShown=false;}
                     if(!result.optBoolean("pending"))handled=false;
-                    if(kind==LeagueAlertPhase.Kind.MATCH){
+                    if(kind==LeagueAlertPhase.Kind.MATCH && !RemoteQueueApp.visible()){
                         boolean actions=result.optBoolean("pending") && !autoAccept(this) && !responding && !handled;
                         if(offer==0)showOffer(actions);
                         else if(offerActions!=actions){offerActions=actions;postOffer();}
@@ -362,6 +414,8 @@ public final class QueueAlerts extends Service {
 
     @Override public void onDestroy(){
         running=false;
+        foregroundRequested=false;
+        stopForeground(STOP_FOREGROUND_REMOVE);
         if(active==this)active=null;
         timer.removeCallbacksAndMessages(null);
         if(notifications!=null)clearOffer();

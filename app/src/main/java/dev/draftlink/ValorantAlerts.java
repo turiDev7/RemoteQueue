@@ -14,9 +14,14 @@ public final class ValorantAlerts extends Service {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Runnable tick=this::poll;
     private boolean running;
+    private long startedAt;
     private static volatile boolean watching;
+    static void initialize(Context c){watching=c.getSharedPreferences("valorant-alerts",0).getBoolean("watching",false);}
     static boolean watching(){return watching;}
-    static void watch(){watching=true;}
+    static void watch(Context c){
+        watching=true;
+        c.getSharedPreferences("valorant-alerts",0).edit().putBoolean("watching",true).apply();
+    }
     static void suspend(Context c){
         c.stopService(new Intent(c,ValorantAlerts.class));
         c.getSystemService(NotificationManager.class).cancel(MATCH_ID);
@@ -48,41 +53,60 @@ public final class ValorantAlerts extends Service {
             .setAutoCancel(true).build());
         prefs.edit().putString("lastMatch",match).apply();
     }
+    static void demoFound(Context c){
+        NotificationManager m=c.getSystemService(NotificationManager.class);
+        if(!m.areNotificationsEnabled())return;
+        channels(c);
+        Intent launch=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if(launch==null)return;
+        PendingIntent open=PendingIntent.getActivity(c,MATCH_ID,launch,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        m.notify(MATCH_ID,new Notification.Builder(c,MATCH).setSmallIcon(android.R.drawable.stat_notify_more)
+            .setContentTitle(Language.t("¡Partida encontrada!"))
+            .setContentText(Language.t("Demo · Acción simulada")).setContentIntent(open).setAutoCancel(true).build());
+    }
     static boolean start(Context c){
         if(!c.getSystemService(NotificationManager.class).areNotificationsEnabled())return false;
         try{c.startForegroundService(new Intent(c,ValorantAlerts.class));return true;}
-        catch(RuntimeException e){return false;}
+        catch(RuntimeException e){android.util.Log.w("DraftLink","No se pudieron iniciar los avisos de VALORANT",e);return false;}
     }
-    static void stop(Context c){watching=false;c.stopService(new Intent(c,ValorantAlerts.class));}
+    static void stop(Context c){
+        watching=false;
+        c.getSharedPreferences("valorant-alerts",0).edit().putBoolean("watching",false).apply();
+        c.stopService(new Intent(c,ValorantAlerts.class));
+    }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
-        if(RemoteQueueApp.visible()){stopSelf(startId);return START_NOT_STICKY;}
+        if(!watching || getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false)){
+            stopSelf(startId);return START_NOT_STICKY;
+        }
         try{
             channels(this);
             startForeground(WATCH_ID,new Notification.Builder(this,WATCH)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle("RemoteQueue").setContentText(Language.t("Buscando partida"))
                 .setContentIntent(open(this)).setOngoing(true).build());
-            if(!running){running=true;timer.post(tick);}
+            if(!running){running=true;startedAt=SystemClock.elapsedRealtime();timer.post(tick);}
         }catch(RuntimeException e){stopSelf(startId);}
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
     private void poll(){
         Bridge client=QueueAlerts.connection;
-        if(!running || client==null){stopSelf();return;}
+        if(!running)return;
         worker.execute(()->{
+            Bridge current=client==null?QueueAlerts.restoreConnection(this):client;
             JSONObject reply=null;
-            try{reply=client.send("valAlertState",null,null);}catch(Exception ignored){}
+            try{if(current!=null)reply=current.send("valAlertState",null,null);}catch(Exception ignored){}
             JSONObject state=reply;
             timer.post(()->{
                 if(!running)return;
                 if(state!=null)ConnectionWidget.publish(this,ConnectionWidget.VAL,state.optString("phase"),0);
-                if(client.isRevoked()){
-                    QueueAlerts.revokeConnection(this,client);watching=false;stopSelf();return;
+                if(current!=null && current.isRevoked()){
+                    QueueAlerts.revokeConnection(this,current);stop(this);return;
                 }
                 if(state!=null && "select".equals(state.optString("phase"))){
-                    found(this,state.optString("match"));watching=false;stopSelf();return;
+                    found(this,state.optString("match"));stop(this);return;
                 }
-                if(state!=null && "lobby".equals(state.optString("phase"))){watching=false;stopSelf();return;}
+                if(state!=null && "lobby".equals(state.optString("phase")) &&
+                    SystemClock.elapsedRealtime()-startedAt>20000){stop(this);return;}
                 timer.postDelayed(tick,3000);
             });
         });

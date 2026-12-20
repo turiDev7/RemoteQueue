@@ -9,14 +9,12 @@ public final class RemoteQueueApp extends Application implements Application.Act
     private int started;
     static boolean visible(){return visible;}
 
-    @Override public void onCreate(){super.onCreate();ConnectionMonitor.init(this);WidgetDemo.initialize(this);ConnectionWidget.updateAll(this);registerActivityLifecycleCallbacks(this);}
+    @Override public void onCreate(){super.onCreate();ConnectionMonitor.init(this);ValorantAlerts.initialize(this);WidgetDemo.initialize(this);ConnectionWidget.updateAll(this);registerActivityLifecycleCallbacks(this);}
     @Override public void onActivityStarted(Activity activity){
         started++;
         if(visible)return;
         visible=true;
         QueueAlerts.hideBackgroundNotices(this);
-        QueueAlerts.stopBackground(this);
-        ValorantAlerts.suspend(this);
     }
     @Override public void onActivityStopped(Activity activity){
         started=Math.max(0,started-1);

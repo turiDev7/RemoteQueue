@@ -29,7 +29,13 @@ public final class WidgetActionService extends Service {
         }
         worker.execute(()->{
             String error=null;
-            try{perform(game,action);}catch(Exception e){error=Language.t("Acción no disponible o PC sin respuesta.");}
+            boolean newWatch=game.equals(ConnectionWidget.VAL) && action.equals("search") && !WidgetDemo.active(game) &&
+                !ValorantAlerts.watching() && !getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("appDisconnected",false);
+            if(newWatch){ValorantAlerts.watch(this);if(!ValorantAlerts.start(this))ValorantAlerts.stop(this);}
+            try{perform(game,action);}catch(Exception e){
+                if(newWatch)ValorantAlerts.stop(this);
+                error=Language.t("Acción no disponible o PC sin respuesta.");
+            }
             String message=error;
             main.post(()->{
                 if(message!=null)Toast.makeText(this,message,Toast.LENGTH_LONG).show();
@@ -44,6 +50,11 @@ public final class WidgetActionService extends Service {
         if(WidgetDemo.active(game)){WidgetDemo.perform(game,action);return;}
         if(getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("appDisconnected",false))
             throw new IllegalStateException();
+        if(game.equals(ConnectionWidget.LOL) && action.equals("search") &&
+            getSystemService(NotificationManager.class).areNotificationsEnabled()){
+            if(!QueueAlerts.backgroundChoiceMade(this))QueueAlerts.setBackgroundEnabled(this,true);
+            QueueAlerts.startBackground(this);
+        }
         Bridge bridge=QueueAlerts.connection;
         if(bridge==null){
             String code=new PairStore(this).load();if(code==null)throw new IllegalStateException();
@@ -63,7 +74,7 @@ public final class WidgetActionService extends Service {
             }
             if(!phase.equals(val?"lobby":"Lobby"))throw new IllegalStateException();
             checked(bridge.send(val?"valQueue":"search",null,null));
-            if(val){ValorantAlerts.watch();ValorantAlerts.start(this);}
+            if(val){ValorantAlerts.watch(this);ValorantAlerts.start(this);}
             else if(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()){
                 if(!QueueAlerts.backgroundChoiceMade(this))QueueAlerts.setBackgroundEnabled(this,true);
                 QueueAlerts.startBackground(this);

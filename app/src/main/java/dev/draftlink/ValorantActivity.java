@@ -26,7 +26,7 @@ public final class ValorantActivity extends Activity {
     private InGameHistory inGameHistory;
     private boolean active,busy;
     private boolean played,demoSuspended;
-    private boolean alertStarted,permissionAsked;
+    private boolean alertStarted,permissionAsked,notificationWarning;
     private String phaseSeen="",agentRole="";
     private long queueSince,selectDeadline;
     private TextView clockText;
@@ -134,7 +134,7 @@ public final class ValorantActivity extends Activity {
                 long ns=data.optLong("remaining",-1);
                 selectDeadline=phase.equals("select")?selectClock.update(data.optString("match","select"),
                     ns<0?-1:ns/1000000,SystemClock.elapsedRealtime()):0;
-                if(demo==null && phase.equals("queue"))ensureQueueAlerts();
+                if(phase.equals("queue"))ensureQueueAlerts();
                 JSONObject signature;
                 try{signature=new JSONObject(data.toString());signature.remove("remaining");}
                 catch(JSONException e){signature=data;}
@@ -151,11 +151,44 @@ public final class ValorantActivity extends Activity {
             }
             return;
         }
-        ValorantAlerts.watch();alertStarted=true;
+        if(!getSystemService(NotificationManager.class).areNotificationsEnabled()){
+            if(!notificationWarning){
+                notificationWarning=true;
+                Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if(demo!=null)return;
+        ValorantAlerts.watch(this);
+        alertStarted=ValorantAlerts.start(this);
+    }
+    private void searchWithAlerts(){
+        if(demo==null && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0 && !permissionAsked){
+            permissionAsked=true;requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},84);return;
+        }
+        beginSearch();
+    }
+    private void beginSearch(){
+        if(demo==null && getSystemService(NotificationManager.class).areNotificationsEnabled()){
+            ValorantAlerts.watch(this);alertStarted=ValorantAlerts.start(this);
+        }
+        played=false;
+        send("valQueue",null,null,data->{
+            if(data.has("error")){
+                if(demo==null){ValorantAlerts.stop(this);alertStarted=false;}
+                Toast.makeText(this,data.optString("error"),Toast.LENGTH_LONG).show();
+            }
+        });
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==84){
+            if(results.length==0 || results[0]!=0)
+                Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
+            beginSearch();return;
+        }
         if(code==83 && results.length>0 && results[0]==0 && phaseSeen.equals("queue"))ensureQueueAlerts();
+        else if(code==83)Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
     }
     private void send(String action,Object a,Object b,Consumer<JSONObject> callback){
         if(bridge==null && demo==null)return;
@@ -331,7 +364,7 @@ public final class ValorantActivity extends Activity {
             heading(Language.t("Tu equipo")+"  ("+(members==null?0:members.length())+"/5)",18,ValorantStyle.WHITE);
             roster(members,data.optString("self"),null);
             if(demo!=null && data.has("invited"))heading(Language.t("Invitación de ")+data.optString("invited"),14,ValorantStyle.MUTED);
-            action(played?"Jugar de nuevo":"Buscar partida",true,()->{played=false;send("valQueue",null,null,null);});
+            action(played?"Jugar de nuevo":"Buscar partida",true,this::searchWithAlerts);
             secondaryPair("Invitar amigos",this::invite,"Colección de aspectos",this::collection);
         }
         backLink();

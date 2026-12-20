@@ -44,7 +44,6 @@ public class MainActivity extends Activity {
     private String widgetGame="";
     private boolean demoMenu, valorantPreview;
     private boolean demoBackgroundAlerts;
-    private LeagueAlertPhase.Kind demoAlertKind=LeagueAlertPhase.Kind.NONE;
     private JSONObject catalog;
     private JSONObject referenceCatalog=new JSONObject();
     private long catalogRetryAt;
@@ -339,7 +338,7 @@ public class MainActivity extends Activity {
         bridge = null;
         if(updates!=null)updates.disconnected();
         game="";
-        if(demo!=null){QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE);demoAlertKind=LeagueAlertPhase.Kind.NONE;}
+        if(demo!=null)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE);
         WidgetDemo.detach(demo);demo=null;
         catalog=null; latest=null; waiting.clear();
         busy = false;
@@ -422,7 +421,7 @@ public class MainActivity extends Activity {
         if(n==7 && grants.length>0 && grants[0]==0) scan();
         else if(n==12){if(updates!=null)updates.permissionResult();}
         else if(n==19){
-            if(grants.length>0 && grants[0]==0 && demo!=null){demoBackgroundAlerts=true;previous="";}
+            if(grants.length>0 && grants[0]==0 && demo!=null){demoBackgroundAlerts=true;WidgetDemo.leagueAlerts(true);previous="";}
             else if(grants.length>0 && grants[0]==0 && game.equals("lol") && bridge!=null)enableBackgroundAlerts();
             else Rift.skin(new AlertDialog.Builder(this).setTitle(Language.t("Permiso de notificaciones"))
                 .setMessage(Language.t("Permite las notificaciones para recibir los avisos de partida."))
@@ -435,7 +434,10 @@ public class MainActivity extends Activity {
         }
         else if(n==20){
             if(grants.length>0 && grants[0]==0)enableBackgroundAlerts();
-            else QueueAlerts.setBackgroundEnabled(this,false);
+            else{
+                QueueAlerts.setBackgroundEnabled(this,false);
+                Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();
+            }
             request("search",null,null);
         }
         else info.setText(Language.t("Puedes usar el PIN sin dar acceso a la cámara."));
@@ -520,6 +522,7 @@ public class MainActivity extends Activity {
                 if(!widgetGame.isEmpty()){timer.post(this::openWidgetGame);return;}
                 String resume=getPreferences(MODE_PRIVATE).getString("resumeAfterAppDisconnect","");
                 getPreferences(MODE_PRIVATE).edit().remove("resumeAfterAppDisconnect").remove("appDisconnected").apply();
+                if(visible && QueueAlerts.backgroundEnabled(this))QueueAlerts.startBackground(this);
                 if(resume.equals("lol")){openLeague();return;}
                 if(resume.equals("valorant")){
                     game="valorant";
@@ -530,7 +533,6 @@ public class MainActivity extends Activity {
     }
     private void leaveLeague(){
         QueueAlerts.syncAutoAccept(false);
-        if(demo==null)QueueAlerts.stopBackground(this);
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",false).apply();
         chooseGame();
     }
@@ -620,7 +622,7 @@ public class MainActivity extends Activity {
 
     private void enableBackgroundAlerts(){
         QueueAlerts.setBackgroundEnabled(this,true);
-        if(!RemoteQueueApp.visible() && !QueueAlerts.startBackground(this)){
+        if(!QueueAlerts.startBackground(this)){
             QueueAlerts.setBackgroundEnabled(this,false);
             Toast.makeText(this,Language.t("No se pudieron iniciar los avisos en segundo plano"),Toast.LENGTH_LONG).show();
         }
@@ -649,7 +651,8 @@ public class MainActivity extends Activity {
                         requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19);return;
                     }
                     demoBackgroundAlerts=!enabled;
-                    if(enabled){QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE);demoAlertKind=LeagueAlertPhase.Kind.NONE;}
+                    WidgetDemo.leagueAlerts(!enabled);
+                    if(enabled)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE);
                     return;
                 }
                 if(enabled){
@@ -676,6 +679,7 @@ public class MainActivity extends Activity {
         if(updates!=null)updates.resume();
         if(demoMenu)return;
         if(bridge==null && demo==null && QueueAlerts.connection!=null)bridge=QueueAlerts.connection;
+        if(demo==null && bridge!=null && QueueAlerts.backgroundEnabled(this))QueueAlerts.startBackground(this);
         if(bridge!=null)Bridge.startHeartbeat(bridge);
         if(game.equals("lol") && bridge!=null && demo==null)startAlerts();
         if(!reconnectAttempted && bridge==null && demo==null){
@@ -1510,10 +1514,6 @@ public class MainActivity extends Activity {
         clear();
         String phase=state.optString("phase");
         if(!phase.equals("InProgress") && !phase.equals("GameStart"))inGameHistory=null;
-        if(demo!=null && demoBackgroundAlerts){
-            LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(phase,true);
-            if(kind!=demoAlertKind){QueueAlerts.demoNotice(this,kind);demoAlertKind=kind;}
-        }
         if(!phase.equals(currentPhase))((ScrollView)panel.getParent()).scrollTo(0,0);
         currentPhase=phase;
         if(!phase.equals("ChampSelect")){
