@@ -17,11 +17,23 @@ final class UpdateUi {
     private Bridge bridge;
     private AlertDialog dialog;
     private String noticeTitle,noticeMessage;
+    private final BroadcastReceiver installResult=new BroadcastReceiver(){
+        @Override public void onReceive(Context c,Intent intent){if(resumed)showInstallError();}
+    };
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final Runnable devPoll=()->{if(resumed && devBuild() && bridge!=null){checkDev(false);scheduleDev();}};
     private void scheduleDev(){timer.removeCallbacks(devPoll);if(resumed && devBuild() && bridge!=null)timer.postDelayed(devPoll,60000);}
     private boolean devBuild(){return activity.getPackageName().endsWith(".dev");}
-    UpdateUi(MainActivity a){activity=a;if(!devBuild())Updates.schedule(a);}
+    UpdateUi(MainActivity a){
+        activity=a;
+        if(Build.VERSION.SDK_INT>=33)a.registerReceiver(installResult,new IntentFilter(UpdateReceiver.RESULT),Context.RECEIVER_NOT_EXPORTED);
+        else a.registerReceiver(installResult,new IntentFilter(UpdateReceiver.RESULT));
+        if(!devBuild())Updates.schedule(a);
+    }
+    private void showInstallError(){
+        String error=UpdateReceiver.takeError(activity);
+        if(error!=null)popup(Language.t("No se pudo instalar la actualización"),error);
+    }
     void start(Intent intent){
         if(devBuild()){
             if(Updates.UPDATE.equals(intent.getAction())){requested=true;if(bridge!=null)checkDev(true);}
@@ -32,6 +44,7 @@ final class UpdateUi {
     }
     void resume(){
         resumed=true;
+        showInstallError();
         scheduleDev();
         if(noticeTitle!=null)popup(noticeTitle,noticeMessage);
         if(settings){
@@ -41,7 +54,7 @@ final class UpdateUi {
         }else show();
     }
     void pause(){resumed=false;timer.removeCallbacks(devPoll);}
-    void close(){if(dialog!=null)dialog.dismiss();pause();}
+    void close(){if(dialog!=null)dialog.dismiss();pause();activity.unregisterReceiver(installResult);}
     void check(boolean manual){
         if(devBuild()){
             if(bridge==null){if(manual)message("Vincula el PC Dev para buscar actualizaciones por Wi-Fi.");return;}
@@ -173,10 +186,10 @@ final class UpdateUi {
             try{
                 File file=Updates.download(activity,release);
                 Updates.install(activity,file);
-                activity.runOnUiThread(()->{downloading=false;pending=null;Updates.dismiss(activity,release.tag);});
+                activity.runOnUiThread(()->{downloading=false;pending=null;});
             }catch(Exception e){
-                String error=e.getMessage();
-                activity.runOnUiThread(()->{downloading=false;message("No se pudo actualizar: "+error);});
+                String error=e.getMessage()!=null?e.getMessage():e.getClass().getSimpleName();
+                activity.runOnUiThread(()->{downloading=false;popup("No se pudo actualizar",error);});
             }
         });
     }

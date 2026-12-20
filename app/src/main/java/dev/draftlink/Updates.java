@@ -171,6 +171,9 @@ final class Updates {
             PendingIntent result=PendingIntent.getBroadcast(c,id,callback,PendingIntent.FLAG_UPDATE_CURRENT|
                 (Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));
             session.commit(result.getIntentSender());
-        }catch(Exception e){installer.abandonSession(id);throw e;}
+        }catch(Exception e){
+            try{installer.abandonSession(id);}catch(RuntimeException cleanup){e.addSuppressed(cleanup);}
+            throw e;
+        }
     }
 }

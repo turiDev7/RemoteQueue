@@ -195,6 +195,7 @@ final class Language {
             "Android necesita que permitas instalar aplicaciones desde RemoteQueue.|Android needs permission to install apps from RemoteQueue.\n"+
             "Permite instalar actualizaciones desde RemoteQueue para continuar.|Allow updates from RemoteQueue to continue.\n"+
             "No se pudieron consultar las actualizaciones|Could not check for updates\nActualizaciones|Updates\n"+
+            "No se pudo instalar la actualización|Could not install the update\nNo se pudo actualizar|Could not update\n"+
             "No hay una versión publicada más reciente.|No newer release is available.\nCentra el QR de RemoteQueue en la cámara|Center the RemoteQueue QR code in the camera\n"+
             "Solicitar|Request\nClave|Keystone\nFragmentos|Shards\n"+
             "Aspectos · |Skins · \nCola: |Queue: \nJugador |Player \nAliado |Ally \nInvitación de |Invitation from \n"+

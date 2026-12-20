@@ -4,9 +4,15 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
-import android.widget.Toast;
 
 public final class UpdateReceiver extends BroadcastReceiver {
+    static final String RESULT="dev.draftlink.INSTALL_RESULT";
+    static String takeError(Context c){
+        SharedPreferences prefs=c.getSharedPreferences("updates",0);
+        String error=prefs.getString("installError",null);
+        if(error!=null)prefs.edit().remove("installError").apply();
+        return error;
+    }
     @Override public void onReceive(Context c,Intent intent){
         String action=intent.getAction();
         if(Updates.CANCEL.equals(action)){
@@ -16,11 +22,16 @@ public final class UpdateReceiver extends BroadcastReceiver {
             int status=intent.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
             if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
                 Intent confirm=intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                if(confirm!=null)c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                try{
+                    if(confirm==null)throw new IllegalStateException("Android no proporcionó la confirmación");
+                    c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                }catch(RuntimeException e){reportError(c,e.toString());}
             }else if(status!=PackageInstaller.STATUS_SUCCESS){
                 String detail=intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                Toast.makeText(c,Language.t("No se pudo instalar la actualización")+
-                    (detail==null?"":" · "+detail),Toast.LENGTH_LONG).show();
+                String error="Android ("+status+")"+(detail==null?"":" · "+detail);
+                reportError(c,error);
+            }else{
+                c.getSharedPreferences("updates",0).edit().remove("installError").apply();
             }
             return;
         }
@@ -37,5 +48,9 @@ public final class UpdateReceiver extends BroadcastReceiver {
                 .setContentTitle("RemoteQueue actualizado").setContentText("Abrir la nueva versión")
                 .setContentIntent(tap).setAutoCancel(true).build());
         }
+    }
+    private static void reportError(Context c,String error){
+        c.getSharedPreferences("updates",0).edit().putString("installError",error).apply();
+        c.sendBroadcast(new Intent(RESULT).setPackage(c.getPackageName()));
     }
 }
