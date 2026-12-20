@@ -168,6 +168,18 @@ public class LeagueDemoTest {
         demo.send("runes",2,null);
         assertEquals("Precisión · ADC",demo.send("state",null,null).getJSONObject("page").getString("name"));
     }
+    @Test public void widgetRuneEditsAndNewPagesStayInTheDemo() throws Exception {
+        Demo demo=new Demo("{}","{}");
+        demo.send("practice",null,null);
+        JSONObject build=new JSONObject().put("primaryStyleId",8000).put("subStyleId",8400)
+            .put("selectedPerkIds",new JSONArray("[8005,8009,9104,8014,8446,8429,5005,5008,5011]"));
+        demo.send("savePage",1,build);
+        assertEquals(8000,demo.send("state",null,null).getJSONObject("page").getInt("primaryStyleId"));
+        demo.send("createPage","Mi página",build);
+        JSONObject page=demo.send("state",null,null).getJSONObject("page");
+        assertEquals("Mi página",page.getString("name"));
+        assertEquals(9,page.getJSONArray("selectedPerkIds").length());
+    }
     @Test public void swiftplayUsesLobbySelectionsAndSkipsDraft() throws Exception {
         Demo demo=new Demo("{champions:[{id:103,name:'Ahri'}]}","{}");
         demo.send("lobby",480,null);

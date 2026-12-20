@@ -40,6 +40,7 @@ public final class WidgetControlsActivity extends Activity {
         }
         if("draftChoose".equals(control) && !val){loadChampions();return;}
         if("draftBoard".equals(control) && !val){showDraftBoard();return;}
+        if("runes".equals(control) && !val){loadRunes();return;}
         if(val && "more".equals(control)){valorantMenu();return;}
         if(val && "valChoose".equals(control)){loadValorantAgents("");return;}
         if(val && "valBoard".equals(control)){showValorantBoard();return;}
@@ -235,9 +236,119 @@ public final class WidgetControlsActivity extends Activity {
         boardImage.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         boardDialog=new AlertDialog.Builder(this).setTitle("Champ Select").setView(boardImage)
             .setPositiveButton(Language.t("Elegir campeón"),(d,w)->{openingPicker=true;loadChampions();})
+            .setNeutralButton(Language.t("Runas equipadas"),(d,w)->{openingPicker=true;loadRunes();})
             .setNegativeButton(Language.t("Cerrar"),null).create();
         boardDialog.setOnDismissListener(d->{timer.removeCallbacks(refreshBoard);if(!openingPicker)finish();});
         boardDialog.show();Rift.skin(boardDialog);timer.post(refreshBoard);
+    }
+    private JSONObject runeCatalog,runeCurrent;
+    private JSONArray runePages;
+    private boolean runeCanCreate,runeTransition;
+    private void loadRunes(){
+        worker.execute(()->{
+            try{
+                JSONObject state=WidgetSummary.read(this,game,"state",null);
+                if(state.optBoolean("classic")){
+                    runOnUiThread(()->closeOnCancel(new AlertDialog.Builder(this)
+                        .setMessage(Language.t("Runas y maestrías en el cliente Classic"))
+                        .setPositiveButton(Language.t("Cerrar"),(d,w)->finish()).create()));return;
+                }
+                JSONObject pages=WidgetSummary.read(this,game,"pages",null);
+                JSONObject catalog=WidgetSummary.read(this,game,"catalog",null);
+                JSONObject active=state.optJSONObject("page");
+                JSONArray list=pages.optJSONArray("pages");JSONObject selected=null;
+                for(int i=0;active!=null && list!=null && i<list.length();i++){
+                    JSONObject p=list.optJSONObject(i);
+                    if(p!=null && p.optInt("id",-1)==active.optInt("id",-2)){selected=p;break;}
+                }
+                JSONObject current=selected;
+                runOnUiThread(()->{
+                    if(isFinishing() || isDestroyed())return;
+                    runeCatalog=catalog;runePages=list;runeCurrent=current;runeCanCreate=pages.optBoolean("canCreate");
+                    showRunePreview();
+                });
+            }catch(Exception e){failure();}
+        });
+    }
+    private void showRunePreview(){
+        android.widget.LinearLayout root=new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);root.setPadding(dp(12),dp(8),dp(12),dp(8));
+        if(runeCurrent!=null){
+            android.widget.TextView title=Rift.text(this,runeCurrent.optString("name"),18,Rift.GOLD);
+            title.setGravity(android.view.Gravity.CENTER);root.addView(title);
+            JSONArray ids=runeCurrent.optJSONArray("selectedPerkIds");
+            android.widget.LinearLayout row=null;
+            for(int i=0;ids!=null && i<ids.length();i++){
+                if(i%3==0){row=new android.widget.LinearLayout(this);root.addView(row);}
+                int id=ids.optInt(i);
+                android.widget.LinearLayout cell=new android.widget.LinearLayout(this);
+                cell.setOrientation(android.widget.LinearLayout.VERTICAL);cell.setGravity(android.view.Gravity.CENTER);
+                android.widget.ImageView icon=Rift.image(this,"rune",id);cell.addView(icon,dp(34),dp(34));
+                String name=Picker.name(runeCatalog.optJSONArray("perks"),id);
+                android.widget.TextView label=Rift.text(this,name,10,Rift.IVORY);label.setGravity(android.view.Gravity.CENTER);
+                label.setMaxLines(2);cell.addView(label,-1,-2);cell.setContentDescription(name);
+                row.addView(cell,new android.widget.LinearLayout.LayoutParams(0,dp(70),1));
+            }
+        }else root.addView(Rift.text(this,Language.t("Página equipada sin nombre"),15,Rift.IVORY));
+        android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(root);
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(Language.t("Runas equipadas")).setView(scroll)
+            .setNeutralButton(Language.t("Cambiar página de runas"),(d,w)->showRunePages())
+            .setNegativeButton(Language.t("Cerrar"),(d,w)->finish());
+        if(runeCurrent!=null && runeCurrent.optBoolean("editable"))
+            builder.setPositiveButton(Language.t("Editar página de runas"),(d,w)->editRunes(runeCurrent));
+        else if(runeCanCreate)builder.setPositiveButton(Language.t("Crear página de runas"),(d,w)->createRunes());
+        closeOnCancel(builder.create());
+    }
+    private void showRunePages(){
+        if(runePages==null){failure();return;}
+        String[] names=new String[runePages.length()];int selected=-1;
+        for(int i=0;i<names.length;i++){
+            JSONObject p=runePages.optJSONObject(i);names[i]=p==null?"":p.optString("name");
+            if(p!=null && runeCurrent!=null && p.optInt("id")==runeCurrent.optInt("id"))selected=i;
+        }
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(Language.t("Páginas de runas"))
+            .setSingleChoiceItems(names,selected,(d,i)->{
+                JSONObject p=runePages.optJSONObject(i);d.dismiss();if(p==null){failure();return;}
+                runeCommand("runes",p.optInt("id"),null);
+            }).setNegativeButton(Language.t("Cancelar"),(d,w)->showRunePreview());
+        if(runeCanCreate)builder.setNeutralButton(Language.t("Crear página de runas"),(d,w)->createRunes());
+        closeOnCancel(builder.create());
+    }
+    private void runeCommand(String command,Object arg,Object build){
+        worker.execute(()->{
+            try{
+                WidgetSummary.read(this,game,command,arg,build);
+                runOnUiThread(()->{if(!isFinishing() && !isDestroyed())loadRunes();});
+            }catch(Exception e){failure();}
+        });
+    }
+    private void editRunes(JSONObject page){
+        runeTransition=false;
+        Runes editor=new Runes(this,runeCatalog,page,runePages,runeCanCreate?()->{
+            runeTransition=true;createRunes();
+        }:null,(selected,build)->{
+            runeTransition=true;runeCommand("savePage",selected.optInt("id"),build);
+        });
+        editor.onClosed(()->{if(!runeTransition)finish();});
+    }
+    private void createRunes(){
+        android.widget.EditText name=new android.widget.EditText(this);name.setSingleLine();
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+        name.setHint(Language.t("Nombre de la página"));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(Language.t("Crear página de runas")).setView(name)
+            .setNegativeButton(Language.t("Cancelar"),(d,w)->showRunePreview())
+            .setPositiveButton(Language.t("Confirmar"),null).create();
+        dialog.setOnCancelListener(d->showRunePreview());dialog.show();Rift.skin(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String title=name.getText().toString().trim();
+            if(title.isEmpty()){name.setError(Language.t("Nombre de la página"));return;}
+            try{
+                JSONObject seed=runeCurrent==null?new JSONObject():new JSONObject(runeCurrent.toString());
+                seed.put("name",title);dialog.dismiss();runeTransition=false;
+                Runes editor=new Runes(this,runeCatalog,seed,build->{runeTransition=true;runeCommand("createPage",title,build);});
+                editor.onClosed(()->{if(!runeTransition)finish();});
+            }catch(JSONException e){failure();}
+        });
     }
     private void loadChampions(){
         worker.execute(()->{

@@ -62,6 +62,7 @@ final class Runes {
             if(r-l!=or-ol && r>l)body.post(this::draw);
         });
     }
+    void onClosed(Runnable callback){dialog.setOnDismissListener(d->callback.run());}
     private void loadPage(JSONObject page){
         this.page=page;dirty=false;last=-1;
         java.util.Arrays.fill(secondary,0);
