@@ -12,7 +12,7 @@ import java.io.File;
 
 final class UpdateUi {
     private final MainActivity activity;
-    private boolean resumed,checking,downloading,requested,manualCheck,settings;
+    private boolean resumed,checking,downloading,requested,manualCheck,settings,installStaged;
     private Updates.Release pending;
     private Bridge bridge;
     private AlertDialog dialog;
@@ -36,7 +36,11 @@ final class UpdateUi {
     }
     void start(Intent intent){
         if(devBuild()){
-            if(Updates.UPDATE.equals(intent.getAction())){requested=true;if(bridge!=null)checkDev(true);}
+            if(Updates.UPDATE.equals(intent.getAction())){
+                pending=Updates.staged(activity);
+                if(pending!=null){if(resumed)begin();else installStaged=true;}
+                else {requested=true;if(bridge!=null)checkDev(true);}
+            }
             return;
         }
         boolean update=Updates.UPDATE.equals(intent.getAction());
@@ -46,6 +50,7 @@ final class UpdateUi {
         resumed=true;
         showInstallError();
         scheduleDev();
+        if(installStaged && pending!=null){installStaged=false;begin();return;}
         if(noticeTitle!=null)popup(noticeTitle,noticeMessage);
         if(settings){
             settings=false;
@@ -92,8 +97,14 @@ final class UpdateUi {
                 pending=result;
                 if(result==null){if(manual)popup("Actualizaciones","No hay una versión Dev más reciente en el PC.");return;}
                 if(install){begin();return;}
-                if(manual || !Updates.dismissed(activity,result.tag)){
-                    Updates.notifyUpdate(activity,result);show();
+                if(manual){Updates.notifyUpdate(activity,result);show();return;}
+                if(!Updates.dismissed(activity,result.tag)){
+                    Updates.Release saved=Updates.staged(activity);
+                    if(saved!=null && saved.tag.equals(result.tag))return;
+                    Updates.worker.execute(()->{
+                        try{Updates.stage(activity,result);Updates.notifyUpdate(activity,result);}
+                        catch(Exception ignored){}
+                    });
                 }
             });
         });
@@ -184,7 +195,8 @@ final class UpdateUi {
         downloading=true;message("Descargando y verificando la actualización…");
         Updates.worker.execute(()->{
             try{
-                File file=Updates.download(activity,release);
+                File file=Updates.verifiedStage(activity,release);
+                if(file==null)file=Updates.download(activity,release);
                 Updates.install(activity,file);
                 activity.runOnUiThread(()->{downloading=false;pending=null;});
             }catch(Exception e){

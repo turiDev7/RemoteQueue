@@ -24,6 +24,7 @@ final class WidgetSummary {
         if(WidgetDemo.active(game))return game.equals(ConnectionWidget.LOL)?WidgetDemo.leagueAlerts():WidgetDemo.valorantAlerts();
         return game.equals(ConnectionWidget.LOL)?QueueAlerts.backgroundEnabled(c):ValorantAlerts.enabled(c);
     }
+    static boolean statsOpen(Context c,String game){return prefs(c).getBoolean(game+"Open",false);}
     static void toggleStats(Context c,String game)throws Exception{
         boolean open=!prefs(c).getBoolean(game+"Open",false);
         prefs(c).edit().putBoolean(game+"Open",open).apply();

@@ -30,7 +30,7 @@ final class PairStore {
             byte[] encrypted=cipher.doFinal(code.getBytes("UTF-8"));
             context.getSharedPreferences("pairing",0).edit()
                 .putString("iv",Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP))
-                .putString("data",Base64.encodeToString(encrypted,Base64.NO_WRAP)).apply();
+                .putString("data",Base64.encodeToString(encrypted,Base64.NO_WRAP)).remove("revoked").commit();
         }catch(Exception ignored){}
     }
     String load(){
@@ -42,5 +42,7 @@ final class PairStore {
             return new String(cipher.doFinal(Base64.decode(prefs.getString("data",""),Base64.NO_WRAP)),"UTF-8");
         }catch(Exception ignored){return null;}
     }
+    boolean revoked(){return context.getSharedPreferences("pairing",0).getBoolean("revoked",false);}
+    void markRevoked(){context.getSharedPreferences("pairing",0).edit().putBoolean("revoked",true).commit();}
     void clear(){context.getSharedPreferences("pairing",0).edit().clear().apply();}
 }

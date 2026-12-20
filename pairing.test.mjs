@@ -51,6 +51,21 @@ test('a saved connection expires without contact and can reconnect after a resta
   assert.equal(session.attach(),false)
 })
 
+test('a late contact cannot revive a suspended connection',()=>{
+  let time=0
+  const session=connectionSession(()=>time)
+  session.attach()
+  assert.equal(session.attached,true)
+  session.suspend()
+  time=5000
+  session.contact()
+  assert.equal(session.attached,false)
+  assert.equal(session.attach(),true)
+  time=20000
+  assert.equal(session.expire(),true)
+  assert.equal(session.attached,false)
+})
+
 test('pairing rejects invalid public keys and consumes failed challenges',()=>{
   const pair=pairing('12345678','A'.repeat(64))
   assert.equal(pair({A:'0'.repeat(512)}),null)

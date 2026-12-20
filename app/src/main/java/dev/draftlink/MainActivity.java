@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     private final java.util.ArrayDeque<Runnable> waiting=new java.util.ArrayDeque<>();
     private TextView status, info;
     private AppHeader headerRow;
+    private LobbyDisconnectButton lobbyDisconnect;
     private Bridge bridge;
     private String game="";
     private boolean reconnectAttempted;
@@ -162,6 +163,8 @@ public class MainActivity extends Activity {
         setContentView(root);
         headerRow=new AppHeader(this,this::refreshLanguage);
         root.addView(headerRow,0,new LinearLayout.LayoutParams(-1,-2));
+        lobbyDisconnect=new LobbyDisconnectButton(this,this::disconnectLobbyApp);
+        root.addView(lobbyDisconnect,1,new LinearLayout.LayoutParams(-1,-2));
         status = label("", 34, 0xffffe2a8);
         status.setTypeface(android.graphics.Typeface.SERIF,1);
         info = label("", 15, 0xffffce89);
@@ -278,6 +281,7 @@ public class MainActivity extends Activity {
     }
     private void clear() {
         placeAutoAccept(false);
+        if(lobbyDisconnect!=null)lobbyDisconnect.setAvailable(false);
         headerRow.setCompact(false);
         panel.setPadding(dp(16),dp(20),dp(16),dp(14));
         root.setBackgroundColor(Rift.INK);
@@ -302,7 +306,7 @@ public class MainActivity extends Activity {
         if(aboveMode){
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
             lp.bottomMargin=dp(12);panel.addView(autoAccept,Math.min(2,panel.getChildCount()),lp);
-        }else destination.addView(autoAccept,1,new LinearLayout.LayoutParams(-1,-2));
+        }else destination.addView(autoAccept,2,new LinearLayout.LayoutParams(-1,-2));
     }
     private void refreshLanguage(){
         inGameHistory=null;
@@ -479,6 +483,7 @@ public class MainActivity extends Activity {
     private void reconnectSaved(boolean manual){
         String code=new PairStore(this).load();
         if(code==null || demoMenu || bridge!=null || demo!=null)return;
+        if(!manual && new PairStore(this).revoked())return;
         if(manual && (!busy || reconnecting)){
             manualReconnect=true;
             connectionStatus("Buscando el PC guardado…");
@@ -503,7 +508,7 @@ public class MainActivity extends Activity {
                     new PairStore(this).save(result.savedCode());
                     connected(result);
                 }else if(expired){
-                    new PairStore(this).clear();
+                    new PairStore(this).markRevoked();
                     connectionStatus("El PC generó códigos nuevos. Vincula el móvil de nuevo.");
                 }else if(manualReconnect)connectionStatus("No se pudo conectar al PC guardado. Comprueba que RemoteQueue esté abierto y ambos dispositivos estén en la misma red.");
                 manualReconnect=false;
@@ -514,6 +519,7 @@ public class MainActivity extends Activity {
                 manualReconnectOnly=false;
                 timer.removeCallbacks(retryConnection);
                 bridge=result;
+                DevUpdateJob.schedule(this);
                 if(visible)Bridge.startHeartbeat(result);
                 if(updates!=null)updates.connected(result);
                 QueueAlerts.connection=result;
@@ -604,7 +610,7 @@ public class MainActivity extends Activity {
         }
     };
     private void forgetRevoked(){
-        new PairStore(this).clear();
+        new PairStore(this).markRevoked();
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",false).apply();
         QueueAlerts.connection=null;
         QueueAlerts.stopBackground(this);
@@ -1519,6 +1525,7 @@ public class MainActivity extends Activity {
         pickClocks.clear();
         clear();
         String phase=state.optString("phase");
+        lobbyDisconnect.setAvailable(phase.equals("Lobby"));
         if(!phase.equals("InProgress") && !phase.equals("GameStart"))inGameHistory=null;
         if(!phase.equals(currentPhase))((ScrollView)panel.getParent()).scrollTo(0,0);
         currentPhase=phase;
@@ -1583,7 +1590,6 @@ public class MainActivity extends Activity {
                 footer.setPadding(dp(16),dp(4),dp(16),dp(8));
                 footer.addView(search,-1,dp(54));dock.addView(footer,-1,-2);
                 button("Historial y rango",()->HistoryActivity.open(this,false,demo!=null));
-                button("Desconectar app",this::disconnectLobbyApp);
                 break;
             case "Matchmaking":case "ReadyCheck":
                 status.setText(Language.t(phase.equals("ReadyCheck")?"Partida encontrada":"Buscando partida"));

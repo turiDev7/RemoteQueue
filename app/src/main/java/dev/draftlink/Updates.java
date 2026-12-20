@@ -147,6 +147,9 @@ final class Updates {
         }
         StringBuilder hex=new StringBuilder();for(byte b:sha.digest())hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
         if(total!=r.size || !hex.toString().equalsIgnoreCase(r.hash)){file.delete();throw new IOException("Verificación SHA-256 fallida");}
+        return verifyArchive(c,file,r);
+    }
+    private static File verifyArchive(Context c,File file,Release r)throws Exception{
         PackageManager pm=c.getPackageManager();
         PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),PackageManager.GET_SIGNATURES);
         PackageInfo current=pm.getPackageInfo(c.getPackageName(),PackageManager.GET_SIGNATURES);
@@ -156,6 +159,37 @@ final class Updates {
             file.delete();throw new IOException("El APK no coincide con la firma o versión de RemoteQueue");
         }
         return file;
+    }
+    static void stage(Context c,Release r)throws Exception{
+        android.content.SharedPreferences prefs=c.getSharedPreferences("staged-update",0);
+        prefs.edit().clear().commit();
+        File source=download(c,r),target=new File(c.getCacheDir(),"staged-update.apk");
+        if(target.exists() && !target.delete())throw new IOException("No se pudo reemplazar la actualización");
+        if(!source.renameTo(target))throw new IOException("No se pudo guardar la actualización");
+        prefs.edit().putString("tag",r.tag).putString("hash",r.hash).putLong("size",r.size).commit();
+    }
+    static Release staged(Context c){
+        android.content.SharedPreferences prefs=c.getSharedPreferences("staged-update",0);
+        String tag=prefs.getString("tag",null),hash=prefs.getString("hash",null);
+        long size=prefs.getLong("size",0);
+        File file=new File(c.getCacheDir(),"staged-update.apk");
+        try{
+            if(tag==null || hash==null || !hash.matches("[a-f0-9]{64}") || size<=0 || file.length()!=size ||
+                compare(tag,installed(c))<=0)return null;
+            Release r=new Release();r.tag=tag;r.hash=hash;r.size=size;return r;
+        }catch(Exception ignored){return null;}
+    }
+    static File verifiedStage(Context c,Release r)throws Exception{
+        Release saved=staged(c);
+        if(saved==null || compare(saved.tag,r.tag)!=0 || !saved.hash.equals(r.hash))return null;
+        File file=new File(c.getCacheDir(),"staged-update.apk");
+        MessageDigest sha=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=new FileInputStream(file)){
+            byte[] buf=new byte[16384];int n;while((n=in.read(buf))!=-1)sha.update(buf,0,n);
+        }
+        StringBuilder hex=new StringBuilder();for(byte b:sha.digest())hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        if(!hex.toString().equals(r.hash)){file.delete();throw new IOException("Verificación SHA-256 fallida");}
+        return verifyArchive(c,file,r);
     }
     static void install(Context c,File file)throws Exception{
         PackageInstaller installer=c.getPackageManager().getPackageInstaller();

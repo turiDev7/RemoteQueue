@@ -54,6 +54,27 @@ function Stop-DevTray {
     }
 }
 
+function Stop-DevUpdateServer {
+    $scriptPath = Join-Path $PSScriptRoot 'serve-dev-update.ps1'
+    $servers = @(Get-CimInstance Win32_Process | Where-Object {
+        $_.Name -eq 'powershell.exe' -and $_.CommandLine -and
+        $_.CommandLine.IndexOf($scriptPath,[StringComparison]::OrdinalIgnoreCase) -ge 0
+    })
+    foreach ($server in $servers) {
+        try {
+            $signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\RemoteQueueDevUpdateStop')
+            try { $signal.Set() | Out-Null } finally { $signal.Dispose() }
+        } catch {
+            # Older update servers do not have a stop signal.
+            Stop-Process -Id $server.ProcessId -ErrorAction SilentlyContinue
+        }
+        try { Wait-Process -Id $server.ProcessId -Timeout 5 -ErrorAction Stop } catch {
+            if (Get-Process -Id $server.ProcessId -ErrorAction SilentlyContinue) { throw 'El servidor Dev no se cerró.' }
+        }
+    }
+    return $servers.Count -gt 0
+}
+
 function Publish-DevWindows {
     $dependencies = Join-Path $root 'build/Windows'
     $cached = Join-Path $dev 'dependencies'
@@ -107,6 +128,7 @@ function Publish-DevWindows {
     if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de Windows.' }
     if ($BuildOnly) { Write-Host 'Windows Dev compilado.'; return }
     $runningDev = @(Get-Process -Name DraftLink -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $windows 'DraftLink.exe') }).Count -gt 0
+    $script:wasServingUpdate = Stop-DevUpdateServer
     Stop-DevTray
     New-Item -ItemType Directory -Force $windows | Out-Null
     foreach ($file in Get-ChildItem $payload -File) {
@@ -180,6 +202,7 @@ function Publish-DevAndroid {
         Move-Item (Join-Path $directory 'update-manifest.json.tmp') (Join-Path $directory 'update-manifest.json') -Force
     }
     Write-Host 'Android Dev compilado.'
+    $script:androidPublished = $true
 }
 
 function Install-DevAndroid {
@@ -239,6 +262,11 @@ try {
             if (!$BuildOnly) { [IO.File]::WriteAllText($androidStampFile,$stamp) }
         }
         if (!$BuildOnly) { Install-DevAndroid }
+        if (!$BuildOnly -and ($script:androidPublished -or $script:wasServingUpdate)) {
+            $serve = Join-Path $PSScriptRoot 'serve-dev-update.ps1'
+            $argsForServer = '-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f $serve
+            Start-Process -FilePath "$env:WINDIR/System32/WindowsPowerShell/v1.0/powershell.exe" -ArgumentList $argsForServer -WindowStyle Hidden | Out-Null
+        }
     }
     Write-Host 'Publicación Dev terminada.'
 } finally {

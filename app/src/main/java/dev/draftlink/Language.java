@@ -27,6 +27,8 @@ final class Language {
         words.put("App desconectada","App disconnected");
         words.put("La sala se conserva.","Your lobby stays open.");
         words.put("Reconectar app","Reconnect app");
+        words.put("Reconectar","Reconnect");
+        words.put("Avisos","Alerts");
         words.put("Equipo rival","Enemy team");
         words.put("Sin partidas recientes","No recent matches");
         words.put("RemoteQueue actualizado","RemoteQueue updated");

@@ -18,7 +18,7 @@ public final class WidgetActionService extends Service {
     private final LocalBinder binder=new LocalBinder();
     private void runAction(String game,String action,Runnable done){
         if((!ConnectionWidget.LOL.equals(game) && !ConnectionWidget.VAL.equals(game)) ||
-            !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm").contains(action)){
+            !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm","reconnect").contains(action)){
             done.run();return;
         }
         worker.execute(()->{
@@ -40,6 +40,14 @@ public final class WidgetActionService extends Service {
     }
     @Override public IBinder onBind(Intent intent){return binder;}
     private void perform(String game,String action)throws Exception{
+        if(action.equals("reconnect")){
+            PairStore store=new PairStore(this);
+            String code=store.load();if(code==null || store.revoked())throw new IllegalStateException();
+            Bridge client=Bridge.reconnect(code);
+            store.save(client.savedCode());
+            getSharedPreferences("MainActivity",MODE_PRIVATE).edit().remove("appDisconnected").apply();
+            QueueAlerts.connection=client;ConnectionMonitor.start(client);return;
+        }
         if(action.equals("stats")){WidgetSummary.toggleStats(this,game);return;}
         if(action.equals("alerts")){
             if(!WidgetSummary.alerts(this,game) && !getSystemService(NotificationManager.class).areNotificationsEnabled())

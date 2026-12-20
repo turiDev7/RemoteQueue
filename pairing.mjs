@@ -6,6 +6,7 @@ export function connectionSession(now=Date.now){
   return {
     active:()=>!paired && !revoked && now()<expires,
     get revoked(){return revoked},
+    get attached(){return attached && !revoked},
     attach(){
       if(revoked || attached)return false
       paired=true;attached=true;lastContact=now()

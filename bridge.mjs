@@ -29,11 +29,11 @@ function updateInfo(){
 }
 input.on('close',()=>process.exit())
 input.once('line',line=>{
-  const {ip,pfx,passphrase,fingerprint,token,dev}=JSON.parse(line)
+  const {ip,pfx,passphrase,fingerprint,token,dev,updateOnly}=JSON.parse(line)
   const secret=()=>randomBytes(24).toString('hex')
   const pin=String(randomInt(100000000)).padStart(8,'0')
   const qr=secret()
-  let busy=false
+  let busy=false,lastHeartbeat=0
   const autoAccept=createAutoAccept(league)
   const session=connectionSession()
   const lease=setInterval(()=>{
@@ -54,7 +54,7 @@ input.once('line',line=>{
        /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(peer.address))
       discovery.send('DL2 '+ip+' '+fingerprint,peer.port,peer.address)
   })
-  discovery.bind(dev?18788:8788,'0.0.0.0')
+  discovery.bind(updateOnly?18790:dev?18788:8788,'0.0.0.0')
   function claim(){
     if(session.attach())console.log('paired')
     return {token}
@@ -68,13 +68,14 @@ input.once('line',line=>{
     if(session.revoked || !privateAddress(req.socket.remoteAddress) || req.method!=='POST' ||
        !['/','/update.apk'].includes(req.url)) return denied()
     const auth=req.headers.authorization
+    if(updateOnly && !matches(auth,token))return denied()
     if(!active() && !matches(auth,token)) return denied()
     if(req.url==='/update.apk'){
       const info=updateInfo()
       if(!matches(auth,token) || !info)return denied()
       res.writeHead(200,{'Content-Type':'application/vnd.android.package-archive',
         'Content-Length':info.size,'Cache-Control':'no-store'})
-      try{await pipeline(createReadStream(apk),res)}catch{res.destroy()}
+      try{await pipeline(createReadStream(apk),res);if(updateOnly)console.log('downloaded')}catch{res.destroy()}
       return
     }
     let locked=false
@@ -87,6 +88,11 @@ input.once('line',line=>{
       }
       const command=JSON.parse(raw)
       if(session.revoked || !command || typeof command!=='object' || Array.isArray(command)) return denied()
+      if(updateOnly){
+        if(command.action==='ping')return send(200,{ok:true})
+        if(command.action==='updateInfo')return send(200,updateInfo() || {})
+        return denied()
+      }
       if(active() && matches(auth,qr) && command.action==='claim') return send(200,claim())
       if(active() && command.action==='pair'){
         if(!command.a || typeof command.a!=='object')return denied()
@@ -95,7 +101,6 @@ input.once('line',line=>{
         return result ? send(200,result===true?claim():result) : denied()
       }
       if(!matches(auth,token)) return denied()
-      session.contact()
       if(command.action==='suspend'){
         autoAccept.setEnabled(false)
         if(session.suspend())console.log('suspended')
@@ -113,10 +118,19 @@ input.once('line',line=>{
         else send(200,{ok:true},notify)
         return
       }
-      if(command.action==='ping'){
+      if(command.action==='attach'){
         if(session.attach())console.log('paired')
         session.contact()
         return send(200,{ok:true})
+      }
+      if(command.action==='ping'){
+        // Older mobile versions used ping to reconnect.
+        if(command.b!=='probe' && session.attach())console.log('paired')
+        if(session.attached){
+          session.contact()
+          if(Date.now()-lastHeartbeat>=3000){lastHeartbeat=Date.now();console.log('heartbeat')}
+        }
+        return send(200,{ok:true,explicitAttach:true,attached:session.attached})
       }
       if(command.action==='updateInfo')return send(200,updateInfo() || {})
       if(command.action==='autoAcceptMode'){
@@ -140,7 +154,7 @@ input.once('line',line=>{
   server.keepAliveTimeout=5000
   server.maxConnections=12
   server.setTimeout(25000,s=>s.destroy())
-  server.listen(dev?18787:8787,'0.0.0.0',()=>{
+  server.listen(updateOnly?18789:dev?18787:8787,'0.0.0.0',()=>{
     console.log([ip,fingerprint,qr,pin].join(' '))
   })
 })

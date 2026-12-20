@@ -36,6 +36,19 @@ public final class UpdateReceiver extends BroadcastReceiver {
             return;
         }
         if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){
+            // Replacing the APK stops the old process and its heartbeat.
+            String code=new PairStore(c).load();
+            if(code!=null){
+                PendingResult pending=goAsync();
+                new Thread(()->{
+                    try{new Bridge(code).send("suspend",null,null);}catch(Exception ignored){}
+                    finally{pending.finish();}
+                },"update-link-release").start();
+            }
+            c.getSharedPreferences("staged-update",0).edit().clear().commit();
+            new java.io.File(c.getCacheDir(),"staged-update.apk").delete();
+            DevUpdateJob.schedule(c);
+            ConnectionWidget.updateAll(c);
             c.getSystemService(NotificationManager.class).cancel(52);
             Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|
                 Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);

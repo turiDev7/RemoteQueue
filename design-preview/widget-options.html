@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RemoteQueue · Diseños del widget</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08121c;color:#eee5d3;font:15px system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:28px 32px}h1{font:bold 29px Georgia,serif;color:#e5c27e;margin:0 0 5px}
+header p{color:#a7bac5;margin:0 0 18px}.switches{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;color:inherit}.switches button{border:1px solid #536674;background:#132431;border-radius:20px;padding:7px 15px}
+.switches button.active{border-color:#e2bf79;color:#f6d79a;background:#28313a}
+.option{display:grid;grid-template-columns:minmax(330px,390px) 1fr;align-items:center;gap:25px;padding:19px 0;border-top:1px solid #263645}
+.stage{background:radial-gradient(ellipse at 30% 20%,#2b424e,#16242f 65%,#0d1924);border-radius:16px;min-height:180px;display:grid;place-items:center;padding:12px}
+.widget{--gold:#e4c381;width:100%;height:145px;border:1px solid #94794e;background:linear-gradient(135deg,#102c38,#071721 80%);border-radius:17px;padding:12px 14px;box-shadow:0 6px 16px #0006;overflow:hidden}
+.game{color:var(--gold);font-weight:750;font-size:15px}.status{font-size:11px;color:#b8d5d9;display:flex;align-items:center;gap:5px}
+.dot{width:7px;height:7px;background:#64d5ad;border-radius:50%;box-shadow:0 0 8px #64d5ad77}
+.line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.primary{background:#12414a;color:#c5f8f6;border:1px solid #55bdc2;border-radius:8px;font-weight:700;font-size:13px;padding:8px 10px}
+.tools{display:flex;gap:6px;align-items:center}.tool{border:1px solid #52646b;color:#e6d3a6;background:#102633;border-radius:7px;padding:6px 8px;font-size:11px}
+.muted{color:#a8bec8;font-size:11px}.a .primary{width:100%;margin:11px 0 7px}.a .tools .tool{flex:1}
+.b{display:grid;grid-template-columns:1fr 104px;gap:10px;padding:12px}.b .side{border-left:1px solid #806c48;padding-left:9px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.b .side button{padding:7px 4px}.b .primary{width:100%;margin-top:9px}.b .status{margin-top:6px}
+.c{padding:11px 13px}.c .head{border-bottom:1px solid #866d46;padding-bottom:7px}.c .bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.c .bar button{padding:8px 3px;text-align:center}.c .primary{border-radius:7px}.c .mode{margin-top:7px}
+h2{font:bold 21px Georgia,serif;color:#e7c686;margin:0 0 7px}article p{margin:0;color:#aabdc7;line-height:1.45}
+body.valorant .widget{--gold:#ffd3ce;background:linear-gradient(135deg,#35232c,#151a28 80%);border-color:#9c535c}
+body.valorant .primary{background:#602d37;border-color:#ed6975;color:#ffe0dc}
+body.small .widget{height:112px;padding:8px 10px}body.small .a .primary{margin:6px 0 4px;padding:5px}
+body.small .b .primary{margin-top:5px;padding:5px}body.small .c .bar{margin-top:5px}body.small .c .mode{display:none}
+body.small .stage{min-height:145px}body.small .tool{padding:4px 5px}
+@media(max-width:650px){main{padding:18px}.option{grid-template-columns:1fr;gap:10px}.stage{max-width:420px}}
+</style>
+<main><header><h1>RemoteQueue · Widget</h1><p>Tres propuestas para un widget compacto de dos filas.</p></header>
+<div class="switches"><button class="active" data-game="lol">League</button><button data-game="valorant">VALORANT</button><button id="size">Vista más pequeña</button></div>
+<section class="option"><div class="stage"><div class="widget a">
+<div class="line"><span class="game">League of Legends ⇄</span><span class="status"><i class="dot"></i>Conectado</span></div>
+<button class="primary">▶ Buscar partida</button><div class="tools"><button class="tool">Historial y rango</button><button class="tool">Avisos ●</button></div>
+</div></div><article><h2>A · Equilibrado</h2><p>Acción principal ancha y dos accesos debajo. La búsqueda queda siempre a mano.</p></article></section>
+<section class="option"><div class="stage"><div class="widget b">
+<div><div class="game">League of Legends ⇄</div><div class="status"><i class="dot"></i>Conectado</div><button class="primary">▶ Buscar partida</button></div>
+<div class="side"><button class="tool">Historial</button><button class="tool">Rango</button><button class="tool">Avisos ●</button></div>
+</div></div><article><h2>B · Panel lateral</h2><p>Controles secundarios a la derecha. Mantiene el estado y la búsqueda juntos.</p></article></section>
+<section class="option"><div class="stage"><div class="widget c">
+<div class="line head"><span class="game">League of Legends ⇄</span><span class="status"><i class="dot"></i>Conectado</span></div>
+<div class="bar"><button class="primary">▶ Buscar</button><button class="tool">Historial</button><button class="tool">Avisos ●</button></div>
+<div class="muted mode">Solo/Dúo · 258 PL</div></div></div><article><h2>C · Barra rápida</h2><p>Una fila de acciones y el rango visible cuando hay espacio.</p></article></section>
+</main><script>
+document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{
+document.body.classList.toggle('valorant',b.dataset.game==='valorant');
+document.querySelectorAll('[data-game]').forEach(x=>x.classList.toggle('active',x===b));
+document.querySelectorAll('.game').forEach(x=>x.textContent=(b.dataset.game==='valorant'?'VALORANT':'League of Legends')+' ⇄');
+document.querySelector('.mode').textContent=b.dataset.game==='valorant'?'Competitivo · 82 RR':'Solo/Dúo · 258 PL';
+});
+document.querySelector('#size').onclick=e=>{document.body.classList.toggle('small');e.target.textContent=document.body.classList.contains('small')?'Vista normal':'Vista más pequeña';};
+</script></html>

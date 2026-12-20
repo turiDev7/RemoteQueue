@@ -18,6 +18,11 @@ import static dev.draftlink.ConnectionPolicy.State;
 public final class ConnectionWidget extends AppWidgetProvider {
     static final String OPEN_GAME="dev.draftlink.OPEN_GAME",TOGGLE="dev.draftlink.WIDGET_TOGGLE";
     static final String LOL="lol",VAL="valorant";
+    static int layoutLevel(int width,int height){
+        if(width>=220 && height>=250)return 2;
+        if(width>=150 && height>=90)return 1;
+        return 0;
+    }
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-actions",0);}
     static String game(Context c){return prefs(c).getString("game",LOL);}
     static void selectGame(Context c,String game){
@@ -48,7 +53,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     static String actionLabel(String action){
         switch(action){case "search":return Language.t("Buscar partida");case "cancel":return Language.t("Cancelar búsqueda");
-            case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");default:return Language.t("Abrir");}
+            case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");
+            case "reconnect":return Language.t("Reconectar");default:return Language.t("Abrir");}
     }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
@@ -86,33 +92,51 @@ public final class ConnectionWidget extends AppWidgetProvider {
         Bundle options=manager.getAppWidgetOptions(id);
         int width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,110);
         int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,48);
-        boolean expanded=width>=220 && height>=190;
-        boolean full=width>=220 && height>=270;
+        if(context.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT)
+            height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,height);
+        else width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,width);
+        int level=layoutLevel(width,height);
+        boolean full=level==2;
+        boolean summary=level>=1;
+        boolean expanded=summary;
         RemoteViews view=new RemoteViews(context.getPackageName(),full?R.layout.connection_widget_full:
-            expanded?R.layout.connection_widget_expanded:R.layout.connection_widget_compact);
+            summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
         State state=ConnectionMonitor.state();
         String status=state==State.CONNECTED?Language.t("Verificado")+" "+time(context,ConnectionMonitor.verifiedAt()):label(state);
         view.setTextViewText(R.id.widget_status,status);
         if(WidgetDemo.active(game(context)))view.setTextViewText(R.id.widget_status,Language.t("Demo local"));
-        if(expanded && !full){
-            view.setTextViewText(R.id.widget_detail,Language.t("Última verificación")+" · "+time(context,ConnectionMonitor.verifiedAt()));
-        }
+        else if(summary && !full && state==State.CONNECTED)view.setTextViewText(R.id.widget_status,Language.t("Conectado"));
         String game=game(context),phase=phase(context,game),primary=primary(game,phase);
-        if(full){
+        boolean disconnected=!WidgetDemo.active(game) && state!=State.CONNECTED;
+        PairStore saved=new PairStore(context);
+        if(disconnected)primary=saved.load()!=null && !saved.revoked()?"reconnect":"open";
+        if(summary){
             WidgetSummary.render(context,view,game,phase);
+            if(height<180 || (full && height<280)){
+                view.setViewVisibility(R.id.widget_match_one,View.GONE);
+                view.setViewVisibility(R.id.widget_match_two,View.GONE);
+            }
+            if(!full){
+                if(height<145)view.setViewVisibility(R.id.widget_mode,View.GONE);
+                if(height<150 && WidgetSummary.statsOpen(context,game))
+                    view.setViewVisibility(R.id.widget_actions_row,View.GONE);
+                view.setTextViewText(R.id.widget_alerts,Language.t("Avisos")+(WidgetSummary.alerts(context,game)?" ●":" ○"));
+                view.setContentDescription(R.id.widget_alerts,Language.t("Avisos en segundo plano"));
+            }
+            if(disconnected)view.setTextViewText(R.id.widget_mode,Language.t("Sin conexión activa"));
             boolean lobby=phase.isEmpty() || phase.equals("None") || phase.equals("Lobby") || phase.equals("lobby");
-            view.setOnClickPendingIntent(R.id.widget_mode,lobby?action(context,game,"mode"):null);
+            view.setOnClickPendingIntent(R.id.widget_mode,lobby && !disconnected?action(context,game,"mode"):null);
             view.setOnClickPendingIntent(R.id.widget_alerts,action(context,game,"alerts"));
             view.setOnClickPendingIntent(R.id.widget_stats,action(context,game,"stats"));
-            if(phase.equals("Matchmaking") || phase.equals("queue"))view.setTextViewText(R.id.widget_status,Language.t("Buscando partida"));
-            else if(phase.equals("ReadyCheck"))view.setTextViewText(R.id.widget_status,Language.t("¡Partida encontrada!"));
+            if(!disconnected && (phase.equals("Matchmaking") || phase.equals("queue")))view.setTextViewText(R.id.widget_status,Language.t("Buscando partida"));
+            else if(!disconnected && phase.equals("ReadyCheck"))view.setTextViewText(R.id.widget_status,Language.t("¡Partida encontrada!"));
         }
-        view.setTextViewText(R.id.widget_game,(game.equals(LOL)?(expanded?"League of Legends":"LoL"):"VALORANT")+
+        view.setTextViewText(R.id.widget_game,(game.equals(LOL)?(width>=240 && expanded?"League of Legends":"LoL"):"VALORANT")+
             (WidgetDemo.active(game)?"":"  ⇄"));
         Intent toggle=new Intent(context,ConnectionWidget.class).setAction(TOGGLE);
         view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(context,id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        boolean ready=game.equals(LOL) && phase.equals("ReadyCheck");
-        boolean draft=full && (phase.equals("ChampSelect") || phase.equals("select"));
+        boolean ready=!disconnected && game.equals(LOL) && phase.equals("ReadyCheck");
+        boolean draft=summary && !disconnected && (phase.equals("ChampSelect") || phase.equals("select"));
         if(draft){
             view.setTextViewText(R.id.widget_status,WidgetSummary.choice(context,game));
             view.setTextViewText(R.id.widget_primary,Language.t(game.equals(LOL)?"Siguiente campeón":"Siguiente agente"));
@@ -122,7 +146,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         }
         else{
         view.setTextViewText(R.id.widget_primary,expanded?actionLabel(primary):
-            primary.equals("search")?"▶":primary.equals("cancel")?"■":primary.equals("accept")?"✓":"↗");
+            primary.equals("search")?"▶":primary.equals("cancel")?"■":primary.equals("accept")?"✓":primary.equals("reconnect")?"↻":"↗");
         view.setContentDescription(R.id.widget_primary,actionLabel(primary));
         view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,primary));
         view.setTextViewText(R.id.widget_decline,expanded?actionLabel("decline"):"×");

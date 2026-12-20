@@ -20,6 +20,7 @@ public final class ValorantActivity extends Activity {
         protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
     };
     private LinearLayout panel;
+    private LobbyDisconnectButton lobbyDisconnect;
     private TextView status,info;
     private Bridge bridge;
     private ValorantDemo demo;
@@ -84,7 +85,9 @@ public final class ValorantActivity extends Activity {
             return i;
         });
         AppHeader bar=new AppHeader(this,()->{inGameHistory=null;if(last!=null)render(last);},true);
-        root.addView(bar,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(bar,-1,-2);
+        lobbyDisconnect=new LobbyDisconnectButton(this,this::disconnectLobbyApp);
+        root.addView(lobbyDisconnect,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         lockFooter=tileText(Language.t("Fijar agente"),16,ValorantStyle.BASE);
         lockFooter.setGravity(Gravity.CENTER);lockFooter.setBackground(ValorantStyle.frame(ValorantStyle.RED,ValorantStyle.RED,dp(8)));
         LinearLayout.LayoutParams footer=new LinearLayout.LayoutParams(-1,dp(48));
@@ -366,6 +369,7 @@ public final class ValorantActivity extends Activity {
         last=data;panel.removeAllViews();clockText=null;
         if(lockFooter!=null){lockFooter.setVisibility(View.GONE);lockFooter.setOnClickListener(null);}
         String phase=data.optString("phase");
+        lobbyDisconnect.setAvailable(phase.equals("lobby"));
         if(!phase.equals("game"))inGameHistory=null;
         status=heading(phase.equals("game")?"En partida":phase.equals("select")?"Selección de agente":
             phase.equals("queue")?"En cola":"Sala",28,ValorantStyle.WHITE);
@@ -409,7 +413,6 @@ public final class ValorantActivity extends Activity {
         }
         backLink();
         if(phase.equals("lobby"))action("Historial y rango",false,()->HistoryActivity.open(this,true,demo!=null));
-        if(phase.equals("lobby"))action("Desconectar app",false,this::disconnectLobbyApp);
     }
     private void renderSelection(JSONObject data){
         JSONObject map=data.optJSONObject("map");
@@ -540,7 +543,7 @@ public final class ValorantActivity extends Activity {
     private void disconnectLobbyApp(){
         if(demo==null){disconnect();return;}
         WidgetDemo.detach(demo);
-        demoSuspended=true;timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);ConnectionMonitor.demo(false);
+        demoSuspended=true;lobbyDisconnect.setAvailable(false);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);ConnectionMonitor.demo(false);
         panel.removeAllViews();clockText=null;lockFooter.setVisibility(View.GONE);
         heading("App desconectada",28,ValorantStyle.WHITE);
         heading("La sala se conserva.",16,ValorantStyle.MUTED);

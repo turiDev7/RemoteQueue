@@ -29,13 +29,14 @@ final class Bridge {
     boolean isRevoked(){return revoked;}
     void markRevoked(){revoked=true;}
 
-    Bridge(String code) throws Exception {
+    Bridge(String code) throws Exception {this(code,BRIDGE_PORT);}
+    private Bridge(String code,int port) throws Exception {
         String[] parts = code.trim().split("\\s+");
         if (parts.length != 3 || !parts[0].matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")
                 || !InetAddress.getByName(parts[0]).isSiteLocalAddress()
                 || !parts[1].matches("[A-F0-9]{64}") || !parts[2].matches("[a-f0-9]{48}|[a-f0-9]{64}"))
             throw new IllegalArgumentException();
-        endpoint = new URL("https://" + parts[0] + ":"+BRIDGE_PORT+"/");
+        endpoint = new URL("https://" + parts[0] + ":"+port+"/");
         token = parts[2];
         fingerprint=parts[1];
         final String pin = parts[1];
@@ -60,10 +61,51 @@ final class Bridge {
 
     String savedCode(){return endpoint.getHost()+" "+fingerprint+" "+token;}
 
+    // The update endpoint never attaches a game session or changes the saved PC.
+    static Bridge findUpdate(String code)throws Exception{
+        String[] parts=code.trim().split("\\s+");
+        Bridge direct=new Bridge(code,18789);
+        try{if(direct.send("ping",null,null).optBoolean("ok"))return direct;}catch(Exception ignored){}
+        java.util.Set<InetAddress> destinations=new java.util.LinkedHashSet<>();
+        destinations.add(InetAddress.getByName("255.255.255.255"));
+        java.util.Enumeration<NetworkInterface> interfaces=NetworkInterface.getNetworkInterfaces();
+        while(interfaces!=null && interfaces.hasMoreElements()){
+            NetworkInterface network=interfaces.nextElement();
+            if(!network.isUp() || network.isLoopback())continue;
+            for(InterfaceAddress address:network.getInterfaceAddresses())
+                if(address.getBroadcast()!=null)destinations.add(address.getBroadcast());
+        }
+        try(DatagramSocket socket=new DatagramSocket()){
+            socket.setBroadcast(true);
+            byte[] hello="DRAFTLINK/3".getBytes("UTF-8");
+            for(int i=0;i<2;i++){
+                for(InetAddress address:destinations)
+                    try{socket.send(new DatagramPacket(hello,hello.length,address,18790));}catch(IOException ignored){}
+                long deadline=android.os.SystemClock.elapsedRealtime()+700;
+                while(android.os.SystemClock.elapsedRealtime()<deadline){
+                    try{
+                        socket.setSoTimeout((int)Math.max(1,deadline-android.os.SystemClock.elapsedRealtime()));
+                        DatagramPacket packet=new DatagramPacket(new byte[180],180);socket.receive(packet);
+                        String[] reply=new String(packet.getData(),0,packet.getLength(),"UTF-8").split(" ");
+                        if(reply.length!=3 || !reply[0].equals("DL3") || !reply[2].equals(parts[1]))continue;
+                        Bridge candidate=new Bridge(packet.getAddress().getHostAddress()+" "+parts[1]+" "+parts[2],18789);
+                        if(candidate.send("ping",null,null).optBoolean("ok"))return candidate;
+                    }catch(SocketTimeoutException e){break;}catch(Exception ignored){}
+                }
+            }
+        }
+        throw new IOException("PC Dev no disponible");
+    }
+
+    private static boolean attachSaved(Bridge client)throws Exception{
+        JSONObject ping=client.send("ping",null,null);
+        return ping.optBoolean("ok") && (!ping.optBoolean("explicitAttach") || client.send("attach",null,null).optBoolean("ok"));
+    }
+
     static Bridge reconnect(String code)throws Exception{
         String[] parts=code.trim().split("\\s+");
         Bridge saved=new Bridge(code);
-        try{if(saved.send("ping",null,null).optBoolean("ok"))return saved;}catch(Exception ignored){}
+        try{if(attachSaved(saved))return saved;}catch(Exception ignored){}
         if(saved.isRevoked())throw new RevokedException();
         java.util.Set<InetAddress> destinations=new java.util.LinkedHashSet<>();
         destinations.add(InetAddress.getByName("255.255.255.255"));
@@ -121,7 +163,7 @@ final class Bridge {
                     for(String address:new String[]{packet.getAddress().getHostAddress(),reply[1]}){
                         try{
                             Bridge candidate=new Bridge(address+" "+parts[1]+" "+parts[2]);
-                            if(candidate.send("ping",null,null).optBoolean("ok"))return candidate;
+                            if(attachSaved(candidate))return candidate;
                             if(candidate.isRevoked())throw new RevokedException();
                         }catch(RevokedException e){throw e;}catch(Exception ignored){}
                     }
@@ -167,6 +209,7 @@ final class Bridge {
     }
 
     JSONObject send(String action, Object a, Object b) throws Exception {
+        if(action.equals("ping") && b==null)b="probe";
         // The PC bridge handles one request at a time. A busy response means the
         // command was not executed, so it is safe to retry it.
         for(int attempt=0;;attempt++){
@@ -202,8 +245,8 @@ final class Bridge {
             http.setHostnameVerifier((host,session)->true); // Certificate identity is verified by its pinned SHA-256.
             http.setInstanceFollowRedirects(false);
             boolean notification="notification".equals(b);
-            http.setConnectTimeout(notification?2000:action.equals("ping")?1500:3500);
-            http.setReadTimeout(notification?3500:action.equals("ping")?2500:action.startsWith("val")?22000:action.equals("autoAccept")?12000:6500);
+            http.setConnectTimeout(action.equals("suspend")?1500:notification?2000:action.equals("ping")?1500:3500);
+            http.setReadTimeout(action.equals("suspend")?2000:notification?3500:action.equals("ping")?2500:action.startsWith("val")?22000:action.equals("autoAccept")?12000:6500);
             http.setRequestMethod("POST");
             http.setDoOutput(true);
             http.setRequestProperty("Authorization", "Bearer " + token);

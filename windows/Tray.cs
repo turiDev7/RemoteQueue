@@ -145,6 +145,8 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
     bool paired;
     DateTime codesStarted;
     readonly System.Windows.Forms.Timer startupRetry=new System.Windows.Forms.Timer();
+    readonly System.Windows.Forms.Timer connectionLease=new System.Windows.Forms.Timer();
+    DateTime lastHeartbeat=DateTime.MinValue;
     bool minimizeOnTray=ReadMinimizeOnTray();
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
 
@@ -278,6 +280,14 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
         startupRetry.Interval=15000;
         startupRetry.Tick+=(s,e)=>{if(child==null)OpenBridgeInBackground();else startupRetry.Stop();};
         startupRetry.Start();
+        connectionLease.Interval=2000;
+        connectionLease.Tick+=(s,e)=>{
+            if(paired && DateTime.UtcNow-lastHeartbeat>TimeSpan.FromSeconds(18)){
+                SetPaired(false);
+                Caption("Móvil desconectado. Puedes reconectar desde el PC guardado.");
+            }
+        };
+        connectionLease.Start();
         FormClosing+=(s,e)=>{
             if(exiting || e.CloseReason!=CloseReason.UserClosing)return;
             if(minimizeOnTray){e.Cancel=true;Hide();return;}
@@ -528,6 +538,11 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
     }
 
     void Receive(string line){
+        if(line=="heartbeat"){
+            lastHeartbeat=DateTime.UtcNow;
+            if(!paired){SetPaired(true);Caption("Móvil conectado. Puedes cerrar esta ventana.");}
+            return;
+        }
         ClearCodes();
         if(line=="suspended"){
             SetPaired(false);
@@ -541,6 +556,7 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
             return;
         }
         if(line=="paired"){
+            lastHeartbeat=DateTime.UtcNow;
             SetPaired(true);
             Caption("Móvil conectado. Puedes cerrar esta ventana.");
             var mark=new Bitmap(260,260);

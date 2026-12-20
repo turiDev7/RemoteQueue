@@ -310,7 +310,7 @@ public final class QueueAlerts extends Service {
     static void revokeConnection(Context context,Bridge client){
         if(connection!=client)return;
         connection=null;
-        new PairStore(context).clear();
+        new PairStore(context).markRevoked();
         stopBackground(context);
         ValorantAlerts.stop(context);
         hideBackgroundNotices(context);

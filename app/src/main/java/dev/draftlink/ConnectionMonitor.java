@@ -115,7 +115,12 @@ final class ConnectionMonitor {
         }
         boolean ok=false,revoked=false;
         try{
-            ok=client.send("ping",null,null).optBoolean("ok");
+            org.json.JSONObject ping=client.send("ping",null,null);
+            ok=ping.optBoolean("ok");
+            if(ok && ping.optBoolean("explicitAttach") && !ping.optBoolean("attached")){
+                synchronized(ConnectionMonitor.class){if(version!=generation || owner!=client)return;}
+                ok=client.send("attach",null,null).optBoolean("ok");
+            }
             revoked=client.isRevoked();
         }catch(Exception ignored){}
         if(!ok && !revoked){
