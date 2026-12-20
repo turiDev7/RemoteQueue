@@ -18,7 +18,7 @@ partial class Tray : Form {
     static readonly Dictionary<string,string> translations=@"Desconectar y generar códigos|Disconnect and generate codes
 Buscar actualizaciones|Check for updates
 Versión |Version~
- Doble clic para conectar| Double-click to connect
+Doble clic para conectar|Double-click to connect
 Abrir RemoteQueue|Open RemoteQueue
 Iniciar con Windows|Start with Windows
 Actualización automática|Automatic updates
@@ -116,6 +116,11 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
     string captionSource="",statusSource="";
     void Caption(string text){captionSource=text;caption.Text=T(text);}
     void Status(string text){statusSource=text;updateStatus.Text=T(text);}
+    void RefreshTrayTooltip(){
+        icon.Text=(devMode?"RemoteQueue Dev":"RemoteQueue")+" · "+
+            T(paired?"Móvil conectado":"Doble clic para conectar");
+    }
+    void SetPaired(bool value){paired=value;RefreshTrayTooltip();}
     void ChangeLanguage(bool useEnglish){
         english=useEnglish;
         using(var key=Registry.CurrentUser.CreateSubKey(@"Software\DraftLink"))
@@ -125,7 +130,7 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
         if(pin.Text=="Conectado" || pin.Text=="Connected")pin.Text=T("Conectado");
         RefreshConnectorView();
         RefreshLanguageButton();
-        icon.Text=T(devMode?"RemoteQueue Dev · Doble clic para conectar":"RemoteQueue · Doble clic para conectar");
+        RefreshTrayTooltip();
     }
     static readonly bool devMode=Environment.GetEnvironmentVariable("DRAFTLINK_DEV")=="1" ||
         Environment.GetCommandLineArgs().Contains("--dev");
@@ -215,7 +220,7 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
             }
             icon.Icon=Icon=Icon.FromHandle(bmp.GetHicon());
         }
-        icon.Text=T(devMode?"RemoteQueue Dev · Doble clic para conectar":"RemoteQueue · Doble clic para conectar");
+        RefreshTrayTooltip();
         icon.MouseDoubleClick+=(s,e)=>{if(e.Button==MouseButtons.Left)OpenPanel(false);};
         var menu=new ContextMenuStrip();
         Bind(menu.Items.Add("Abrir RemoteQueue",null,(s,e)=>OpenPanel(false)),"Abrir RemoteQueue");
@@ -438,7 +443,7 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
         ClearCodes();
         var p=child;
         child=null;
-        paired=false;
+        SetPaired(false);
         RefreshConnectorView();
         if(p!=null){
             try {p.StandardInput.Close();if(!p.WaitForExit(600)) p.Kill();} catch {}
@@ -453,7 +458,7 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
 
     void StartBridge(bool renew){
         Stop();
-        paired=false;
+        SetPaired(false);
         codesStarted=DateTime.UtcNow;
         Caption("Preparando la conexión local…");
         caption.Refresh();
@@ -525,18 +530,18 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
     void Receive(string line){
         ClearCodes();
         if(line=="suspended"){
-            paired=false;
+            SetPaired(false);
             ClearCodes();
             Caption("Móvil desconectado. Puedes reconectar desde el PC guardado.");
             return;
         }
         if(line=="disconnected"){
-            paired=false;
+            SetPaired(false);
             OpenPanel(true,true);
             return;
         }
         if(line=="paired"){
-            paired=true;
+            SetPaired(true);
             Caption("Móvil conectado. Puedes cerrar esta ventana.");
             var mark=new Bitmap(260,260);
             using(var g=Graphics.FromImage(mark))
