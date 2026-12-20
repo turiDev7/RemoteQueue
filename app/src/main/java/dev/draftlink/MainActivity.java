@@ -1431,8 +1431,7 @@ public class MainActivity extends Activity {
             final int selectedSlot=slot,role=slot==0?first:second;
             LinearLayout chip=new LinearLayout(this);chip.setGravity(Gravity.CENTER);
             chip.setBackground(Rift.lobbyPill(this));
-            RoleIcon icon=new RoleIcon(this,role,true,priorityRole(state,role));
-            chip.addView(icon,dp(30),dp(30));
+            chip.addView(LeagueRolePicker.badge(this,role,true,priorityRole(state,role)),dp(34),dp(34));
             TextView label=Rift.text(this,role<0?"Sin elegir":positions[role],13,Rift.IVORY);
             chip.addView(label);
             chip.setContentDescription(Language.t(slot==0?"Posición principal":"Posición secundaria")+
@@ -1480,39 +1479,14 @@ public class MainActivity extends Activity {
         return false;
     }
     private void positions(JSONObject state,int slot,View anchor){
-        int first=roleIndex(state.optString("first")),second=roleIndex(state.optString("second"));
-        LinearLayout box=new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(12),dp(14),dp(12),dp(16));
-        TextView title=Rift.text(this,slot==0?"Posición principal":"Posición secundaria",17,Rift.GOLD);
-        title.setGravity(Gravity.CENTER);box.addView(title,-1,-2);
-        LinearLayout row=new LinearLayout(this);
-        box.addView(row,-1,-2);
-        PopupWindow dialog=new PopupWindow(box,getResources().getDisplayMetrics().widthPixels-dp(24),-2,true);
-        dialog.setBackgroundDrawable(Rift.frame(Rift.INK,Rift.GOLD,dp(1)));
-        dialog.setOutsideTouchable(true);
-        dialog.setElevation(dp(8));
-        for(int i=0;i<roles.length;i++){
-            final int choice=i;
-            LinearLayout item=new LinearLayout(this);
-            item.setOrientation(LinearLayout.VERTICAL);item.setGravity(Gravity.CENTER);
-            boolean scarce=priorityRole(state,i);
-            item.addView(new RoleIcon(this,i,i==first||i==second,scarce),-1,dp(48));
-            TextView label=Rift.text(this,Language.t(positions[i]),i==5?9:11,scarce?Rift.BLUE:Rift.IVORY);
-            label.setGravity(Gravity.CENTER);item.addView(label,-1,-2);
-            if(scarce){
-                TextView badge=Rift.text(this,Language.t("Prioritario"),10,Rift.BLUE);
-                badge.setGravity(Gravity.CENTER);item.addView(badge,-1,-2);
-            }
-            item.setOnClickListener(v->{
-                String[] pair=LeagueRolePreferences.select(state.optString("first"),state.optString("second"),slot,choice);
-                dialog.dismiss();
-                request("roles",pair[0],pair[1]);
-            });
-            row.addView(item,new LinearLayout.LayoutParams(0,-2,1));
-        }
-        int[] location=new int[2];anchor.getLocationOnScreen(location);
-        dialog.showAsDropDown(anchor,dp(12)-location[0],dp(4));
+        LeagueRolePicker picker=new LeagueRolePicker(this,state.optString("first"),state.optString("second"),
+            slot,state.optJSONArray("priorityRoles"));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(Language.t("Cambiar posiciones")).setView(picker)
+            .setPositiveButton(Language.t("Guardar"),(d,w)->request("roles",picker.first(),picker.second()))
+            .setNegativeButton(Language.t("Cancelar"),null).create();
+        dialog.show();Rift.skin(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(picker.valid());
+        picker.onChange(()->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(picker.valid()));
     }
     private long penaltyRemaining(){
         return Math.max(0,(penaltyDeadline-SystemClock.elapsedRealtime()+999)/1000);

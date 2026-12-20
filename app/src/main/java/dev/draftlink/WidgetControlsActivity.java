@@ -94,28 +94,20 @@ public final class WidgetControlsActivity extends Activity {
             if(!state.optString("phase").equals("Lobby") || !LeagueRolePreferences.supported(state.optInt("queue"))){
                 failure();return;
             }
-            showRoles(state.optString("first"),state.optString("second"));
+            showRoles(state.optString("first"),state.optString("second"),state.optJSONArray("priorityRoles"));
         });
     }
-    private void showRoles(String first,String second){
-        String[] labels={Language.t("Posición principal")+" · "+WidgetLobby.role(first),
-            Language.t("Posición secundaria")+" · "+WidgetLobby.role(second)};
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(Language.t("Cambiar posiciones"))
-            .setItems(labels,(d,slot)->chooseRole(first,second,slot))
-            .setPositiveButton(Language.t("Guardar"),(d,w)->execute(()->WidgetSummary.setLeagueRoles(this,first,second)))
+    private void showRoles(String first,String second,JSONArray priority){
+        LeagueRolePicker picker=new LeagueRolePicker(this,first,second,0,priority);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(Language.t("Cambiar posiciones")).setView(picker)
+            .setPositiveButton(Language.t("Guardar"),(d,w)->{
+                String a=picker.first(),b=picker.second();
+                execute(()->WidgetSummary.setLeagueRoles(this,a,b));
+            })
             .setNegativeButton(Language.t("Cerrar"),(d,w)->finish()).create();
         closeOnCancel(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(LeagueRolePreferences.valid(first,second));
-    }
-    private void chooseRole(String first,String second,int slot){
-        String[] labels=new String[LeagueRolePreferences.ROLES.length];
-        for(int i=0;i<labels.length;i++)labels[i]=WidgetLobby.role(LeagueRolePreferences.ROLES[i]);
-        closeOnCancel(new AlertDialog.Builder(this)
-            .setTitle(Language.t(slot==0?"Posición principal":"Posición secundaria"))
-            .setItems(labels,(d,choice)->{
-                String[] pair=LeagueRolePreferences.select(first,second,slot,choice);
-                showRoles(pair[0],pair[1]);
-            }).setNegativeButton(Language.t("Volver"),(d,w)->showRoles(first,second)).create());
+        picker.onChange(()->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(picker.valid()));
     }
     private void valorantMenu(){
         java.util.ArrayList<String> labels=new java.util.ArrayList<>(),actions=new java.util.ArrayList<>();
