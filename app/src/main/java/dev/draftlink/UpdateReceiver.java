@@ -36,15 +36,8 @@ public final class UpdateReceiver extends BroadcastReceiver {
             return;
         }
         if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){
-            // Replacing the APK stops the old process and its heartbeat.
-            String code=new PairStore(c).load();
-            if(code!=null){
-                PendingResult pending=goAsync();
-                new Thread(()->{
-                    try{new Bridge(code).send("suspend",null,null);}catch(Exception ignored){}
-                    finally{pending.finish();}
-                },"update-link-release").start();
-            }
+            // The PC expires the old heartbeat. A late suspend could detach a
+            // newly restored connection after the updated app has already opened.
             c.getSharedPreferences("staged-update",0).edit().clear().commit();
             new java.io.File(c.getCacheDir(),"staged-update.apk").delete();
             DevUpdateJob.schedule(c);

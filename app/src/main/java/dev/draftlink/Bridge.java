@@ -148,7 +148,56 @@ final class Bridge {
                 if(found!=null)return found;
             }
         }catch(RevokedException e){throw e;}catch(IOException ignored){}
+        // Some routers block UDP discovery while allowing the bridge's TCP port.
+        // Only the saved certificate can authenticate a candidate before its token is sent.
+        java.util.Set<InetAddress> candidates=new java.util.LinkedHashSet<>();
+        try{
+            java.util.Enumeration<NetworkInterface> interfaces=NetworkInterface.getNetworkInterfaces();
+            while(interfaces!=null && interfaces.hasMoreElements()){
+                NetworkInterface network=interfaces.nextElement();
+                if(!network.isUp() || network.isLoopback() || network.isVirtual())continue;
+                for(InterfaceAddress address:network.getInterfaceAddresses())
+                    candidates.addAll(LocalDiscovery.neighbors(address));
+            }
+        }catch(SocketException ignored){}
+        Bridge found=discoverTcp(parts,candidates);
+        if(found!=null){
+            if(found.isRevoked())throw new RevokedException();
+            if(attachSaved(found))return found;
+        }
         throw new IOException("No se pudo encontrar el PC guardado");
+    }
+
+    static Bridge discoverTcp(String[] parts,Iterable<InetAddress> addresses)throws InterruptedException{
+        ExecutorService pool=Executors.newFixedThreadPool(16);
+        CompletionService<Bridge> results=new ExecutorCompletionService<>(pool);
+        int count=0;
+        try{
+            for(InetAddress address:addresses){
+                if(!(address instanceof Inet4Address) || !address.isSiteLocalAddress())continue;
+                results.submit(()->{
+                    try(Socket socket=new Socket()){
+                        socket.connect(new InetSocketAddress(address,BRIDGE_PORT),350);
+                    }catch(IOException e){return null;}
+                    try{
+                        Bridge candidate=new Bridge(address.getHostAddress()+" "+parts[1]+" "+parts[2]);
+                        JSONObject ping=candidate.send("ping",null,null);
+                        return ping.optBoolean("ok") || candidate.isRevoked()?candidate:null;
+                    }catch(Exception e){return null;}
+                });
+                count++;
+            }
+            long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(8);
+            while(count-->0){
+                long remaining=deadline-System.nanoTime();
+                if(remaining<=0)break;
+                Future<Bridge> future=results.poll(remaining,TimeUnit.NANOSECONDS);
+                if(future==null)break;
+                try{Bridge candidate=future.get();if(candidate!=null)return candidate;}
+                catch(ExecutionException ignored){}
+            }
+            return null;
+        }finally{pool.shutdownNow();}
     }
 
     private static Bridge discoveryReply(DatagramSocket socket,String[] parts,int timeout)throws Exception{
@@ -214,8 +263,7 @@ final class Bridge {
         // command was not executed, so it is safe to retry it.
         for(int attempt=0;;attempt++){
             JSONObject result=sendOnce(action,a,b);
-            if(!action.equals("claim") && !action.equals("pair") &&
-                result.optString("error").contains("Código incorrecto"))revoked=true;
+            if(!action.equals("claim") && !action.equals("pair") && result.optBoolean("pairingRevoked"))revoked=true;
             if(!"Ocupado".equals(result.optString("error")) || attempt>=3)return result;
             Thread.sleep(150L << attempt);
         }

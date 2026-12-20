@@ -1,5 +1,13 @@
 import {createHash,randomBytes,timingSafeEqual} from 'node:crypto'
 
+// Network and update-server rejection do not revoke a game pairing.
+export function connectionDenial(session,privatePeer,authenticated,updateOnly){
+  if(!privatePeer)return 'network'
+  if(session.revoked || ((!session.active() || updateOnly) && !authenticated))
+    return updateOnly?'update':'pairing'
+  return null
+}
+
 export function connectionSession(now=Date.now){
   const expires=now()+180000
   let paired=false,revoked=false,attached=false,lastContact=0

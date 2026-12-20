@@ -25,6 +25,10 @@ final class PairStore {
     }
     void save(String code){
         try{
+            if(code.equals(load())){
+                if(revoked())context.getSharedPreferences("pairing",0).edit().remove("revoked").commit();
+                return;
+            }
             Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE,key());
             byte[] encrypted=cipher.doFinal(code.getBytes("UTF-8"));

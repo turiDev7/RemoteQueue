@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private String game="";
     private boolean reconnectAttempted;
     private boolean reconnecting, manualReconnect, manualReconnectOnly;
+    private boolean pairingOptionsRequested, savedRejected;
     private final Runnable networkRetry=this::onNetworkRetry;
     private void onNetworkRetry(){
         if(visible && bridge==null && demo==null && !demoMenu && !manualReconnectOnly){
@@ -34,7 +35,7 @@ public class MainActivity extends Activity {
     }
     private final Runnable retryConnection=new Runnable(){
         public void run(){
-            if(!visible || manualReconnectOnly || demoMenu || bridge!=null || demo!=null || new PairStore(MainActivity.this).load()==null)return;
+            if(!visible || manualReconnectOnly || pairingOptionsRequested || savedRejected || demoMenu || bridge!=null || demo!=null || new PairStore(MainActivity.this).load()==null)return;
             reconnectSaved(false);
             timer.postDelayed(this,15000);
         }
@@ -357,6 +358,17 @@ public class MainActivity extends Activity {
         statusParams.topMargin=dp(36);status.setLayoutParams(statusParams);
         info.setText(Language.t(""));
         info.setVisibility(View.GONE);
+        PairStore saved=new PairStore(this);
+        if(saved.load()!=null && !pairingOptionsRequested){
+            status.setText(Language.t("PC guardado"));
+            connectionCaption(savedRejected?"El PC ya no reconoce este vínculo. Puedes vincularlo de nuevo.":
+                manualReconnectOnly?"La app está desconectada.":"Conectando al último PC guardado…");
+            connectionButton("Conectar al último PC guardado",0,true,()->reconnectSaved(true));
+            connectionButton("Vincular con PIN o QR",R.drawable.ic_qr,false,()->{
+                pairingOptionsRequested=true;pairing();
+            });
+            connectionExtras();return;
+        }
         connectionCaption("Haz doble clic en el icono de RemoteQueue de la bandeja de Windows. Usa la misma red que tu PC.");
         connectionButton("Escanear código QR",R.drawable.ic_qr,true, () -> {
             if (checkSelfPermission(android.Manifest.permission.CAMERA)!=0)
@@ -386,6 +398,13 @@ public class MainActivity extends Activity {
             connect(pin);
         });
         if(new PairStore(this).load()!=null)connectionButton("Conectar al último PC guardado",0,false,()->reconnectSaved(true));
+        if(saved.load()!=null)connectionButton("Volver al PC guardado",0,false,()->{
+            pairingOptionsRequested=false;pairing();
+            if(visible && !manualReconnectOnly && !savedRejected)timer.post(retryConnection);
+        });
+        connectionExtras();
+    }
+    private void connectionExtras(){
         connectionButton("Probar sin PC (Demo)",R.drawable.ic_gamepad,false,()->{if(!busy)showDemoGames();});
         connectionButton("Buscar actualizaciones",R.drawable.ic_refresh,false,()->{if(updates!=null)updates.check(true);});
     }
@@ -483,7 +502,7 @@ public class MainActivity extends Activity {
     private void reconnectSaved(boolean manual){
         String code=new PairStore(this).load();
         if(code==null || demoMenu || bridge!=null || demo!=null)return;
-        if(!manual && new PairStore(this).revoked())return;
+        if(!manual && (savedRejected || pairingOptionsRequested))return;
         if(manual && (!busy || reconnecting)){
             manualReconnect=true;
             connectionStatus("Buscando el PC guardado…");
@@ -505,17 +524,22 @@ public class MainActivity extends Activity {
                 reconnecting=false;
                 if(result!=null){
                     manualReconnectOnly=false;
+                    savedRejected=false;pairingOptionsRequested=false;
                     new PairStore(this).save(result.savedCode());
                     connected(result);
                 }else if(expired){
+                    savedRejected=true;pairingOptionsRequested=false;
                     new PairStore(this).markRevoked();
+                    pairing();
                     connectionStatus("El PC generó códigos nuevos. Vincula el móvil de nuevo.");
-                }else if(manualReconnect)connectionStatus("No se pudo conectar al PC guardado. Comprueba que RemoteQueue esté abierto y ambos dispositivos estén en la misma red.");
+                }else if(manualReconnect || !pairingOptionsRequested)
+                    connectionStatus("No se pudo conectar al PC guardado. Comprueba que RemoteQueue esté abierto y ambos dispositivos estén en la misma red.");
                 manualReconnect=false;
             });
         });
     }
     private void connected(Bridge result){
+                savedRejected=false;pairingOptionsRequested=false;
                 manualReconnectOnly=false;
                 timer.removeCallbacks(retryConnection);
                 bridge=result;
@@ -610,6 +634,7 @@ public class MainActivity extends Activity {
         }
     };
     private void forgetRevoked(){
+        savedRejected=true;pairingOptionsRequested=false;
         new PairStore(this).markRevoked();
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",false).apply();
         QueueAlerts.connection=null;

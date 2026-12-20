@@ -1,6 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {connectionSession,pairing,pairingLimiter} from './pairing.mjs'
+import {connectionSession,connectionDenial,pairing,pairingLimiter} from './pairing.mjs'
+
+test('network and update rejections never revoke a saved game pairing',()=>{
+  const session=connectionSession()
+  session.attach()
+  assert.equal(connectionDenial(session,false,false,false),'network')
+  assert.equal(connectionDenial(session,false,true,false),'network')
+  assert.equal(connectionDenial(session,true,false,true),'update')
+  assert.equal(connectionDenial(session,true,false,false),'pairing')
+  assert.equal(connectionDenial(session,true,true,false),null)
+  session.disconnect()
+  assert.equal(connectionDenial(session,true,true,false),'pairing')
+  assert.equal(connectionDenial(session,false,true,false),'network')
+})
 
 test('disconnect revokes the session once and a new session can pair',()=>{
   let time=0

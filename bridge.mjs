@@ -6,7 +6,7 @@ import {createReadStream,readFileSync,statSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {pipeline} from 'node:stream/promises'
 import {league,execute,createAutoAccept} from './league.mjs'
-import {connectionSession,pairing,pairingLimiter} from './pairing.mjs'
+import {connectionSession,connectionDenial,pairing,pairingLimiter} from './pairing.mjs'
 import {executeValorant} from './valorant.mjs'
 
 const input=createInterface({input:process.stdin})
@@ -64,12 +64,11 @@ input.once('line',line=>{
       res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'})
       res.end(JSON.stringify(value),done)
     }
-    const denied=()=>send(403,{error:'Código incorrecto, agotado o caducado'})
-    if(session.revoked || !privateAddress(req.socket.remoteAddress) || req.method!=='POST' ||
-       !['/','/update.apk'].includes(req.url)) return denied()
+    const denied=(revoked=false)=>send(403,{error:'Código incorrecto, agotado o caducado',...(revoked?{pairingRevoked:true}:{})})
+    if(req.method!=='POST' || !['/','/update.apk'].includes(req.url))return denied()
     const auth=req.headers.authorization
-    if(updateOnly && !matches(auth,token))return denied()
-    if(!active() && !matches(auth,token)) return denied()
+    const denial=connectionDenial(session,privateAddress(req.socket.remoteAddress),matches(auth,token),updateOnly)
+    if(denial)return denied(denial==='pairing')
     if(req.url==='/update.apk'){
       const info=updateInfo()
       if(!matches(auth,token) || !info)return denied()
@@ -87,7 +86,8 @@ input.once('line',line=>{
         if(raw.length>4096) return send(413,{error:'Solicitud demasiado larga'})
       }
       const command=JSON.parse(raw)
-      if(session.revoked || !command || typeof command!=='object' || Array.isArray(command)) return denied()
+      if(session.revoked)return denied(!updateOnly)
+      if(!command || typeof command!=='object' || Array.isArray(command))return denied()
       if(updateOnly){
         if(command.action==='ping')return send(200,{ok:true})
         if(command.action==='updateInfo')return send(200,updateInfo() || {})
@@ -100,7 +100,7 @@ input.once('line',line=>{
         const result=pair(command.a)
         return result ? send(200,result===true?claim():result) : denied()
       }
-      if(!matches(auth,token)) return denied()
+      if(!matches(auth,token)) return denied(true)
       if(command.action==='suspend'){
         autoAccept.setEnabled(false)
         if(session.suspend())console.log('suspended')

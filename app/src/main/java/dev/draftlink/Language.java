@@ -14,6 +14,12 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("PC guardado","Saved PC");
+        words.put("Conectando al último PC guardado…","Connecting to the last saved PC…");
+        words.put("La app está desconectada.","The app is disconnected.");
+        words.put("El PC ya no reconoce este vínculo. Puedes vincularlo de nuevo.","The PC no longer recognizes this pairing. You can pair again.");
+        words.put("Vincular con PIN o QR","Pair with PIN or QR");
+        words.put("Volver al PC guardado","Return to saved PC");
         words.put("Modo","Mode");
         words.put("Invitar","Invite");
         words.put("Historial","History");
