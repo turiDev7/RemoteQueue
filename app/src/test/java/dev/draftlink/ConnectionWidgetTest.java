@@ -4,6 +4,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionWidgetTest {
+    @Test public void inGameRequiresConfirmedGamePhase(){
+        assertTrue(ConnectionWidget.inGame("lol","InProgress"));
+        assertTrue(ConnectionWidget.inGame("valorant","game"));
+        for(String phase:new String[]{"Lobby","ChampSelect","GameStart","Reconnect","EndOfGame","Matchmaking",""}){
+            assertFalse(ConnectionWidget.inGame("lol",phase));
+        }
+        for(String phase:new String[]{"lobby","queue","select",""})
+            assertFalse(ConnectionWidget.inGame("valorant",phase));
+    }
     @Test public void lobbyRosterTracksSelfAndPreferencesOnlyInLobby()throws Exception{
         org.json.JSONObject league=new org.json.JSONObject("{phase:'Matchmaking',members:[{name:'Local',self:true,first:'MIDDLE',second:'TOP'},{name:'Ally',first:'JUNGLE'}]}");
         org.json.JSONArray roster=WidgetLobby.roster("lol",league);

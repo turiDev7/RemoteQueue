@@ -25,6 +25,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
         return 0;
     }
     static boolean showConnectionActions(State state){return state==State.CONNECTED || state==State.CHECKING;}
+    static boolean inGame(String game,String phase){
+        return (LOL.equals(game) && "InProgress".equals(phase)) || (VAL.equals(game) && "game".equals(phase));
+    }
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-actions",0);}
     static String game(Context c){return prefs(c).getString("game",LOL);}
     static void selectGame(Context c,String game){
@@ -185,6 +188,10 @@ public final class ConnectionWidget extends AppWidgetProvider {
             String role=WidgetLobby.localRole(game);
             if(!role.isEmpty())view.setTextViewText(R.id.widget_status,Language.t("Tú")+" · ≈ "+role);
             view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
+        }
+        if(!disconnected && inGame(game,phase)){
+            view.setTextViewText(R.id.widget_status,Language.t("En partida"));
+            view.setTextColor(R.id.widget_status,0xff78d7bc);
         }
         view.setTextViewText(R.id.widget_game,(game.equals(LOL)?(width>=200 && expanded?"League of Legends":"LoL"):"VALORANT")+
             (WidgetDemo.active(game)?"":"  ⇄"));
