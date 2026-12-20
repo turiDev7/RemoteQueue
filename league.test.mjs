@@ -2,6 +2,22 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage} from './league.mjs'
 
+test('lobby profiles require a visible current member',async()=>{
+  const calls=[]
+  const api=async(method,path)=>{
+    calls.push(path)
+    if(path==='/lol-lobby/v2/lobby')return {members:[{puuid:'guest',nameVisibilityType:'VISIBLE'},
+      {puuid:'hidden',nameVisibilityType:'HIDDEN'}]}
+    if(path.endsWith('/ranked-stats/guest'))return {queueMap:{RANKED_SOLO_5x5:{tier:'MASTER',division:'NA',leaguePoints:258}}}
+    throw Error('Unexpected request')
+  }
+  const result=await execute(api,{action:'profileRank',a:'guest'})
+  assert.equal(result.ranks[0].points,258)
+  await assert.rejects(execute(api,{action:'profileRank',a:'hidden'}))
+  await assert.rejects(execute(api,{action:'profileHistory',a:'stranger',b:0}))
+  assert.equal(calls.filter(p=>p.includes('ranked-stats')).length,1)
+})
+
 test('equipped rune page uses the current page name, including system pages',async()=>{
   assert.deepEqual(await equippedPage(async()=>({id:0,name:'Recomendada'})),{id:0,name:'Recomendada'})
   assert.deepEqual(await equippedPage(async path=>path.endsWith('currentpage')?{id:7,name:''}:

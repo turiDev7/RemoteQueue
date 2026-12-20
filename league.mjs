@@ -281,6 +281,18 @@ async function subsetChoices(get,session){
 }
 
 export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
+  if(action==='profileRank' || action==='profileHistory'){
+    const room=await api('GET',lobby)
+    const member=room?.members?.find(p=>typeof p.puuid==='string' && p.puuid===a && !p.isLocalPlayer &&
+      (!p.nameVisibilityType || ['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase())))
+    if(!member || !/^[A-Za-z0-9_-]{1,128}$/.test(a))throw new Error('Acción no válida')
+    if(action==='profileRank'){
+      const data=await api('GET','/lol-ranked/v1/ranked-stats/'+encodeURIComponent(a))
+      return {ranks:Object.entries(data?.queueMap || {}).filter(([key])=>['RANKED_SOLO_5x5','RANKED_FLEX_SR'].includes(key))
+        .map(([queue,r])=>({queue,tier:r.tier || '',division:r.division || '',points:r.leaguePoints ?? 0,
+          wins:r.wins ?? 0,losses:r.losses ?? 0}))}
+    }
+  }
   if(action==='rank'){
     const data=await api('GET','/lol-ranked/v1/current-ranked-stats')
     const ranks=Object.entries(data?.queueMap || {}).filter(([key])=>['RANKED_SOLO_5x5','RANKED_FLEX_SR'].includes(key))
@@ -288,11 +300,12 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         wins:r.wins ?? 0,losses:r.losses ?? 0}))
     return {ranks}
   }
-  if(action==='history'){
-    const start=Number.isSafeInteger(a) && a>=0 && a<=1000?a:0
+  if(action==='history' || action==='profileHistory'){
+    const offset=action==='profileHistory'?b:a
+    const start=Number.isSafeInteger(offset) && offset>=0 && offset<=1000?offset:0
     const [self,data,champions]=await Promise.all([
-      api('GET','/lol-summoner/v1/current-summoner'),
-      api('GET','/lol-match-history/v1/products/lol/current-summoner/matches?begIndex='+start+'&endIndex='+(start+9)),
+      action==='profileHistory'?{puuid:a}:api('GET','/lol-summoner/v1/current-summoner'),
+      api('GET','/lol-match-history/v1/products/lol/'+(action==='profileHistory'?encodeURIComponent(a):'current-summoner')+'/matches?begIndex='+start+'&endIndex='+(start+9)),
       api('GET','/lol-game-data/assets/v1/champion-summary.json').catch(()=>[])])
     const names=new Map((Array.isArray(champions)?champions:[]).map(c=>[c.id,c.name]))
     const games=data?.games?.games || []
@@ -459,6 +472,8 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         name:((p.nameVisibilityType && !['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))
           ? 'Invocador' : await memberName(get,p)) || (p.isLocalPlayer?'Tú':'Invocador'),
         manage:memberAction(room,String(p.puuid || p.summonerId))?String(p.puuid || p.summonerId):undefined,
+        profile:!p.isLocalPlayer && p.puuid && (!p.nameVisibilityType ||
+          ['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))?p.puuid:undefined,
         icon:p.summonerIconId,leader:!!p.isLeader,
         first:p.firstPositionPreference,second:p.secondPositionPreference
       })))

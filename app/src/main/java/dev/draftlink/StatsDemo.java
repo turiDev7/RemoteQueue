@@ -3,6 +3,23 @@ package dev.draftlink;
 import org.json.*;
 
 final class StatsDemo {
+    static JSONObject rank(boolean valorant,String target)throws JSONException{
+        JSONObject result=rank(valorant);
+        if(!target.isEmpty()){
+            JSONObject first=result.getJSONArray("ranks").getJSONObject(0);
+            first.put("tier",valorant?"18":"DIAMOND").put("points",67);
+            if(!valorant)first.put("division","III").put("wins",31).put("losses",22);
+        }
+        return result;
+    }
+    static JSONObject history(boolean valorant,int start,long now,String target)throws JSONException{
+        JSONObject result=history(valorant,start,now);
+        if(!target.isEmpty()){
+            JSONArray matches=result.getJSONArray("matches");
+            for(int i=0;i<matches.length();i++)matches.getJSONObject(i).put("name",valorant?"Sova":"Orianna");
+        }
+        return result;
+    }
     static JSONObject rank(boolean valorant)throws JSONException{
         JSONArray ranks=new JSONArray();
         if(valorant)ranks.put(new JSONObject().put("queue","competitive").put("tier","14").put("points",42));

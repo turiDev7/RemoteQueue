@@ -107,7 +107,7 @@ export function valorantMember(player,names={}){
   const name=hidden?'':names[id] || (identity.GameName?
     identity.GameName+(identity.TagLine?'#'+identity.TagLine:''):'')
   const card=hidden?'':identity.PlayerCardID
-  return {id,agent:player.CharacterID || '',state:player.CharacterSelectionState || '',
+  return {id,profile:hidden?'':id,agent:player.CharacterID || '',state:player.CharacterSelectionState || '',
     ready:!!player.IsReady,name,cardImage:typeof card==='string' && uuid.test(card)?
       'https://media.valorant-api.com/playercards/'+card+'/wideart.png':'',
     cardIcon:typeof card==='string' && uuid.test(card)?
@@ -179,24 +179,36 @@ export async function executeValorant(command,sessionFactory=riotSession){
   const glz=(path,method,body)=>remote('glz',path,method,body)
   const pd=(path,method,body)=>remote('pd',path,method,body)
   const safeId=x=>typeof x==='string' && uuid.test(x)
-  if(action==='valRank'){
+  const profile=action==='valProfileRank' || action==='valProfileHistory'
+  let subject=id
+  if(profile){
+    if(!safeId(a) || a===id)fail('Acción no válida')
+    const self=await glz('/parties/v1/players/'+id)
+    if(!safeId(self?.CurrentPartyID))fail('Acción no válida')
+    const room=await glz('/parties/v1/parties/'+self.CurrentPartyID)
+    const member=room?.Members?.find(p=>p.Subject===a && !(p.PlayerIdentity || p.Identity)?.Incognito)
+    if(!member)fail('Acción no válida')
+    subject=a
+  }
+  if(action==='valRank' || action==='valProfileRank'){
     const [mmr,updates]=await Promise.all([
-      pd('/mmr/v1/players/'+id),
-      pd('/mmr/v1/players/'+id+'/competitiveupdates?startIndex=0&endIndex=0&queue=competitive').catch(()=>null)])
+      pd('/mmr/v1/players/'+subject),
+      pd('/mmr/v1/players/'+subject+'/competitiveupdates?startIndex=0&endIndex=0&queue=competitive').catch(()=>null)])
     const latest=updates?.Matches?.[0] || mmr?.LatestCompetitiveUpdate
     const tier=mmr?.QueueSkills?.competitive?.CompetitiveTier ?? latest?.TierAfterUpdate ?? 0
     const raw=latest?.TierAfterUpdate===tier?latest?.RankedRatingAfterUpdate:null
     return {ranks:[{queue:'competitive',tier:String(tier),division:'',
       points:Number.isFinite(raw)?(tier<24?raw%100:raw):null}]}
   }
-  if(action==='valHistory'){
-    const start=Number.isSafeInteger(a) && a>=0 && a<=1000?a:0
-    const history=await pd('/match-history/v1/history/'+id+'?startIndex='+start+'&endIndex='+(start+4))
+  if(action==='valHistory' || action==='valProfileHistory'){
+    const offset=profile?b:a
+    const start=Number.isSafeInteger(offset) && offset>=0 && offset<=1000?offset:0
+    const history=await pd('/match-history/v1/history/'+subject+'?startIndex='+start+'&endIndex='+(start+4))
     const entries=Array.isArray(history?.History)?history.History:[]
     const [agents,maps]=await Promise.all([catalog('agents').catch(()=>[]),catalog('maps').catch(()=>[])])
     const matches=await Promise.all(entries.map(async entry=>{
       const details=safeId(entry.MatchID)?await pd('/match-details/v1/matches/'+entry.MatchID).catch(()=>null):null
-      return valorantHistoryView(entry,details,agents,maps,id)
+      return valorantHistoryView(entry,details,agents,maps,subject)
     }))
     const next=start+entries.length
     return {matches,next,hasMore:entries.length>0 && next<(history.Total ?? next)}

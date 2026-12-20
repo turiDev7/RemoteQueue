@@ -5,6 +5,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionAndStatsTest {
+    @Test public void demoProfilesHaveTheirOwnRanksAndHistory()throws Exception{
+        for(boolean valorant:new boolean[]{false,true}){
+            assertEquals(67,StatsDemo.rank(valorant,"guest").getJSONArray("ranks").getJSONObject(0).getInt("points"));
+            assertEquals(valorant?"Sova":"Orianna",StatsDemo.history(valorant,0,1000000000L,"guest")
+                .getJSONArray("matches").getJSONObject(0).getString("name"));
+        }
+    }
     @Test public void retriesBackOffAndRemainBounded(){
         assertEquals(5000,ConnectionPolicy.retryDelay(0));
         assertEquals(5000,ConnectionPolicy.retryDelay(1));

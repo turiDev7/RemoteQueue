@@ -130,7 +130,7 @@ input.once('line',line=>{
       if(!priority)busy=locked=true
       const valorant=typeof command.action==='string' && command.action.startsWith('val')
       const result=valorant?await executeValorant(command):await execute(league,command)
-      send(200,valorant || ['state','rank','history','readyStatus','autoAccept','catalog','championFavorites','friends','pages','skins','chromaImage','chat','quickChampions'].includes(command.action)?result:{ok:true})
+      send(200,valorant || ['state','rank','history','profileRank','profileHistory','readyStatus','autoAccept','catalog','championFavorites','friends','pages','skins','chromaImage','chat','quickChampions'].includes(command.action)?result:{ok:true})
     } catch(e) {
       send(400,{error:/^(Acción|League HTTP|Valorant HTTP|Página)/.test(e.message)?e.message:'Comprueba el cliente del juego en el PC'})
     } finally {if(locked) busy=false}

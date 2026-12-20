@@ -15,14 +15,21 @@ public final class HistoryActivity extends Activity {
     private int next;
     private JSONArray ranks=new JSONArray(),matches=new JSONArray();
     private boolean more;
+    private String target="",profileName="";
     private String error="";
     static void open(Activity activity,boolean valorant,boolean demo){
         activity.startActivity(new Intent(activity,HistoryActivity.class).putExtra("valorant",valorant).putExtra("demo",demo));
+    }
+    static void openProfile(Activity activity,boolean valorant,boolean demo,String target,String name){
+        activity.startActivity(new Intent(activity,HistoryActivity.class).putExtra("valorant",valorant)
+            .putExtra("demo",demo).putExtra("target",target).putExtra("name",name));
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);Language.init(this);
         valorant=getIntent().getBooleanExtra("valorant",false);demo=getIntent().getBooleanExtra("demo",false);
+        target=getIntent().getStringExtra("target");if(target==null)target="";
+        profileName=getIntent().getStringExtra("name");if(profileName==null)profileName="";
         wide=getResources().getConfiguration().screenWidthDp>=600;
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackground(new Rift(this));
         FrameLayout frame=new FrameLayout(this);scroll.addView(frame);
@@ -35,11 +42,13 @@ public final class HistoryActivity extends Activity {
     @Override protected void onPause(){Bridge.pauseHeartbeat();if(demo)ConnectionMonitor.demo(false);super.onPause();}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
     private JSONObject read(String action,int offset)throws Exception{
-        if(demo)return action.equals("rank")?StatsDemo.rank(valorant):StatsDemo.history(valorant,offset,System.currentTimeMillis());
+        if(demo)return action.equals("rank")?StatsDemo.rank(valorant,target):StatsDemo.history(valorant,offset,System.currentTimeMillis(),target);
         Bridge bridge=QueueAlerts.connection;
         if(bridge==null)throw new IllegalStateException();
         String command=valorant?(action.equals("rank")?"valRank":"valHistory"):action;
-        JSONObject data=bridge.send(command,offset,null);
+        JSONObject data=target.isEmpty()?bridge.send(command,offset,null):bridge.send(
+            valorant?(action.equals("rank")?"valProfileRank":"valProfileHistory"):
+                (action.equals("rank")?"profileRank":"profileHistory"),target,offset);
         if(data.has("error"))throw new IllegalStateException();
         return data;
     }
@@ -86,6 +95,7 @@ public final class HistoryActivity extends Activity {
         content.removeAllViews();
         content.addView(text(Language.t("Historial y rango")+(demo?" · "+Language.t("Demo local"):""),26,Rift.GOLD));
         content.addView(text(valorant?"VALORANT":"League of Legends",16,Rift.IVORY));
+        if(!profileName.isEmpty())content.addView(text(profileName,20,Rift.GOLD));
         content.addView(text(Language.t("Rango competitivo"),19,Rift.GOLD));
         LinearLayout rankRow=null;
         for(int i=0;i<ranks.length();i++){

@@ -1029,11 +1029,12 @@ public class MainActivity extends Activity {
             row.addView(crown,dp(26),-2);
         }
         String target=p.optString("manage");
-        if(!target.isEmpty()){
+        String profile=p.optString("profile");
+        if(!target.isEmpty() || !profile.isEmpty()){
             TextView actions=Rift.text(this,"⋮",22,Rift.GOLD);
             actions.setGravity(Gravity.CENTER);
             actions.setContentDescription(Language.t("Gestionar a ")+p.optString("name"));
-            actions.setOnClickListener(v->manageMember(v,p.optString("name"),target));
+            actions.setOnClickListener(v->manageMember(v,p.optString("name"),target,profile));
             row.addView(actions,dp(44),dp(44));
         }
         if(!showRoles){addLobbyMember(row);return;}
@@ -1079,14 +1080,20 @@ public class MainActivity extends Activity {
         if(canChange)row.setOnClickListener(v->request("partyType",open?"closed":"open",null));
         return row;
     }
-    private void manageMember(View anchor,String name,String target){
+    private void manageMember(View anchor,String name,String target,String profile){
         LinearLayout options=new LinearLayout(this);
         options.setOrientation(LinearLayout.VERTICAL);
         options.setPadding(dp(6),dp(6),dp(6),dp(6));
         PopupWindow menu=new PopupWindow(options,dp(208),-2,true);
         menu.setBackgroundDrawable(Rift.frame(Rift.INK,Rift.GOLD,dp(1)));
         menu.setOutsideTouchable(true);menu.setElevation(dp(8));
-        for(int i=0;i<2;i++){
+        if(!profile.isEmpty()){
+            TextView item=Rift.text(this,Language.t("Ver historial y rango"),16,Rift.GOLD);
+            item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(12),0,dp(8),0);
+            options.addView(item,-1,dp(44));
+            item.setOnClickListener(v->{menu.dismiss();HistoryActivity.openProfile(this,false,demo!=null,profile,name);});
+        }
+        for(int i=0;!target.isEmpty() && i<2;i++){
             final boolean kick=i==0;
             String label=Language.t(kick?"Expulsar":"Dar liderazgo");
             TextView item=Rift.text(this,label,16,kick?0xffffa69a:Rift.GOLD);

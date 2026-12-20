@@ -91,6 +91,7 @@ final class ValorantDemo {
                 String[] players={"Tú","Luna#EUW","Draco#MID"};
                 for(int i=0;i<players.length;i++)members.put(new JSONObject()
                     .put("id",i==0?"self":"ally"+(i-1)).put("name",players[i])
+                    .put("profile",i==0?"":"ally"+(i-1))
                     .put("cardImage","valorant/card-"+(i+1)+".png").put("ready",true));
                 state.put("members",members);
                 if(phase.equals("select")){

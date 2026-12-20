@@ -338,6 +338,7 @@ final class Demo {
                     if(!(queue==400 || queue==420 || queue==440) && i>0)continue;
                     members.put(new JSONObject().put("name",names[i]).put("first",roles[i])
                         .put("second","FILL").put("icon",new int[]{7,12,16,29}[i])
+                        .put("profile","demo-"+i)
                         .put("leader",guestLeader==i).put("manage",guestLeader==-1?"demo-"+i:""));
                 }
                 state.put("invites",invites).put("queue",queue).put("first",first).put("second",second).put("third",third).put("members",members);

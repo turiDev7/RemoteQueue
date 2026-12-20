@@ -4,6 +4,16 @@ import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMemb
 
 const id='11111111-1111-1111-1111-111111111111'
 const partyId='22222222-2222-2222-2222-222222222222'
+
+test('profile requests reject hidden or non-party players',async()=>{
+  const guest=partyId
+  const session=async()=>({id,remote:async(host,path)=>{
+    if(path==='/parties/v1/players/'+id)return {CurrentPartyID:'33333333-3333-3333-3333-333333333333'}
+    if(path.startsWith('/parties/v1/parties/'))return {Members:[{Subject:guest,PlayerIdentity:{Incognito:true}}]}
+    throw Error('Unexpected request')
+  }})
+  await assert.rejects(executeValorant({action:'valProfileRank',a:guest},session))
+})
 test('shows available player cards and map metadata without exposing incognito identities',()=>{
   const member=valorantMember({Subject:id,PlayerIdentity:{PlayerCardID:partyId}},{[id]:'Luna#EUW'})
   assert.equal(member.name,'Luna#EUW')

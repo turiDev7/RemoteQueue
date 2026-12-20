@@ -268,6 +268,19 @@ public final class ValorantActivity extends Activity {
             JSONObject p=members==null?null:members.optJSONObject(i);
             JSONObject agent=p==null?null:find(agents,p.optString("agent"));
             View card=memberCard(p,p!=null && self.equals(p.optString("id")),agent);
+            if(agents==null && p!=null && !self.equals(p.optString("id")) && !p.optString("profile").isEmpty()){
+                TextView more=tileText("⋮",18,ValorantStyle.WHITE);more.setGravity(Gravity.CENTER);
+                more.setContentDescription(Language.t("Ver historial y rango")+" · "+p.optString("name"));
+                ((FrameLayout)card).addView(more,new FrameLayout.LayoutParams(dp(28),dp(40),Gravity.END|Gravity.CENTER_VERTICAL));
+                card.setPadding(0,0,dp(26),0);
+                more.setOnClickListener(v->{
+                    PopupMenu menu=new PopupMenu(this,v);
+                    menu.getMenu().add(Language.t("Ver historial y rango"));
+                    menu.setOnMenuItemClickListener(item->{HistoryActivity.openProfile(this,true,demo!=null,
+                        p.optString("profile"),p.optString("name"));return true;});
+                    menu.show();
+                });
+            }
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(68),1);
             lp.setMargins(0,dp(4),dp(6),dp(4));row.addView(card,lp);
             if(i==count-1 && i%2==0)row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
