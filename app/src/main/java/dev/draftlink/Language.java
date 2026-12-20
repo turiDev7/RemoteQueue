@@ -29,7 +29,7 @@ final class Language {
         words.put("Reconectar app","Reconnect app");
         words.put("Equipo rival","Enemy team");
         words.put("Sin partidas recientes","No recent matches");
-        String[] statsWords={"Ver historial y rango|View history and rank","Historial y rango|History and rank","Rango competitivo|Competitive rank",
+        String[] statsWords={"Ver historial y rango|View history and rank","Historial y rango|Match History and Rank","Rango competitivo|Competitive rank",
             "Partidas recientes|Recent matches","Sin rango disponible|Rank unavailable","Sin resultado|Result unavailable",
             "Victoria|Victory","Derrota|Defeat","Cargar más|Load more","Actualizar|Refresh","Volver|Back",
             "No se pudieron cargar todos los datos. Comprueba el cliente del juego.|Some data could not be loaded. Check the game client.",
