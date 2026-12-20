@@ -1,7 +1,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp"
+    android:orientation="vertical" android:gravity="center_vertical" android:padding="5dp"
     android:background="@drawable/widget_background">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
         <TextView android:id="@+id/widget_game" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="RemoteQueue" android:textColor="#E6C681" android:textStyle="bold" android:textSize="14sp" android:maxLines="1"/>
@@ -12,4 +14,7 @@
         android:gravity="center" android:textColor="#F28C83" android:textSize="18sp"/>
     <TextView android:id="@+id/widget_primary" android:layout_width="48dp" android:layout_height="match_parent"
         android:gravity="center" android:textColor="#E6C681" android:textSize="12sp"/>
+    </LinearLayout>
+    <ImageView android:id="@+id/widget_rank_strip" android:layout_width="match_parent" android:layout_height="18dp"
+        android:scaleType="fitStart" android:visibility="gone"/>
 </LinearLayout>

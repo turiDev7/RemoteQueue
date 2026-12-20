@@ -47,6 +47,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         edit.apply();updateAll(c);
     }
     static String primary(String game,String phase){
+        if(game.equals(LOL) && phase.equals("EndOfGame"))return "playAgain";
         if(phase.equals("Matchmaking") || phase.equals("queue"))return "cancel";
         if(game.equals(LOL) && phase.equals("ReadyCheck"))return "accept";
         if(phase.isEmpty() || phase.equals("None") || phase.equals("Lobby") || phase.equals("lobby"))return "search";
@@ -54,6 +55,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     static String actionLabel(String action){
         switch(action){case "search":return Language.t("Buscar partida");case "cancel":return Language.t("Cancelar búsqueda");
+            case "playAgain":return Language.t("Volver a la sala");
             case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");
             case "reconnect":return Language.t("Reconectar");default:return Language.t("Abrir");}
     }
@@ -92,6 +94,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     static void updateAll(Context context){
         AppWidgetManager manager=AppWidgetManager.getInstance(context);
+        WidgetRank.start(context);
         for(int id:manager.getAppWidgetIds(new ComponentName(context,ConnectionWidget.class)))update(context,manager,id);
     }
     private static void update(Context context,AppWidgetManager manager,int id){
@@ -113,6 +116,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
             renderLeagueDraft(context,manager,id,level);return;
         }
         RemoteViews view=new RemoteViews(context.getPackageName(),summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
+        WidgetRank.render(context,view,game);
         view.setTextViewText(R.id.widget_status,state==State.CONNECTED?"● "+Language.t("Conectado"):label(state));
         if(state!=State.CONNECTED)view.setTextColor(R.id.widget_status,0xffb6c7d1);
         if(WidgetDemo.active(game(context)))view.setTextViewText(R.id.widget_status,Language.t("Demo local"));
@@ -161,7 +165,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         else{
         view.setTextViewText(R.id.widget_primary,expanded?(primary.equals("search")?(width<210?"":"▶ ")+Language.t("Buscar"):
             primary.equals("cancel")?Language.t("Cancelar"):actionLabel(primary)):
-            primary.equals("search")?"▶":primary.equals("cancel")?"■":primary.equals("accept")?"✓":primary.equals("reconnect")?"↻":"↗");
+            primary.equals("search")?"▶":primary.equals("cancel")?"■":primary.equals("accept")?"✓":primary.equals("reconnect") || primary.equals("playAgain")?"↻":"↗");
         view.setContentDescription(R.id.widget_primary,actionLabel(primary));
         view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,primary));
         view.setTextViewText(R.id.widget_decline,expanded?actionLabel("decline"):"×");
@@ -184,6 +188,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static void renderLeagueDraft(Context c,AppWidgetManager manager,int id,int level){
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
+        WidgetRank.render(c,view,LOL);
         view.setTextViewText(R.id.widget_game,"League of Legends  ⇄");
         String turn=LeagueWidgetDraft.turn();
         String label=turn.equals("ban")?"Fase de vetos":turn.equals("pick")?"Tu elección":
@@ -208,10 +213,11 @@ public final class ConnectionWidget extends AppWidgetProvider {
         manager.updateAppWidget(id,view);
     }
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids){
+        WidgetRank.start(context);
         LeagueWidgetDraft.start(context);
         for(int id:ids)update(context,manager,id);
     }
-    @Override public void onDisabled(Context context){LeagueWidgetDraft.stop();}
+    @Override public void onDisabled(Context context){LeagueWidgetDraft.stop();WidgetRank.stop();}
     @Override public void onReceive(Context context,Intent intent){
         if(TOGGLE.equals(intent.getAction())){
             if(!WidgetDemo.active(game(context)))selectGame(context,game(context).equals(LOL)?VAL:LOL);
@@ -220,6 +226,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         super.onReceive(context,intent);
     }
     @Override public void onAppWidgetOptionsChanged(Context context,AppWidgetManager manager,int id,Bundle options){
+        WidgetRank.start(context);
         update(context,manager,id);
     }
 }

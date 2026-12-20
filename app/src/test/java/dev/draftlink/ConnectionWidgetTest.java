@@ -32,6 +32,7 @@ public class ConnectionWidgetTest {
         assertEquals("search",ConnectionWidget.primary("lol","Lobby"));
         assertEquals("cancel",ConnectionWidget.primary("lol","Matchmaking"));
         assertEquals("accept",ConnectionWidget.primary("lol","ReadyCheck"));
+        assertEquals("playAgain",ConnectionWidget.primary("lol","EndOfGame"));
         assertEquals("open",ConnectionWidget.primary("lol","ChampSelect"));
         assertEquals("search",ConnectionWidget.primary("valorant","lobby"));
         assertEquals("cancel",ConnectionWidget.primary("valorant","queue"));

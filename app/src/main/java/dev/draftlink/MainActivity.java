@@ -1676,7 +1676,7 @@ public class MainActivity extends Activity {
                 break;
             case "EndOfGame":
                 status.setText(Language.t("Partida terminada"));
-                button("Play again · Volver a la sala",()->request("playAgain",null,null));
+                button("Volver a la sala",()->request("playAgain",null,null));
                 button("Salir",()->request("leaveAfterGame",null,null));
                 break;
             case "GameStart":

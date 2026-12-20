@@ -19,7 +19,7 @@ public final class WidgetActionService extends Service {
     private void runAction(String game,String action,Runnable done){
         boolean draftLock=action.startsWith("draftLock_");
         if((!ConnectionWidget.LOL.equals(game) && !ConnectionWidget.VAL.equals(game)) ||
-            (!draftLock && !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm","reconnect").contains(action))){
+            (!draftLock && !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm","reconnect","playAgain").contains(action))){
             done.run();return;
         }
         worker.execute(()->{
@@ -90,7 +90,10 @@ public final class WidgetActionService extends Service {
         boolean val=game.equals(ConnectionWidget.VAL);
         JSONObject state=checked(bridge.send(val?"valAlertState":"readyStatus",null,null));
         String phase=state.optString("phase");
-        if(action.equals("search")){
+        if(action.equals("playAgain")){
+            if(val || !phase.equals("EndOfGame"))throw new IllegalStateException();
+            checked(bridge.send("playAgain",null,null));
+        }else if(action.equals("search")){
             if(!val && phase.equals("None")){
                 checked(bridge.send("lobby",ConnectionWidget.queue(this),null));
                 for(int i=0;i<8;i++){
