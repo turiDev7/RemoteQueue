@@ -53,7 +53,7 @@ final class WidgetDemo {
     static void initialize(Context c){ConnectionWidget.resetDemo(c);}
     static void attach(Context c,Demo demo){
         context=c.getApplicationContext();league=demo;valorant=null;
-        ConnectionWidget.markDemo(c,ConnectionWidget.LOL);restart();
+        ConnectionWidget.markDemo(c,ConnectionWidget.LOL);LeagueWidgetDraft.start(c);restart();
     }
     static void attach(Context c,ValorantDemo demo){
         context=c.getApplicationContext();valorant=demo;league=null;
@@ -67,6 +67,7 @@ final class WidgetDemo {
         if(context!=null)DemoAlertsService.stop(context);
         leagueAlerts=false;valorantAlerts=true;lastNotice=LeagueAlertPhase.Kind.NONE;valorantNotified=false;
         if(context!=null){ConnectionWidget.clearPhase(context,game);context=null;}
+        if(game.equals(ConnectionWidget.LOL) && QueueAlerts.connection==null)LeagueWidgetDraft.stop();
     }
     static boolean active(String game){return game.equals(ConnectionWidget.LOL)?league!=null:valorant!=null;}
     static void perform(String game,String action)throws Exception{

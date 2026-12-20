@@ -1,6 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe} from './league.mjs'
+import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot} from './league.mjs'
+
+test('widget draft reports visible picks, bans and the local turn',()=>{
+  const session={localPlayerCellId:0,timer:{phase:'BAN_PICK'},
+    myTeam:[{cellId:0,championId:0},{cellId:1,championId:64}],
+    theirTeam:[{cellId:5,championId:103}],
+    actions:[[{actorCellId:1,type:'ban',completed:true,championId:30},
+      {actorCellId:5,type:'ban',completed:true,championId:22}],
+      [{actorCellId:0,type:'pick',id:7,isInProgress:true,championId:99}]]}
+  const data=widgetDraftSnapshot('ChampSelect',session)
+  assert.equal(data.turn,'pick');assert.equal(data.actionId,7);assert.equal(data.hover,99)
+  assert.equal(data.team[0].championId,99);assert.equal(data.enemy[0].championId,103)
+  assert.equal(data.banTeams.ally[0].championId,30);assert.equal(data.banTeams.enemy[0].championId,22)
+  assert.deepEqual(widgetDraftSnapshot('Lobby',null),{phase:'Lobby'})
+})
 
 test('wardrobe loads owned and locked chromas from inventory when the carousel omits them',async()=>{
   const root='/lol-champions/v1/inventories/123/champions/164'

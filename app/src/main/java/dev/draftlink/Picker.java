@@ -226,10 +226,10 @@ final class Picker {
     static void show(Activity a,String title,JSONArray items,boolean portraits,boolean allowLocked,Consumer<JSONObject> choose,Runnable create){
         show(a,title,items,portraits,allowLocked,choose,create,null);
     }
-    static void showChampions(Activity a,String title,JSONArray items,JSONObject favorites,boolean allowLocked,Consumer<JSONObject> choose){
-        show(a,title,items,true,allowLocked,choose,null,favorites);
+    static AlertDialog showChampions(Activity a,String title,JSONArray items,JSONObject favorites,boolean allowLocked,Consumer<JSONObject> choose){
+        return show(a,title,items,true,allowLocked,choose,null,favorites);
     }
-    private static void show(Activity a,String title,JSONArray items,boolean portraits,boolean allowLocked,
+    private static AlertDialog show(Activity a,String title,JSONArray items,boolean portraits,boolean allowLocked,
                              Consumer<JSONObject> choose,Runnable create,JSONObject favorites){
         int unit=(int)(a.getResources().getDisplayMetrics().density*8);
         LinearLayout root=new LinearLayout(a);
@@ -387,5 +387,6 @@ final class Picker {
         Rift.skin(dialog);
         dialog.getWindow().setLayout(-1,-2);
         if(tiles)dialog.getWindow().setGravity(Gravity.BOTTOM);
+        return dialog;
     }
 }

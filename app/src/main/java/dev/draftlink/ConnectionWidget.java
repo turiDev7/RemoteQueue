@@ -28,7 +28,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     static String game(Context c){return prefs(c).getString("game",LOL);}
     static void selectGame(Context c,String game){
         if(!game.equals(LOL) && !game.equals(VAL))return;
-        prefs(c).edit().putString("game",game).apply();updateAll(c);
+        prefs(c).edit().putString("game",game).apply();LeagueWidgetDraft.start(c);updateAll(c);
     }
     static int queue(Context c){return prefs(c).getInt("lolQueue",420);}
     static String phase(Context c,String game){return prefs(c).getString(game+"Phase","");}
@@ -59,7 +59,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
-        if(action.equals("mode") || action.equals("invite") || action.equals("statsDialog")){
+        if(action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard")){
             Intent controls=new Intent(c,WidgetControlsActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
                 .putExtra("game",game).putExtra("control",action)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
@@ -106,13 +106,16 @@ public final class ConnectionWidget extends AppWidgetProvider {
         boolean full=level==2;
         boolean summary=level>=1;
         boolean expanded=summary;
-        RemoteViews view=new RemoteViews(context.getPackageName(),summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
         State state=ConnectionMonitor.state();
+        String game=game(context),phase=phase(context,game),primary=primary(game,phase);
+        boolean disconnected=!WidgetDemo.active(game) && !showConnectionActions(state);
+        if(summary && game.equals(LOL) && phase.equals("ChampSelect") && !disconnected){
+            renderLeagueDraft(context,manager,id,level);return;
+        }
+        RemoteViews view=new RemoteViews(context.getPackageName(),summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
         view.setTextViewText(R.id.widget_status,state==State.CONNECTED?"● "+Language.t("Conectado"):label(state));
         if(state!=State.CONNECTED)view.setTextColor(R.id.widget_status,0xffb6c7d1);
         if(WidgetDemo.active(game(context)))view.setTextViewText(R.id.widget_status,Language.t("Demo local"));
-        String game=game(context),phase=phase(context,game),primary=primary(game,phase);
-        boolean disconnected=!WidgetDemo.active(game) && !showConnectionActions(state);
         PairStore saved=new PairStore(context);
         if(disconnected)primary=saved.load()!=null && !saved.revoked()?"reconnect":"open";
         if(summary){
@@ -150,8 +153,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         boolean draft=summary && !disconnected && (phase.equals("ChampSelect") || phase.equals("select"));
         if(draft){
             view.setTextViewText(R.id.widget_status,WidgetSummary.choice(context,game));
-            view.setTextViewText(R.id.widget_primary,Language.t(game.equals(LOL)?"Siguiente campeón":"Siguiente agente"));
-            view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,"choose"));
+            view.setTextViewText(R.id.widget_primary,Language.t(game.equals(LOL)?"Elegir campeón":"Siguiente agente"));
+            view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,game.equals(LOL)?"draftChoose":"choose"));
             view.setTextViewText(R.id.widget_decline,Language.t("Confirmar"));
             view.setOnClickPendingIntent(R.id.widget_decline,action(context,game,"confirm"));
         }
@@ -167,14 +170,48 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widget_decline,action(context,game,"decline"));
         }
         if(draft)view.setViewVisibility(R.id.widget_decline,View.VISIBLE);
+        if(!summary && game.equals(LOL) && phase.equals("ChampSelect") && !disconnected){
+            view.setTextViewText(R.id.widget_status,Language.t("Champ Select"));
+            view.setTextViewText(R.id.widget_primary,"▾");
+            view.setContentDescription(R.id.widget_primary,Language.t("Elegir campeón"));
+            view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,"draftChoose"));
+            view.setViewVisibility(R.id.widget_decline,View.GONE);
+        }
         Intent open=new Intent(context,MainActivity.class).setAction(Intent.ACTION_MAIN)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if(!full)view.setOnClickPendingIntent(R.id.widget_root,PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         manager.updateAppWidget(id,view);
     }
+    private static void renderLeagueDraft(Context c,AppWidgetManager manager,int id,int level){
+        RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
+        view.setTextViewText(R.id.widget_game,"League of Legends  ⇄");
+        String turn=LeagueWidgetDraft.turn();
+        String label=turn.equals("ban")?"Fase de vetos":turn.equals("pick")?"Tu elección":
+            turn.equals("intent")?"Fase de preselección":"Esperando turno";
+        view.setTextViewText(R.id.widget_status,Language.t(label));
+        android.graphics.Bitmap board=LeagueWidgetDraft.board();
+        if(board!=null)view.setImageViewBitmap(R.id.widget_draft_board,board);
+        view.setContentDescription(R.id.widget_draft_board,LeagueWidgetDraft.description());
+        view.setOnClickPendingIntent(R.id.widget_draft_board,action(c,LOL,"draftBoard"));
+        boolean choose=turn.equals("ban") || turn.equals("pick") || turn.equals("intent");
+        view.setTextViewText(R.id.widget_primary,Language.t(turn.equals("ban")?"Elegir veto":"Elegir campeón"));
+        view.setOnClickPendingIntent(R.id.widget_primary,choose?action(c,LOL,"draftChoose"):null);
+        view.setViewVisibility(R.id.widget_primary,choose?View.VISIBLE:View.GONE);
+        boolean lock=(turn.equals("ban") || turn.equals("pick")) && LeagueWidgetDraft.hover()>0;
+        view.setTextViewText(R.id.widget_decline,Language.t(turn.equals("ban")?"Banear":"Fijar")+
+            (lock?" · "+LeagueWidgetDraft.selectedName():""));
+        view.setViewVisibility(R.id.widget_decline,lock?View.VISIBLE:View.GONE);
+        view.setOnClickPendingIntent(R.id.widget_decline,lock?action(c,LOL,"draftLock_"+turn+"_"+
+            LeagueWidgetDraft.actionId()+"_"+LeagueWidgetDraft.hover()):null);
+        Intent toggle=new Intent(c,ConnectionWidget.class).setAction(TOGGLE);
+        view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(c,id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        manager.updateAppWidget(id,view);
+    }
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids){
+        LeagueWidgetDraft.start(context);
         for(int id:ids)update(context,manager,id);
     }
+    @Override public void onDisabled(Context context){LeagueWidgetDraft.stop();}
     @Override public void onReceive(Context context,Intent intent){
         if(TOGGLE.equals(intent.getAction())){
             if(!WidgetDemo.active(game(context)))selectGame(context,game(context).equals(LOL)?VAL:LOL);

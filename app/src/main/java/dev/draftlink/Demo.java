@@ -140,6 +140,7 @@ final class Demo {
         if(turn.equals("waiting") && draftStep>=DRAFT_ORDER.length)turn="";
     }
     synchronized JSONObject send(String action,Object a,Object b)throws JSONException{
+        if(action.equals("widgetDraft"))return send("state",null,null);
         pages.getJSONObject(0).put("name",Language.t("Valor · Superior"));
         pages.getJSONObject(1).put("name",Language.t("Precisión · ADC"));
         switch(action){

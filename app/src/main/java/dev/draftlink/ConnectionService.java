@@ -52,10 +52,12 @@ public final class ConnectionService extends Service {
             .setSound(null).setPriority(Notification.PRIORITY_LOW).setCategory(Notification.CATEGORY_SERVICE).build();
         startForeground(NOTICE,notice);
         ConnectionMonitor.restoreSaved();
+        LeagueWidgetDraft.start(this);
         return START_STICKY;
     }
     @Override public IBinder onBind(Intent intent){return null;}
     @Override public void onDestroy(){
+        if(!WidgetDemo.active(ConnectionWidget.LOL))LeagueWidgetDraft.stop();
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }

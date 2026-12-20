@@ -91,6 +91,50 @@ final class WidgetSummary {
             prefs(c).edit().putString(game+"Choice",Language.displayName(next)).apply();
         }
     }
+    static JSONArray leagueChoices(JSONObject state,JSONArray catalog)throws JSONException{
+        JSONArray out=new JSONArray(),choices=state.optJSONArray("choices");
+        boolean ban=state.optString("turn").equals("ban");
+        JSONObject bans=state.optJSONObject("banTeams");
+        java.util.Set<Integer> banned=new java.util.HashSet<>(),allowed=new java.util.HashSet<>();
+        for(String side:new String[]{"ally","enemy"}){
+            JSONArray list=bans==null?null:bans.optJSONArray(side);
+            for(int i=0;list!=null && i<list.length();i++){
+                JSONObject entry=list.optJSONObject(i);if(entry!=null)banned.add(entry.optInt("championId"));
+            }
+        }
+        for(int i=0;choices!=null && i<choices.length();i++)allowed.add(choices.optInt(i));
+        for(int i=0;catalog!=null && i<catalog.length();i++){
+            JSONObject champ=catalog.optJSONObject(i);if(champ==null)continue;
+            int id=champ.optInt("id");
+            if(id<=0 || banned.contains(id) || (choices!=null && !allowed.contains(id)) ||
+                (!ban && !champ.optBoolean("available",true)))continue;
+            out.put(champ);
+        }
+        return out;
+    }
+    static void selectLeagueChampion(Context c,String expected,int action,int champion,boolean direct)throws Exception{
+        String game=ConnectionWidget.LOL;
+        JSONObject state=read(c,game,"state",null);
+        if(!state.optString("phase").equals("ChampSelect") || !expected.equals(state.optString("turn")) ||
+            action!=state.optInt("actionId",-1) || champion<=0 ||
+            !java.util.Arrays.asList("ban","pick","intent").contains(expected))throw new IllegalStateException();
+        JSONArray choices=state.optJSONArray("choices");
+        if(choices!=null){
+            boolean allowed=false;
+            for(int i=0;i<choices.length();i++)if(choices.optInt(i)==champion)allowed=true;
+            if(!allowed)throw new IllegalStateException();
+        }
+        read(c,game,direct && choices!=null?"pick":"hover",champion,action);
+    }
+    static void lockLeagueChampion(Context c,String expected,int action,int champion)throws Exception{
+        String game=ConnectionWidget.LOL;
+        JSONObject state=read(c,game,"state",null);
+        String turn=state.optString("turn");int id=state.optInt("actionId",-1),champ=state.optInt("hover");
+        if(!state.optString("phase").equals("ChampSelect") || id<0 || champ<=0 ||
+            !turn.equals(expected) || id!=action || champ!=champion ||
+            !(turn.equals("ban") || turn.equals("pick")))throw new IllegalStateException();
+        read(c,game,turn,champ,id);
+    }
     private static void refresh(Context c,String game)throws Exception{
         boolean val=game.equals(ConnectionWidget.VAL);
         JSONObject ranks=val && WidgetDemo.active(game)?StatsDemo.rank(true):

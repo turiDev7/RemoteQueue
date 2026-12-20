@@ -14,6 +14,10 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("Aliados","Allies");words.put("Rivales","Enemies");
+        words.put("Vetos aliados","Ally bans");words.put("Vetos rivales","Enemy bans");
+        words.put("Elegir veto","Choose ban");words.put("Elegir campeón","Choose champion");
+        words.put("Fijar","Lock in");words.put("Banear","Ban");words.put("Tu elección","Your pick");
         words.put("Conexión al PC","PC connection");
         words.put("Manteniendo la conexión al PC","Keeping the PC connection active");
         words.put("No se pudieron consultar las actualizaciones","Could not check for updates");

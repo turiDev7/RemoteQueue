@@ -17,8 +17,9 @@ public final class WidgetActionService extends Service {
     }
     private final LocalBinder binder=new LocalBinder();
     private void runAction(String game,String action,Runnable done){
+        boolean draftLock=action.startsWith("draftLock_");
         if((!ConnectionWidget.LOL.equals(game) && !ConnectionWidget.VAL.equals(game)) ||
-            !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm","reconnect").contains(action)){
+            (!draftLock && !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm","reconnect").contains(action))){
             done.run();return;
         }
         worker.execute(()->{
@@ -49,6 +50,11 @@ public final class WidgetActionService extends Service {
             QueueAlerts.connection=client;ConnectionMonitor.start(client);ConnectionService.start(this);return;
         }
         if(action.equals("stats")){WidgetSummary.toggleStats(this,game);return;}
+        if(action.startsWith("draftLock_") && game.equals(ConnectionWidget.LOL)){
+            String[] parts=action.split("_");
+            if(parts.length!=4)throw new IllegalArgumentException();
+            WidgetSummary.lockLeagueChampion(this,parts[1],Integer.parseInt(parts[2]),Integer.parseInt(parts[3]));return;
+        }
         if(action.equals("alerts")){
             if(!WidgetSummary.alerts(this,game) && !getSystemService(NotificationManager.class).areNotificationsEnabled())
                 throw new IllegalStateException();

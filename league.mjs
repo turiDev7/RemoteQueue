@@ -177,6 +177,23 @@ function draftBans(session,actions){
   }
   return result
 }
+export function widgetDraftSnapshot(phase,session){
+  if(phase!=='ChampSelect' || !session)return {phase}
+  const actions=(session.actions || []).flat()
+  const local=session.localPlayerCellId
+  const current=actions.find(a=>a.actorCellId===local && a.isInProgress && !a.completed)
+  const banDone=actions.some(a=>a.actorCellId===local && a.type==='ban' && a.completed)
+  const pickDone=actions.some(a=>a.actorCellId===local && a.type==='pick' && a.completed)
+  const intent=!pickDone && (session.timer?.phase==='PLANNING' || (!current && banDone))
+  const members=team=>(team || []).map(p=>{
+    const pick=actions.find(a=>a.actorCellId===p.cellId && a.type==='pick' && !a.completed)
+    return {cellId:p.cellId,championId:p.championId || pick?.championId || p.championPickIntent || 0}
+  })
+  return {phase,localCell:local,turn:intent?'intent':current?.type || '',actionId:intent?-1:current?.id ?? -1,
+    hover:intent?(pendingPick?.champion || session.myTeam?.find(p=>p.cellId===local)?.championPickIntent || 0):current?.championId || 0,
+    team:members(session.myTeam),enemy:members(session.theirTeam),banTeams:draftBans(session,actions),
+    activeActions:draftProgress(session,actions).activeActions}
+}
 let pendingPick=null
 let draftQueue={gameId:null,id:null}
 let queueAvailability={at:0,unavailable:[]}
@@ -421,7 +438,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
   const intent=!pickDone && (session?.timer?.phase==='PLANNING' || (!current && banDone))
   const pickKey=session ? String(session.gameId ?? '')+':'+session.localPlayerCellId : ''
   if(pendingPick && pendingPick.key!==pickKey)pendingPick=null
-  if(action==='state' && current?.type==='pick' && pendingPick){
+  if((action==='state' || action==='widgetDraft') && current?.type==='pick' && pendingPick){
     if(current.championId===pendingPick.champion)pendingPick=null
     else {
       try{
@@ -431,6 +448,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
       }catch{} // The client may still be transitioning into the pick turn.
     }
   }
+  if(action==='widgetDraft')return widgetDraftSnapshot(phase,session)
   const locked=local?.championId>0 && (session.actions.flat().some(x=>x.type==='pick' &&
     x.actorCellId===local.cellId && x.completed) || session.timer?.phase==='FINALIZATION' ||
     !session.actions.flat().some(x=>x.type==='pick' && x.actorCellId===local.cellId))
