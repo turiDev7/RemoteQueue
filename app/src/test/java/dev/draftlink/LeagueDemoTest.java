@@ -11,6 +11,16 @@ public class LeagueDemoTest {
         Demo demo=new Demo("{}","{}","{}",()->time[0]);
         demo.send("practice",null,null);
         assertEquals("ban",demo.send("widgetDraft",null,null).getString("turn"));
+        JSONObject compact=LeagueWidgetDraft.compact(demo.send("widgetDraft",null,null));
+        assertEquals(0,compact.getInt("localCell"));
+        JSONArray team=compact.getJSONArray("team");
+        for(int i=0;i<team.length();i++){
+            JSONObject player=team.getJSONObject(i);
+            assertEquals(player.getInt("cellId")==0?2:player.getInt("cellId")==1?1:
+                player.getInt("cellId")==2?0:player.getInt("cellId")==3?3:4,
+                LeagueWidgetDraft.roleIndex(player.getString("role")));
+        }
+        assertEquals(-1,LeagueWidgetDraft.roleIndex("NONE"));
         demo.send("hover",30,1);
         demo.send("ban",30,1);
         time[0]+=1600;

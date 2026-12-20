@@ -18,6 +18,7 @@ final class LeagueWidgetDraft {
     private static volatile String turn="";
     private static volatile int hover;
     private static volatile int actionId;
+    private static volatile int localRole=-1;
     private static volatile String selectedName="";
     private static JSONObject names;
     private static String boardLanguage="";
@@ -33,7 +34,7 @@ final class LeagueWidgetDraft {
     static synchronized void stop(){
         generation++;
         if(task!=null)task.cancel(false);
-        task=null;signature="";board=null;description="";turn="";hover=0;actionId=-1;selectedName="";
+        task=null;signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;selectedName="";
     }
     static Bitmap board(){return board;}
     static String description(){return description;}
@@ -41,6 +42,7 @@ final class LeagueWidgetDraft {
     static int hover(){return hover;}
     static int actionId(){return actionId;}
     static String selectedName(){return selectedName;}
+    static int localRole(){return localRole;}
 
     private static void poll(Context c,long session){
         try{
@@ -63,10 +65,17 @@ final class LeagueWidgetDraft {
                     if(!next.equals(signature)){
                         signature=next;turn=data.optString("turn");hover=data.optInt("hover");
                         actionId=data.optInt("actionId",-1);selectedName=championName(c,hover);
+                        localRole=-1;
+                        JSONArray team=data.optJSONArray("team");
+                        for(int i=0;team!=null && i<team.length();i++){
+                            JSONObject player=team.optJSONObject(i);
+                            if(player!=null && player.optInt("cellId",-2)==data.optInt("localCell",-1))
+                                localRole=roleIndex(player.optString("role"));
+                        }
                         board=draw(c,data);changed=true;
                     }
                 }else if(!signature.isEmpty()){
-                    signature="";board=null;description="";turn="";hover=0;actionId=-1;selectedName="";changed=true;
+                    signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;selectedName="";changed=true;
                 }
                 if(!phase.isEmpty() && !phase.equals(previous))ConnectionWidget.publish(c,ConnectionWidget.LOL,phase,0);
                 else if(changed)ConnectionWidget.updateAll(c);
@@ -75,7 +84,7 @@ final class LeagueWidgetDraft {
     }
     static JSONObject compact(JSONObject state)throws JSONException{
         JSONObject data=new JSONObject().put("turn",state.optString("turn")).put("hover",state.optInt("hover"))
-            .put("actionId",state.optInt("actionId",-1));
+            .put("actionId",state.optInt("actionId",-1)).put("localCell",state.optInt("localCell",-1));
         data.put("team",slots(state.optJSONArray("team"))).put("enemy",slots(state.optJSONArray("enemy")));
         JSONObject bans=state.optJSONObject("banTeams");
         data.put("allyBans",slots(bans==null?null:bans.optJSONArray("ally")));
@@ -92,9 +101,30 @@ final class LeagueWidgetDraft {
         for(int i=0;source!=null && i<source.length() && i<5;i++){
             JSONObject p=source.optJSONObject(i);
             if(p!=null)out.put(new JSONObject().put("cellId",p.optInt("cellId",-1))
-                .put("id",p.optInt("championId",p.optInt("pickHover",0))>0?p.optInt("championId"):p.optInt("pickHover",0)));
+                .put("id",p.optInt("championId",p.optInt("pickHover",0))>0?p.optInt("championId"):p.optInt("pickHover",0))
+                .put("role",p.optString("assignedPosition")));
         }
         return out;
+    }
+    static int roleIndex(String role){
+        String[] roles={"TOP","JUNGLE","MIDDLE","BOTTOM","UTILITY"};
+        for(int i=0;i<roles.length;i++)if(roles[i].equals(role))return i;
+        return -1;
+    }
+    static String roleLabel(int index){
+        String[] labels={"Superior","Jungla","Central","Inferior","Apoyo"};
+        return index>=0 && index<labels.length?Language.t(labels[index]):Language.t("Sin asignar");
+    }
+    private static final Bitmap[] roleIcons=new Bitmap[5];
+    private static Bitmap roleIcon(Context c,int index){
+        if(index<0 || index>=roleIcons.length)return null;
+        if(roleIcons[index]==null){
+            String[] files={"Top","Jungle","Mid","Bot","Support"};
+            try(java.io.InputStream in=c.getAssets().open("roles/"+files[index]+".png")){
+                roleIcons[index]=BitmapFactory.decodeStream(in);
+            }catch(java.io.IOException ignored){}
+        }
+        return roleIcons[index];
     }
     private static String championName(Context c,int id){
         if(id<=0)return "";
@@ -116,25 +146,42 @@ final class LeagueWidgetDraft {
         String[] labels={"Aliados","Rivales","Vetos aliados","Vetos rivales"};
         StringBuilder desc=new StringBuilder();
         for(int row=0;row<4;row++){
-            int y=row*44;
+            int y=new int[]{0,62,124,150}[row];
             p.setColor(row==1 || row==3?0xffef8b80:0xff6fd9db);p.setTextSize(13);p.setTypeface(Typeface.DEFAULT_BOLD);
-            canvas.drawText(Language.t(labels[row]),3,y+26,p);
+            canvas.drawText(Language.t(labels[row]),3,y+(row==0?28:23),p);
             desc.append(Language.t(labels[row])).append(": ");
             JSONArray entries=data.optJSONArray(keys[row]),active=data.optJSONArray("active");
             for(int col=0;col<5;col++){
                 JSONObject item=entries==null?null:entries.optJSONObject(col);
-                int id=item==null?0:item.optInt("id"),x=92+col*69;
+                int id=item==null?0:item.optInt("id"),x=82+col*71;
+                boolean self=row==0 && item!=null && item.optInt("cellId",-2)==data.optInt("localCell",-1);
                 boolean current=false;
                 for(int j=0;row<2 && item!=null && active!=null && j<active.length();j++){
                     JSONObject a=active.optJSONObject(j);
                     if(a!=null && a.optInt("cellId",-2)==item.optInt("cellId",-1) && a.optString("type").equals("pick"))current=true;
                 }
-                p.setColor(current?0xffffd477:0xff486172);canvas.drawRect(x,y+3,x+40,y+41,p);
-                p.setColor(0xff102733);canvas.drawRect(x+2,y+5,x+38,y+39,p);
+                p.setColor(self?0xff6fd9db:current?0xffffd477:0xff486172);
+                canvas.drawRoundRect(x,y+2,x+66,y+(row<2?60:24),4,4,p);
+                p.setColor(0xff102733);canvas.drawRoundRect(x+2,y+4,x+64,y+(row<2?58:22),3,3,p);
                 Bitmap icon=Rift.icon(c,"champion",id>=60000?id-60000:id);
+                int iconX=row<2?x+5:x+24,iconY=y+(row<2?6:5),size=row<2?32:17;
                 if(icon!=null){
-                    p.setColor(0xffffffff);canvas.drawBitmap(icon,null,new Rect(x+3,y+6,x+37,y+38),p);
-                    if(row>=2){p.setColor(0xfff47870);p.setStrokeWidth(3);canvas.drawLine(x+4,y+37,x+36,y+7,p);}
+                    p.setColor(0xffffffff);canvas.drawBitmap(icon,null,new Rect(iconX,iconY,iconX+size,iconY+size),p);
+                    if(row>=2){p.setColor(0xfff47870);p.setStrokeWidth(3);canvas.drawLine(iconX,iconY+size,iconX+size,iconY,p);}
+                }
+                if(row<2 && item!=null){
+                    int role=roleIndex(item.optString("role"));
+                    Bitmap roleImage=roleIcon(c,role);
+                    if(roleImage!=null){
+                        p.setColor(0xffffffff);p.setColorFilter(new PorterDuffColorFilter(self?0xff6fd9db:0xffe6c681,PorterDuff.Mode.SRC_IN));
+                        canvas.drawBitmap(roleImage,null,new Rect(x+40,y+12,x+59,y+31),p);p.setColorFilter(null);
+                    }
+                    String label=role<0 && row==1?"—":roleLabel(role);
+                    p.setTextAlign(Paint.Align.CENTER);p.setTextSize(10);p.setTypeface(self?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
+                    p.setColor(self?0xff6fd9db:0xffe6c681);
+                    canvas.drawText((self?"★ ":"")+label,x+33,y+52,p);p.setTextAlign(Paint.Align.LEFT);
+                    if(self)desc.append(Language.t("Tú")).append(" · ");
+                    desc.append(label).append(" ");
                 }
                 if(id>0)desc.append(championName(c,id)).append(", ");
             }

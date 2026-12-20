@@ -404,9 +404,9 @@ final class Demo {
                 JSONArray team=new JSONArray();
                 for(int row=0;row<5;row++){
                     int i=aram?row:(row==4?0:row+1);
-                    if(i==0)team.put(new JSONObject().put("cellId",0).put("name",Language.t("Tú")).put("assignedPosition",positions[0])
+                    if(i==0)team.put(new JSONObject().put("cellId",0).put("name",Language.t("Tú")).put("assignedPosition",aram?"":positions[0])
                         .put("spell1Id",spells[0]).put("spell2Id",spells[1]).put("championId",champion).put("pickHover",turn.equals("pick")?hover:0));
-                    else team.put(new JSONObject().put("cellId",i).put("name",new String[]{"","Luna#EUW","Draco#MID","Raptor","Scuttle Crab"}[i]).put("assignedPosition",positions[i])
+                    else team.put(new JSONObject().put("cellId",i).put("name",new String[]{"","Luna#EUW","Draco#MID","Raptor","Scuttle Crab"}[i]).put("assignedPosition",aram?"":positions[i])
                         .put("championId",aram?new int[]{0,allyChampion,86,51,40}[i]:draftPicks[i])
                         .put("pickHover",!aram && ((turn.equals("waiting") && draftCell()==i) ||
                             (turn.equals("pick") && draftStep==7 && finalAlly()==i))?demoChampion(i):0)

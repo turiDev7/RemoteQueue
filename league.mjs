@@ -187,7 +187,8 @@ export function widgetDraftSnapshot(phase,session){
   const intent=!pickDone && (session.timer?.phase==='PLANNING' || (!current && banDone))
   const members=team=>(team || []).map(p=>{
     const pick=actions.find(a=>a.actorCellId===p.cellId && a.type==='pick' && !a.completed)
-    return {cellId:p.cellId,championId:p.championId || pick?.championId || p.championPickIntent || 0}
+    return {cellId:p.cellId,championId:p.championId || pick?.championId || p.championPickIntent || 0,
+      assignedPosition:p.assignedPosition || ''}
   })
   return {phase,localCell:local,turn:intent?'intent':current?.type || '',actionId:intent?-1:current?.id ?? -1,
     hover:intent?(pendingPick?.champion || session.myTeam?.find(p=>p.cellId===local)?.championPickIntent || 0):current?.championId || 0,

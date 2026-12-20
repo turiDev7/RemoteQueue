@@ -192,7 +192,10 @@ public final class ConnectionWidget extends AppWidgetProvider {
         }
         if(draft)view.setViewVisibility(R.id.widget_decline,View.VISIBLE);
         if(!summary && game.equals(LOL) && phase.equals("ChampSelect") && !disconnected){
-            view.setTextViewText(R.id.widget_status,Language.t("Champ Select"));
+            int role=LeagueWidgetDraft.localRole();
+            view.setTextViewText(R.id.widget_status,role<0?Language.t("Champ Select"):
+                Language.t("Tú")+" · "+LeagueWidgetDraft.roleLabel(role));
+            view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"draftBoard"));
             view.setTextViewText(R.id.widget_primary,"▾");
             view.setContentDescription(R.id.widget_primary,Language.t("Elegir campeón"));
             view.setOnClickPendingIntent(R.id.widget_primary,action(context,game,"draftChoose"));
