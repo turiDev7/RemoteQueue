@@ -361,6 +361,7 @@ public final class ValorantActivity extends Activity {
         }
     }
     private void render(JSONObject data){
+        WidgetSummary.rememberMode(this,data.optString("queue"));
         if(demo==null)ConnectionWidget.publish(this,ConnectionWidget.VAL,data.optString("phase"),0);
         last=data;panel.removeAllViews();clockText=null;
         if(lockFooter!=null){lockFooter.setVisibility(View.GONE);lockFooter.setOnClickListener(null);}

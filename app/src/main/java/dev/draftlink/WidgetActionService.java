@@ -9,23 +9,17 @@ import java.util.concurrent.*;
 
 /** Executes widget actions without opening an activity. */
 public final class WidgetActionService extends Service {
-    private static final String CHANNEL="widget-actions";
-    private static final int NOTICE=55;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
 
-    @Override public int onStartCommand(Intent intent,int flags,int startId){
-        getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL,"RemoteQueue",NotificationManager.IMPORTANCE_LOW));
-        startForeground(NOTICE,new Notification.Builder(this,CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle("RemoteQueue")
-            .setContentText(Language.t("Buscando partida")).setOnlyAlertOnce(true).build());
-        String game=intent==null?null:intent.getStringExtra("game");
-        String action=intent==null?null:intent.getStringExtra("action");
+    final class LocalBinder extends Binder {
+        void execute(String game,String action,Runnable done){runAction(game,action,done);}
+    }
+    private final LocalBinder binder=new LocalBinder();
+    private void runAction(String game,String action,Runnable done){
         if((!ConnectionWidget.LOL.equals(game) && !ConnectionWidget.VAL.equals(game)) ||
-            !java.util.Arrays.asList("search","cancel","accept","decline").contains(action)){
-            if(stopSelfResult(startId))stopForeground(STOP_FOREGROUND_REMOVE);
-            return START_NOT_STICKY;
+            !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm").contains(action)){
+            done.run();return;
         }
         worker.execute(()->{
             String error=null;
@@ -40,13 +34,30 @@ public final class WidgetActionService extends Service {
             main.post(()->{
                 if(message!=null)Toast.makeText(this,message,Toast.LENGTH_LONG).show();
                 ConnectionWidget.updateAll(this);
-                if(stopSelfResult(startId))stopForeground(STOP_FOREGROUND_REMOVE);
+                done.run();
             });
         });
-        return START_NOT_STICKY;
     }
-    @Override public IBinder onBind(Intent intent){return null;}
+    @Override public IBinder onBind(Intent intent){return binder;}
     private void perform(String game,String action)throws Exception{
+        if(action.equals("stats")){WidgetSummary.toggleStats(this,game);return;}
+        if(action.equals("alerts")){
+            if(!WidgetSummary.alerts(this,game) && !getSystemService(NotificationManager.class).areNotificationsEnabled())
+                throw new IllegalStateException();
+            if(WidgetDemo.active(game)){
+                if(game.equals(ConnectionWidget.LOL))WidgetDemo.leagueAlerts(!WidgetDemo.leagueAlerts());
+                else WidgetDemo.valorantAlerts(!WidgetDemo.valorantAlerts());
+            }else if(game.equals(ConnectionWidget.LOL)){
+                boolean enabled=!QueueAlerts.backgroundEnabled(this);QueueAlerts.setBackgroundEnabled(this,enabled);
+                if(enabled)QueueAlerts.startBackground(this);else QueueAlerts.stopBackground(this);
+            }else{
+                boolean enabled=!ValorantAlerts.enabled(this);ValorantAlerts.setEnabled(this,enabled);
+                if(enabled && "queue".equals(ConnectionWidget.phase(this,game))){ValorantAlerts.watch(this);ValorantAlerts.start(this);}
+            }
+            return;
+        }
+        if(action.equals("mode")){WidgetSummary.nextMode(this,game);return;}
+        if(action.equals("choose") || action.equals("confirm")){WidgetSummary.draftAction(this,game,action.equals("confirm"));return;}
         if(WidgetDemo.active(game)){WidgetDemo.perform(game,action);return;}
         if(getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("appDisconnected",false))
             throw new IllegalStateException();
@@ -74,8 +85,8 @@ public final class WidgetActionService extends Service {
             }
             if(!phase.equals(val?"lobby":"Lobby"))throw new IllegalStateException();
             checked(bridge.send(val?"valQueue":"search",null,null));
-            if(val && ValorantAlerts.enabled(this)){ValorantAlerts.watch(this);ValorantAlerts.start(this);}
-            else if(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()){
+            if(val){if(ValorantAlerts.enabled(this)){ValorantAlerts.watch(this);ValorantAlerts.start(this);}}
+            else if(getSystemService(NotificationManager.class).areNotificationsEnabled()){
                 if(!QueueAlerts.backgroundChoiceMade(this))QueueAlerts.setBackgroundEnabled(this,true);
                 QueueAlerts.startBackground(this);
             }

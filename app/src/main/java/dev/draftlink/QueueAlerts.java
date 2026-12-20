@@ -12,7 +12,6 @@ public final class QueueAlerts extends Service {
     private static final int BACKGROUND_ID=47;
     private static QueueAlerts active;
     private static volatile boolean backgroundBound;
-    private static volatile boolean foregroundRequested;
     private static final ServiceConnection backgroundConnection=new ServiceConnection(){
         @Override public void onServiceConnected(ComponentName name,IBinder binder){resumeMonitoring();}
         @Override public void onServiceDisconnected(ComponentName name){}
@@ -63,10 +62,6 @@ public final class QueueAlerts extends Service {
     static boolean startBackground(Context context){
         if(!backgroundEnabled(context) || !context.getSystemService(NotificationManager.class).areNotificationsEnabled())return false;
         try{
-            if(!foregroundRequested){
-                context.getApplicationContext().startForegroundService(new Intent(context,QueueAlerts.class));
-                foregroundRequested=true;
-            }
             if(backgroundBound)return true;
             backgroundBound=context.getApplicationContext().bindService(
                 new Intent(context,QueueAlerts.class),backgroundConnection,Context.BIND_AUTO_CREATE);
@@ -79,34 +74,7 @@ public final class QueueAlerts extends Service {
             context.getApplicationContext().unbindService(backgroundConnection);
             backgroundBound=false;
         }
-        if(foregroundRequested){
-            foregroundRequested=false;
-            if(active!=null)active.stopForeground(STOP_FOREGROUND_REMOVE);
-            context.stopService(new Intent(context,QueueAlerts.class));
-        }
         context.getSystemService(NotificationManager.class).cancel(BACKGROUND_ID);
-    }
-
-    @Override public int onStartCommand(Intent intent,int flags,int startId){
-        if(!backgroundEnabled(this) || getSharedPreferences("MainActivity",0).getBoolean("appDisconnected",false)){
-            stopSelf(startId);return START_NOT_STICKY;
-        }
-        try{
-            foregroundRequested=true;
-            notifications.createNotificationChannel(new NotificationChannel("league-background",
-                Language.t("Avisos en segundo plano"),NotificationManager.IMPORTANCE_LOW));
-            PendingIntent open=PendingIntent.getActivity(this,BACKGROUND_ID,new Intent(this,MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-            startForeground(BACKGROUND_ID,new Notification.Builder(this,"league-background")
-                .setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle("RemoteQueue")
-                .setContentText(Language.t("Avisos en segundo plano")).setContentIntent(open).setOngoing(true).build());
-        }catch(RuntimeException e){
-            foregroundRequested=false;
-            android.util.Log.w("DraftLink","No se pudo mantener el servicio de avisos",e);
-            stopSelf(startId);
-        }
-        return START_STICKY;
     }
 
     static synchronized Bridge restoreConnection(Context context){
@@ -121,7 +89,7 @@ public final class QueueAlerts extends Service {
         return connection;
     }
 
-    private static boolean monitoring(){return inApp || backgroundBound || foregroundRequested;}
+    private static boolean monitoring(){return inApp || backgroundBound;}
 
     static void hideBackgroundNotices(Context context){
         NotificationManager manager=context.getSystemService(NotificationManager.class);
@@ -292,7 +260,7 @@ public final class QueueAlerts extends Service {
         if(!running || polling || !monitoring())return;
         if(client==null){
             lastClient=null;found=false;clearOffer();notifications.cancel(43);champShown=false;
-            if(foregroundRequested){
+            if(backgroundBound){
                 polling=true;
                 worker.execute(()->{restoreConnection(this);timer.post(()->{polling=false;if(running)timer.postDelayed(tick,3000);});});
             }else timer.postDelayed(tick,1200);
@@ -414,8 +382,6 @@ public final class QueueAlerts extends Service {
 
     @Override public void onDestroy(){
         running=false;
-        foregroundRequested=false;
-        stopForeground(STOP_FOREGROUND_REMOVE);
         if(active==this)active=null;
         timer.removeCallbacksAndMessages(null);
         if(notifications!=null)clearOffer();

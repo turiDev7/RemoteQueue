@@ -10,7 +10,7 @@ import java.util.Map;
 
 final class Language {
     private static Bitmap spainFlag;
-    private static boolean english;
+    private static volatile boolean english;
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
@@ -29,6 +29,10 @@ final class Language {
         words.put("Reconectar app","Reconnect app");
         words.put("Equipo rival","Enemy team");
         words.put("Sin partidas recientes","No recent matches");
+        words.put("RemoteQueue actualizado","RemoteQueue updated");
+        words.put("Siguiente campeón","Next champion");
+        words.put("Siguiente agente","Next agent");
+        words.put("Abrir la nueva versión","Open the new version");
         String[] statsWords={"Ver historial y rango|View history and rank","Historial y rango|Match History and Rank","Rango competitivo|Competitive rank",
             "Partidas recientes|Recent matches","Sin rango disponible|Rank unavailable","Sin resultado|Result unavailable",
             "Victoria|Victory","Derrota|Defeat","Cargar más|Load more","Actualizar|Refresh","Volver|Back",
@@ -244,6 +248,17 @@ final class Language {
         }
         return text;
     }
+    static String notificationText(CharSequence text){
+        if(text==null)return null;
+        String value=text.toString();
+        for(String key:new String[]{"¡Partida encontrada!","Selecciona tu agente.","Selección de campeón",
+            "Has entrado en la selección de campeón.","Acepta o rechaza desde aquí","Esperando al resto de jugadores…",
+            "No se pudo responder a la partida","Demo · Acción simulada","Hay una nueva versión disponible",
+            "RemoteQueue actualizado","Abrir la nueva versión","Actualizar","Cancelar","Aceptar","Rechazar"}){
+            if(value.equals(key) || value.equals(words.get(key)))return t(key);
+        }
+        return value;
+    }
     static void show(Context c,Runnable changed){
         new AlertDialog.Builder(c).setTitle(t("Idioma"))
             .setSingleChoiceItems(new String[]{"English","Español"},english?0:1,(d,i)->{
@@ -251,6 +266,7 @@ final class Language {
                 c.getSharedPreferences("language",0).edit().putBoolean("english",english).apply();
                 ConnectionWidget.updateAll(c);
                 QueueAlerts.languageChanged(c);
+                NotificationLanguage.refresh(c);
                 d.dismiss();changed.run();
             }).setNegativeButton(t("Cancelar"),null).show();
     }

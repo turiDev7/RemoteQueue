@@ -1,0 +1,153 @@
+package dev.draftlink;
+
+import android.content.*;
+import android.graphics.BitmapFactory;
+import android.view.View;
+import android.widget.RemoteViews;
+import org.json.*;
+
+/** Small, local widget controls and cached summaries for both games. */
+final class WidgetSummary {
+    private static final int[] QUEUES={480,400,420,440,4310,2400,450,1700,1750};
+    private static final String[] NAMES={"Swiftplay","Draft Pick","Solo/Dúo","Flexible","Classic 5v5","ARAM: Mayhem","ARAM","Arena clásica","Arena 3x6"};
+    private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-summary",0);}
+    static void clearChoice(Context c,String game){prefs(c).edit().remove(game+"Choice").apply();}
+    static String choice(Context c,String game){return prefs(c).getString(game+"Choice",Language.t(game.equals(ConnectionWidget.LOL)?"Selección de campeón":"Elección de agente"));}
+    static void rememberMode(Context c,String mode){
+        if(mode!=null && !mode.isEmpty())prefs(c).edit().putString("valorantMode",mode).apply();
+    }
+    private static String leagueMode(int id){
+        for(int i=0;i<QUEUES.length;i++)if(QUEUES[i]==id)return Language.t(NAMES[i]);
+        return Language.t("Sin elegir");
+    }
+    static boolean alerts(Context c,String game){
+        if(WidgetDemo.active(game))return game.equals(ConnectionWidget.LOL)?WidgetDemo.leagueAlerts():WidgetDemo.valorantAlerts();
+        return game.equals(ConnectionWidget.LOL)?QueueAlerts.backgroundEnabled(c):ValorantAlerts.enabled(c);
+    }
+    static void toggleStats(Context c,String game)throws Exception{
+        boolean open=!prefs(c).getBoolean(game+"Open",false);
+        prefs(c).edit().putBoolean(game+"Open",open).apply();
+        ConnectionWidget.updateAll(c);
+        if(open)refresh(c,game);
+    }
+    private static JSONObject read(Context c,String game,String command,Object arg)throws Exception{
+        return read(c,game,command,arg,null);
+    }
+    private static JSONObject read(Context c,String game,String command,Object arg,Object second)throws Exception{
+        if(WidgetDemo.active(game)){
+            JSONObject result=WidgetDemo.send(game,command,arg,second);
+            if(result.has("error"))throw new IllegalStateException();
+            return result;
+        }
+        Bridge bridge=QueueAlerts.restoreConnection(c);
+        if(bridge==null)throw new IllegalStateException();
+        JSONObject result=bridge.send(command,arg,second);
+        if(result.has("error"))throw new IllegalStateException();
+        return result;
+    }
+    static void draftAction(Context c,String game,boolean confirm)throws Exception{
+        boolean val=game.equals(ConnectionWidget.VAL);
+        JSONObject state=read(c,game,val?"valState":"state",null);
+        if(!state.optString("phase").equals(val?"select":"ChampSelect"))throw new IllegalStateException();
+        if(val){
+            JSONArray team=state.optJSONArray("team"),agents=state.optJSONArray("agents");
+            String selected="",self=state.optString("self"),status="";
+            java.util.Set<String> used=new java.util.HashSet<>();
+            for(int i=0;team!=null && i<team.length();i++){
+                JSONObject p=team.optJSONObject(i);if(p==null)continue;
+                if(self.equals(p.optString("id"))){selected=p.optString("agent");status=p.optString("state");}
+                else if(p.optString("state").equals("locked"))used.add(p.optString("agent"));
+            }
+            if(status.equals("locked"))throw new IllegalStateException();
+            if(confirm){if(selected.isEmpty())throw new IllegalStateException();read(c,game,"valLock",selected);return;}
+            java.util.List<JSONObject> available=new java.util.ArrayList<>();
+            for(int i=0;agents!=null && i<agents.length();i++){
+                JSONObject a=agents.optJSONObject(i);if(a!=null && a.optBoolean("available",true) && !used.contains(a.optString("id")))available.add(a);
+            }
+            if(available.isEmpty())throw new IllegalStateException();
+            int index=-1;for(int i=0;i<available.size();i++)if(selected.equals(available.get(i).optString("id")))index=i;
+            JSONObject next=available.get((index+1)%available.size());read(c,game,"valSelect",next.optString("id"));
+            prefs(c).edit().putString(game+"Choice",next.optString("name")).apply();
+        }else{
+            String turn=state.optString("turn");int id=state.optInt("actionId",-1);
+            if(!java.util.Arrays.asList("intent","pick","ban").contains(turn))throw new IllegalStateException();
+            int selected=state.optInt("hover");
+            if(confirm){
+                if(id<0 || selected<=0 || turn.equals("intent"))throw new IllegalStateException();
+                read(c,game,turn,selected,id);return;
+            }
+            JSONArray champs=read(c,game,"catalog",null).optJSONArray("champions"),choices=state.optJSONArray("choices");
+            java.util.List<JSONObject> available=new java.util.ArrayList<>();
+            for(int i=0;champs!=null && i<champs.length();i++){
+                JSONObject a=champs.optJSONObject(i);if(a==null || !a.optBoolean("available",true))continue;
+                if(choices!=null){boolean allowed=false;for(int j=0;j<choices.length();j++)if(choices.optInt(j)==a.optInt("id"))allowed=true;if(!allowed)continue;}
+                available.add(a);
+            }
+            if(available.isEmpty())throw new IllegalStateException();
+            int index=-1;for(int i=0;i<available.size();i++)if(available.get(i).optInt("id")==selected)index=i;
+            JSONObject next=available.get((index+1)%available.size());
+            read(c,game,"hover",next.optInt("id"),turn.equals("intent")?-1:id);
+            prefs(c).edit().putString(game+"Choice",Language.displayName(next)).apply();
+        }
+    }
+    private static void refresh(Context c,String game)throws Exception{
+        boolean val=game.equals(ConnectionWidget.VAL);
+        JSONObject ranks=val && WidgetDemo.active(game)?StatsDemo.rank(true):
+            !val && WidgetDemo.active(game)?StatsDemo.rank(false):read(c,game,val?"valRank":"rank",0);
+        JSONObject history=WidgetDemo.active(game)?StatsDemo.history(val,0,System.currentTimeMillis()):read(c,game,val?"valHistory":"history",0);
+        prefs(c).edit().putString(game+"Ranks",ranks.toString()).putString(game+"History",history.toString()).apply();
+    }
+    static void nextMode(Context c,String game)throws Exception{
+        boolean val=game.equals(ConnectionWidget.VAL);
+        JSONObject state=read(c,game,val?"valState":"state",null);
+        String phase=state.optString("phase");
+        if(val){
+            if(!phase.equals("lobby"))throw new IllegalStateException();
+            JSONArray queues=state.optJSONArray("queues");
+            if(queues==null || queues.length()<2)throw new IllegalStateException();
+            String current=state.optString("queue");int index=-1;
+            for(int i=0;i<queues.length();i++)if(current.equals(queues.optString(i)))index=i;
+            String next=queues.optString((index+1)%queues.length());
+            read(c,game,"valQueueType",next);rememberMode(c,next);
+        }else{
+            if(!phase.equals("Lobby") && !phase.equals("None"))throw new IllegalStateException();
+            int current=state.optInt("queue",ConnectionWidget.queue(c)),index=-1;
+            for(int i=0;i<QUEUES.length;i++)if(QUEUES[i]==current)index=i;
+            int next=QUEUES[(index+1)%QUEUES.length];read(c,game,"lobby",next);
+            ConnectionWidget.publish(c,game,"Lobby",next);
+        }
+    }
+    static void render(Context c,RemoteViews view,String game,String phase){
+        boolean val=game.equals(ConnectionWidget.VAL),open=prefs(c).getBoolean(game+"Open",false);
+        String mode=val?HistoryActivity.modeName(true,prefs(c).getString("valorantMode","unrated")):leagueMode(ConnectionWidget.queue(c));
+        boolean lobby=phase.isEmpty() || phase.equals("None") || phase.equals("Lobby") || phase.equals("lobby");
+        view.setTextViewText(R.id.widget_mode,Language.t("Modo de juego")+" · "+mode+(lobby?"  ⇄":""));
+        view.setTextViewText(R.id.widget_alerts,Language.t("Avisos en segundo plano")+" · "+Language.t(alerts(c,game)?"Activados":"Desactivados"));
+        view.setTextViewText(R.id.widget_stats,Language.t("Historial y rango")+(open?"  ▴":"  ▾"));
+        for(int id:new int[]{R.id.widget_rank,R.id.widget_match_one,R.id.widget_match_two})view.setViewVisibility(id,open?View.VISIBLE:View.GONE);
+        if(!open)return;
+        String rank=Language.t("Sin rango disponible");String[] matches={"",""};
+        view.setViewVisibility(R.id.widget_rank_icon,View.GONE);
+        try{
+            JSONObject data=new JSONObject(prefs(c).getString(game+"Ranks","{}"));
+            JSONArray ranks=data.optJSONArray("ranks");
+            JSONObject first=ranks==null?null:ranks.optJSONObject(0);
+            if(first!=null){rank=HistoryActivity.rankName(val,first);
+                String icon=RankDisplay.icon(val,first.optString("tier"));
+                if(icon!=null)try(java.io.InputStream in=c.getAssets().open(icon)){
+                    view.setImageViewBitmap(R.id.widget_rank_icon,BitmapFactory.decodeStream(in));
+                    view.setViewVisibility(R.id.widget_rank_icon,View.VISIBLE);
+                }catch(java.io.IOException ignored){}
+                if(!first.isNull("points"))rank+=" · "+first.optInt("points")+(val?" RR":Language.t(" PL"));}
+            JSONArray history=new JSONObject(prefs(c).getString(game+"History","{}")).optJSONArray("matches");
+            for(int i=0;history!=null && i<2 && i<history.length();i++){
+                JSONObject m=history.optJSONObject(i);if(m==null)continue;
+                matches[i]=Language.t(m.optBoolean("win")?"Victoria":"Derrota")+" · "+m.optString("name")+" · "+
+                    m.optInt("kills")+"/"+m.optInt("deaths")+"/"+m.optInt("assists");
+            }
+        }catch(JSONException ignored){}
+        view.setTextViewText(R.id.widget_rank,rank);
+        view.setTextViewText(R.id.widget_match_one,matches[0]);view.setTextViewText(R.id.widget_match_two,matches[1]);
+    }
+    private WidgetSummary(){}
+}

@@ -45,7 +45,7 @@ public final class UpdateReceiver extends BroadcastReceiver {
             nm.createNotificationChannel(new NotificationChannel("draftlink-updated","RemoteQueue actualizado",NotificationManager.IMPORTANCE_DEFAULT));
             PendingIntent tap=PendingIntent.getActivity(c,54,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
             nm.notify(54,new Notification.Builder(c,"draftlink-updated").setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("RemoteQueue actualizado").setContentText("Abrir la nueva versión")
+                .setContentTitle(Language.t("RemoteQueue actualizado")).setContentText(Language.t("Abrir la nueva versión"))
                 .setContentIntent(tap).setAutoCancel(true).build());
         }
     }

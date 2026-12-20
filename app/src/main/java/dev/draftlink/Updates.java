@@ -113,10 +113,10 @@ final class Updates {
         PendingIntent cancel=PendingIntent.getBroadcast(c,53,new Intent(c,UpdateReceiver.class).setAction(CANCEL).putExtra("tag",r.tag),
             PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         nm.notify(NOTICE,new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("Hay una nueva versión disponible").setContentText("RemoteQueue "+r.tag)
+            .setContentTitle(Language.t("Hay una nueva versión disponible")).setContentText("RemoteQueue "+r.tag)
             .setContentIntent(update).setAutoCancel(true)
-            .addAction(new Notification.Action.Builder(null,"Actualizar",update).build())
-            .addAction(new Notification.Action.Builder(null,"Cancelar",cancel).build()).build());
+            .addAction(new Notification.Action.Builder(null,Language.t("Actualizar"),update).build())
+            .addAction(new Notification.Action.Builder(null,Language.t("Cancelar"),cancel).build()).build());
     }
     static void schedule(Context c){
         JobScheduler jobs=c.getSystemService(JobScheduler.class);

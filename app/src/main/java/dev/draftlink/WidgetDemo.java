@@ -14,6 +14,11 @@ final class WidgetDemo {
     private static LeagueAlertPhase.Kind lastNotice=LeagueAlertPhase.Kind.NONE;
     private static boolean valorantNotified;
     static void leagueAlerts(boolean enabled){leagueAlerts=enabled;lastNotice=LeagueAlertPhase.Kind.NONE;}
+    static boolean leagueAlerts(){return leagueAlerts;}
+    static JSONObject send(String game,String action,Object a,Object b)throws Exception{
+        if(!active(game))throw new IllegalStateException();
+        return game.equals(ConnectionWidget.LOL)?league.send(action,a,b):valorant.send(action,a,b);
+    }
     static boolean valorantAlerts(){return valorantAlerts;}
     static void valorantAlerts(boolean enabled){valorantAlerts=enabled;valorantNotified=false;}
     private static final Handler timer=new Handler(Looper.getMainLooper());

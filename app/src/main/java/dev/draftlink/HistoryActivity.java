@@ -156,7 +156,7 @@ public final class HistoryActivity extends Activity {
                     rankTitle.addView(icon,dp(56),dp(56));
                 }catch(java.io.IOException ignored){}
             }
-            rankTitle.addView(text(rankName(r),21,Rift.GOLD));
+            rankTitle.addView(text(rankName(valorant,r),21,Rift.GOLD));
             card.addView(rankTitle);
             if(!r.isNull("points"))card.addView(text(r.optInt("points")+(valorant?" RR":Language.t(" PL")),15,Rift.IVORY));
             if(!valorant)card.addView(text(r.optInt("wins")+Language.t(" V / ")+r.optInt("losses")+Language.t(" D"),14,Rift.IVORY));
@@ -185,7 +185,7 @@ public final class HistoryActivity extends Activity {
         if(!busy)button("Actualizar",()->load(true));
         button("Volver",this::finish);
     }
-    private String rankName(JSONObject r){
+    static String rankName(boolean valorant,JSONObject r){
         if(valorant){
             int tier=r.optInt("tier");
             String[] names={"Hierro","Bronce","Plata","Oro","Platino","Diamante","Ascendente","Inmortal"};
