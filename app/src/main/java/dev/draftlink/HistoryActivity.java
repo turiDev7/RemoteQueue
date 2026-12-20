@@ -94,7 +94,20 @@ public final class HistoryActivity extends Activity {
             LinearLayout card=card();
             String queue=r.optString("queue");
             card.addView(text(Language.t(queue.equals("RANKED_SOLO_5x5")?"Solo/Dúo":queue.equals("RANKED_FLEX_SR")?"Flexible":"Competitivo"),15,Rift.IVORY));
-            card.addView(text(rankName(r),21,Rift.GOLD));
+            LinearLayout rankTitle=new LinearLayout(this);
+            rankTitle.setGravity(Gravity.CENTER_VERTICAL);
+            String iconPath=RankDisplay.icon(valorant,r.optString("tier"));
+            if(iconPath!=null){
+                try(java.io.InputStream in=getAssets().open(iconPath)){
+                    ImageView icon=new ImageView(this);
+                    icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    icon.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+                    icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    rankTitle.addView(icon,dp(56),dp(56));
+                }catch(java.io.IOException ignored){}
+            }
+            rankTitle.addView(text(rankName(r),21,Rift.GOLD));
+            card.addView(rankTitle);
             if(!r.isNull("points"))card.addView(text(r.optInt("points")+(valorant?" RR":Language.t(" PL")),15,Rift.IVORY));
             if(!valorant)card.addView(text(r.optInt("wins")+Language.t(" V / ")+r.optInt("losses")+Language.t(" D"),14,Rift.IVORY));
             addCard(rankRow,card);
@@ -141,7 +154,8 @@ public final class HistoryActivity extends Activity {
             case "GRANDMASTER":localized="Gran Maestro";break;case "CHALLENGER":localized="Retador";break;
             default:localized=tier;
         }
-        return Language.t(localized)+" "+r.optString("division");
+        String division=RankDisplay.leagueDivision(tier,r.optString("division"));
+        return Language.t(localized)+(division.isEmpty()?"":" "+division);
     }
     private String modeName(String mode){
         if(valorant)return Language.t(mode.equals("competitive")?"Competitivo":mode.equals("unrated")?"Sin clasificar":mode);
