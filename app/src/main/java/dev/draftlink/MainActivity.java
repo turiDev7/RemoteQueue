@@ -28,13 +28,27 @@ public class MainActivity extends Activity {
     private boolean reconnecting, manualReconnect, manualReconnectOnly;
     private boolean pairingOptionsRequested, savedRejected;
     private final Runnable networkRetry=this::onNetworkRetry;
+    private boolean adoptSharedConnection(){
+        Bridge shared=QueueAlerts.connection;
+        if(!visible || bridge!=null || demo!=null || demoMenu || pairingOptionsRequested ||
+            shared==null || shared.isRevoked() ||
+            getPreferences(MODE_PRIVATE).getBoolean("appDisconnected",false))return false;
+        // A widget or background service may reconnect while the pairing screen is open.
+        // Invalidate any older reconnect attempt before displaying the connected UI.
+        generation++;
+        busy=false;reconnecting=false;manualReconnect=false;
+        connected(shared);
+        return true;
+    }
     private void onNetworkRetry(){
+        if(adoptSharedConnection())return;
         if(visible && bridge==null && demo==null && !demoMenu && !manualReconnectOnly){
             timer.removeCallbacks(retryConnection);timer.post(retryConnection);
         }
     }
     private final Runnable retryConnection=new Runnable(){
         public void run(){
+            if(adoptSharedConnection())return;
             if(!visible || manualReconnectOnly || pairingOptionsRequested || savedRejected || demoMenu || bridge!=null || demo!=null || new PairStore(MainActivity.this).load()==null)return;
             reconnectSaved(false);
             timer.postDelayed(this,15000);
@@ -520,6 +534,7 @@ public class MainActivity extends Activity {
             boolean expired=revoked;
             runOnUiThread(()->{
                 if(session!=generation)return;
+                if(adoptSharedConnection())return;
                 busy=false;
                 reconnecting=false;
                 if(result!=null){
@@ -719,7 +734,7 @@ public class MainActivity extends Activity {
         QueueAlerts.resumeMonitoring();
         if(updates!=null)updates.resume();
         if(demoMenu)return;
-        if(bridge==null && demo==null && QueueAlerts.connection!=null)bridge=QueueAlerts.connection;
+        if(adoptSharedConnection())return;
         if(demo==null && bridge!=null && QueueAlerts.backgroundEnabled(this))QueueAlerts.startBackground(this);
         if(bridge!=null)Bridge.startHeartbeat(bridge);
         if(game.equals("lol") && bridge!=null && demo==null)startAlerts();

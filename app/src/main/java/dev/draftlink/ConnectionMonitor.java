@@ -60,6 +60,7 @@ final class ConnectionMonitor {
         owner=client;failures=0;
         publish(network==null?State.NO_NETWORK:State.CHECKING);
         schedule(0);
+        if(networkListener!=null)main.post(networkListener);
     }
     static synchronized void stop(){
         main.removeCallbacks(endGrace);
