@@ -23,6 +23,7 @@ public final class ValorantActivity extends Activity {
     private TextView status,info;
     private Bridge bridge;
     private ValorantDemo demo;
+    private InGameHistory inGameHistory;
     private boolean active,busy;
     private boolean played,demoSuspended;
     private boolean alertStarted,permissionAsked;
@@ -82,7 +83,7 @@ public final class ValorantActivity extends Activity {
                 i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
             return i;
         });
-        AppHeader bar=new AppHeader(this,()->{if(last!=null)render(last);},true);
+        AppHeader bar=new AppHeader(this,()->{inGameHistory=null;if(last!=null)render(last);},true);
         root.addView(bar,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         lockFooter=tileText(Language.t("Fijar agente"),16,ValorantStyle.BASE);
         lockFooter.setGravity(Gravity.CENTER);lockFooter.setBackground(ValorantStyle.frame(ValorantStyle.RED,ValorantStyle.RED,dp(8)));
@@ -293,12 +294,16 @@ public final class ValorantActivity extends Activity {
         last=data;panel.removeAllViews();clockText=null;
         if(lockFooter!=null){lockFooter.setVisibility(View.GONE);lockFooter.setOnClickListener(null);}
         String phase=data.optString("phase");
+        if(!phase.equals("game"))inGameHistory=null;
         status=heading(phase.equals("game")?"En partida":phase.equals("select")?"Selección de agente":
             phase.equals("queue")?"En cola":"Sala",28,ValorantStyle.WHITE);
         View accent=new View(this);accent.setBackgroundColor(ValorantStyle.RED);panel.addView(accent,dp(42),dp(3));
         gap(8);info=heading("",14,ValorantStyle.MUTED);
         if(phase.equals("game")){
             played=true;info.setText(Language.t("Partida en curso"));
+            action("Historial y rango",false,()->HistoryActivity.open(this,true,demo!=null));
+            if(inGameHistory==null)inGameHistory=new InGameHistory(this,true,demo!=null);
+            panel.addView(inGameHistory,-1,-2);
             if(demo!=null)action("Finalizar partida de prueba",true,()->send("valDemoFinish",null,null,null));
             else action("Desconectar",false,this::disconnect);
         }else if(phase.equals("select")){

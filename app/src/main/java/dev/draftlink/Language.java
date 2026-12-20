@@ -28,6 +28,7 @@ final class Language {
         words.put("La sala se conserva.","Your lobby stays open.");
         words.put("Reconectar app","Reconnect app");
         words.put("Equipo rival","Enemy team");
+        words.put("Sin partidas recientes","No recent matches");
         String[] statsWords={"Ver historial y rango|View history and rank","Historial y rango|History and rank","Rango competitivo|Competitive rank",
             "Partidas recientes|Recent matches","Sin rango disponible|Rank unavailable","Sin resultado|Result unavailable",
             "Victoria|Victory","Derrota|Defeat","Cargar más|Load more","Actualizar|Refresh","Volver|Back",

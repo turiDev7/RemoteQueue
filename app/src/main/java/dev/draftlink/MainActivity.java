@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
         }
     };
     private Demo demo;
+    private InGameHistory inGameHistory;
     private boolean demoSuspended;
     private String widgetGame="";
     private boolean demoMenu, valorantPreview;
@@ -307,6 +308,7 @@ public class MainActivity extends Activity {
         }else destination.addView(autoAccept,1,new LinearLayout.LayoutParams(-1,-2));
     }
     private void refreshLanguage(){
+        inGameHistory=null;
         autoAccept.setText(Language.t("Autoaceptar partidas"));
         if(demo!=null && latest!=null){render(latest);return;}
         if(bridge==null){pairing();return;}
@@ -1517,6 +1519,7 @@ public class MainActivity extends Activity {
         pickClocks.clear();
         clear();
         String phase=state.optString("phase");
+        if(!phase.equals("InProgress") && !phase.equals("GameStart"))inGameHistory=null;
         if(demo!=null && demoBackgroundAlerts){
             LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(phase,true);
             if(kind!=demoAlertKind){QueueAlerts.demoNotice(this,kind);demoAlertKind=kind;}
@@ -1619,6 +1622,7 @@ public class MainActivity extends Activity {
             case "GameStart":
                 status.setText(Language.t("Cargando partida"));
                 section("La partida está iniciándose");
+                button("Historial y rango",()->HistoryActivity.open(this,false,demo!=null));
                 break;
             case "Reconnect":
                 status.setText(Language.t("Reconectando a la partida"));
@@ -1629,6 +1633,9 @@ public class MainActivity extends Activity {
             case "InProgress":
                 status.setText(Language.t("En partida"));
                 section("Partida en curso");
+                button("Historial y rango",()->HistoryActivity.open(this,false,demo!=null));
+                if(inGameHistory==null)inGameHistory=new InGameHistory(this,false,demo!=null);
+                add(inGameHistory);
                 break;
             case "ChampSelect":
                 status.setText(Language.t("Selección de campeón"));

@@ -170,7 +170,7 @@ public final class HistoryActivity extends Activity {
             if(!wide || i%2==0){row=new LinearLayout(this);content.addView(row);}
             LinearLayout card=card();
             String result=m.isNull("win")?Language.t("Sin resultado"):Language.t(m.optBoolean("win")?"Victoria":"Derrota");
-            card.addView(text(result+" · "+modeName(m.optString("mode")),16,m.isNull("win")?Rift.IVORY:m.optBoolean("win")?0xff72cfaa:0xffef8585));
+            card.addView(text(result+" · "+modeName(valorant,m.optString("mode")),16,m.isNull("win")?Rift.IVORY:m.optBoolean("win")?0xff72cfaa:0xffef8585));
             String name=m.optString("name");
             if(!m.optString("map").isEmpty())name+=(name.isEmpty()?"":" · ")+m.optString("map");
             if(!name.isEmpty())card.addView(text(name,17,Rift.GOLD));
@@ -207,7 +207,7 @@ public final class HistoryActivity extends Activity {
         String division=RankDisplay.leagueDivision(tier,r.optString("division"));
         return Language.t(localized)+(division.isEmpty()?"":" "+division);
     }
-    private String modeName(String mode){
+    static String modeName(boolean valorant,String mode){
         if(valorant)return Language.t(mode.equals("competitive")?"Competitivo":mode.equals("unrated")?"Sin clasificar":mode);
         switch(mode){
             case "420":return Language.t("Solo/Dúo");case "440":return Language.t("Flexible");case "450":return "ARAM";
