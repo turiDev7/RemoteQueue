@@ -412,6 +412,11 @@ public class MainActivity extends Activity {
                     startActivity(intent);
                 }).show());
         }
+        else if(n==20){
+            if(grants.length>0 && grants[0]==0)enableBackgroundAlerts();
+            else QueueAlerts.setBackgroundEnabled(this,false);
+            request("search",null,null);
+        }
         else info.setText(Language.t("Puedes usar el PIN sin dar acceso a la cámara."));
     }
     protected void onActivityResult(int n,int result,android.content.Intent data){
@@ -578,6 +583,15 @@ public class MainActivity extends Activity {
             Toast.makeText(this,Language.t("No se pudieron iniciar los avisos en segundo plano"),Toast.LENGTH_LONG).show();
         }
         previous="";
+    }
+    private void searchWithAlerts(){
+        if(demo==null && !QueueAlerts.backgroundChoiceMade(this)){
+            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);return;
+            }
+            enableBackgroundAlerts();
+        }
+        request("search",null,null);
     }
 
     private void backgroundAlertSettings(){
@@ -1505,7 +1519,7 @@ public class MainActivity extends Activity {
                 dock.addView(ornament,-1,dp(14));
                 Button search=queues[mode]==-1
                     ?button("Iniciar práctica",()->request("practice",null,null))
-                    :button("Buscar partida",()->request("search",null,null));
+                    :button("Buscar partida",this::searchWithAlerts);
                 search.setEnabled(queues[mode]==-1 || !penaltyDodge || penaltyRemaining()==0);
                 if(queues[mode]==480){
                     JSONArray slots=state.optJSONArray("quickSlots");

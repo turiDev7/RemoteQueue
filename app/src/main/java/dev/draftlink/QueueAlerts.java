@@ -44,6 +44,9 @@ public final class QueueAlerts extends Service {
     static boolean backgroundEnabled(Context context){
         return context.getSharedPreferences("league",0).getBoolean("backgroundAlerts",false);
     }
+    static boolean backgroundChoiceMade(Context context){
+        return context.getSharedPreferences("league",0).contains("backgroundAlerts");
+    }
 
     static void notificationSettings(Context context,String channel){
         Intent settings=new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
@@ -264,6 +267,7 @@ public final class QueueAlerts extends Service {
                 }
                 if(result!=null && result.has("phase")){
                     String phase=result.optString("phase");
+                    ConnectionWidget.publish(this,ConnectionWidget.LOL,phase,0);
                     if(result.optBoolean("pending") && autoAccept(this))kickAutoAccept(this);
                     if(!phase.equals("ReadyCheck"))found=false;
                     if(result.optBoolean("pending") && !found){found=true;if(!RemoteQueueApp.visible())showFound();}
@@ -272,7 +276,7 @@ public final class QueueAlerts extends Service {
                     if(!RemoteQueueApp.visible() && kind==LeagueAlertPhase.Kind.CHAMP_SELECT && !champShown){showChampSelect();champShown=true;}
                     if(kind!=LeagueAlertPhase.Kind.CHAMP_SELECT){notifications.cancel(43);champShown=false;}
                     if(!result.optBoolean("pending"))handled=false;
-                    if(!RemoteQueueApp.visible() && kind==LeagueAlertPhase.Kind.MATCH){
+                    if(kind==LeagueAlertPhase.Kind.MATCH){
                         boolean actions=result.optBoolean("pending") && !autoAccept(this) && !responding && !handled;
                         if(offer==0)showOffer(actions);
                         else if(offerActions!=actions){offerActions=actions;postOffer();}
