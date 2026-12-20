@@ -95,7 +95,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
-        if(action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
+        if(action.equals("roles") || action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
             action.equals("more") || action.equals("runes") || action.equals("swaps") || action.equals("valChoose") || action.equals("valBoard")){
             Intent controls=new Intent(c,WidgetControlsActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
                 .putExtra("game",game).putExtra("control",action)
@@ -166,7 +166,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(summary){
             sizeSummaryText(view,width,height);
             boolean rosterVisible=!disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"));
-            WidgetLobby.render(view,game,rosterVisible && height>=145);
+            boolean editRoles=game.equals(LOL) && phase.equals("Lobby") && LeagueRolePreferences.supported(queue(context));
+            WidgetLobby.render(view,game,rosterVisible && height>=145,editRoles?action(context,game,"roles"):null);
             if(rosterVisible){
                 view.setOnClickPendingIntent(R.id.widget_members,action(context,game,"roster"));
                 view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));

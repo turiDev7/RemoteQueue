@@ -39,6 +39,7 @@ public final class WidgetControlsActivity extends Activity {
             HistoryActivity.open(this,val,WidgetDemo.active(game));finish();return;
         }
         if("roster".equals(control)){showLobbyRoster();return;}
+        if("roles".equals(control) && !val){loadRoles();return;}
         if("draftChoose".equals(control) && !val){loadChampions();return;}
         if("draftBoard".equals(control) && !val){showDraftBoard();return;}
         if("runes".equals(control) && !val){loadRunes();return;}
@@ -79,10 +80,42 @@ public final class WidgetControlsActivity extends Activity {
                     if(!val)message.append("\n").append(Language.t("Preferencias")).append(" · ").append(WidgetLobby.preferences(p));
                 }
                 if(list.length()==0)message.append(Language.t("Sin asignar"));
-                closeOnCancel(new AlertDialog.Builder(this).setTitle(Language.t("Equipo de la sala"))
-                    .setMessage(message.toString()).setPositiveButton(Language.t("Cerrar"),(d,w)->finish()).create());
+                AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(Language.t("Equipo de la sala"))
+                    .setMessage(message.toString()).setPositiveButton(Language.t("Cerrar"),(d,w)->finish());
+                if(!val && state.optString("phase").equals("Lobby") &&
+                    LeagueRolePreferences.supported(ConnectionWidget.queue(this)))
+                    dialog.setNeutralButton(Language.t("Cambiar posiciones"),(d,w)->loadRoles());
+                closeOnCancel(dialog.create());
             }catch(JSONException e){failure();}
         });
+    }
+    private void loadRoles(){
+        data("state",null,state->{
+            if(!state.optString("phase").equals("Lobby") || !LeagueRolePreferences.supported(state.optInt("queue"))){
+                failure();return;
+            }
+            showRoles(state.optString("first"),state.optString("second"));
+        });
+    }
+    private void showRoles(String first,String second){
+        String[] labels={Language.t("Posición principal")+" · "+WidgetLobby.role(first),
+            Language.t("Posición secundaria")+" · "+WidgetLobby.role(second)};
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(Language.t("Cambiar posiciones"))
+            .setItems(labels,(d,slot)->chooseRole(first,second,slot))
+            .setPositiveButton(Language.t("Guardar"),(d,w)->execute(()->WidgetSummary.setLeagueRoles(this,first,second)))
+            .setNegativeButton(Language.t("Cerrar"),(d,w)->finish()).create();
+        closeOnCancel(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(LeagueRolePreferences.valid(first,second));
+    }
+    private void chooseRole(String first,String second,int slot){
+        String[] labels=new String[LeagueRolePreferences.ROLES.length];
+        for(int i=0;i<labels.length;i++)labels[i]=WidgetLobby.role(LeagueRolePreferences.ROLES[i]);
+        closeOnCancel(new AlertDialog.Builder(this)
+            .setTitle(Language.t(slot==0?"Posición principal":"Posición secundaria"))
+            .setItems(labels,(d,choice)->{
+                String[] pair=LeagueRolePreferences.select(first,second,slot,choice);
+                showRoles(pair[0],pair[1]);
+            }).setNegativeButton(Language.t("Volver"),(d,w)->showRoles(first,second)).create());
     }
     private void valorantMenu(){
         java.util.ArrayList<String> labels=new java.util.ArrayList<>(),actions=new java.util.ArrayList<>();

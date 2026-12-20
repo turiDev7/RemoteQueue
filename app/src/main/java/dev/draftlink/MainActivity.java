@@ -1505,13 +1505,9 @@ public class MainActivity extends Activity {
                 badge.setGravity(Gravity.CENTER);item.addView(badge,-1,-2);
             }
             item.setOnClickListener(v->{
-                int a=first,b=second;
-                if(slot==0){if(choice==b)b=a;a=choice;}
-                else {if(choice==a)a=b;b=choice;}
-                if(a<0)a=choice==5?0:5;
-                if(b<0||b==a)b=a==5?0:5;
+                String[] pair=LeagueRolePreferences.select(state.optString("first"),state.optString("second"),slot,choice);
                 dialog.dismiss();
-                request("roles",roles[a],roles[b]);
+                request("roles",pair[0],pair[1]);
             });
             row.addView(item,new LinearLayout.LayoutParams(0,-2,1));
         }

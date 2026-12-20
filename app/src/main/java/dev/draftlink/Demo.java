@@ -144,7 +144,11 @@ final class Demo {
         pages.getJSONObject(0).put("name",Language.t("Valor · Superior"));
         pages.getJSONObject(1).put("name",Language.t("Precisión · ADC"));
         switch(action){
-            case "roles":first=(String)a;second=(String)b;break;
+            case "roles":
+                if(!phase.equals("Lobby") || !LeagueRolePreferences.supported(queue) ||
+                    !(a instanceof String) || !(b instanceof String) || !LeagueRolePreferences.valid((String)a,(String)b))
+                    return new JSONObject().put("error","Posiciones no disponibles");
+                first=(String)a;second=(String)b;break;
             case "classicRoles":
                 if(queue!=4310 || !(a instanceof JSONArray) || ((JSONArray)a).length()!=3)
                     return new JSONObject().put("error","Acción no disponible");

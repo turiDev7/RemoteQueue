@@ -54,12 +54,13 @@ final class WidgetLobby {
         }
         return "";
     }
-    static void render(RemoteViews view,String selected,boolean visible){
+    static void render(RemoteViews view,String selected,boolean visible,android.app.PendingIntent editRoles){
         JSONArray list=members;
         boolean show=visible && selected.equals(game) && list.length()>0;
         view.setViewVisibility(R.id.widget_members,show?View.VISIBLE:View.GONE);
         for(int i=0;i<SLOTS.length;i++){
             JSONObject p=show?list.optJSONObject(i):null;
+            view.setOnClickPendingIntent(SLOTS[i],p!=null && p.optBoolean("self")?editRoles:null);
             view.setViewVisibility(SLOTS[i],p==null?View.GONE:View.VISIBLE);
             if(p==null)continue;
             boolean self=p.optBoolean("self");
@@ -67,9 +68,10 @@ final class WidgetLobby {
             String first=p.optString("first"),second=p.optString("second");
             String roles=first.isEmpty()?"—":"① "+role(first);
             if(!second.isEmpty())roles+="\n② "+role(second);
-            view.setTextViewText(SLOTS[i],(self?"★ ":"")+name+"\n"+roles);
+            view.setTextViewText(SLOTS[i],(self?"★ ":"")+name+(self && editRoles!=null?" ✎":"")+"\n"+roles);
             view.setTextColor(SLOTS[i],self?0xff89e4cf:0xffe6c681);
-            view.setContentDescription(SLOTS[i],p.optString("name")+", "+preferences(p));
+            view.setContentDescription(SLOTS[i],p.optString("name")+", "+preferences(p)+
+                (self && editRoles!=null?", "+Language.t("Cambiar posiciones"):""));
         }
     }
 }

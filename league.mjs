@@ -539,13 +539,15 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
           state.quickSlots=slots.map(s=>({...slotView(s),championName:names.get(s.championId)||''}))
         }
       }
-      const localMember=room.localMember || (room.members||[]).find(p=>p.isLocalPlayer)
+      const isSelf=await lobbySelf(get,room)
+      const selfEntry=(room.members||[]).find(isSelf)
+      const localMember=room.localMember || selfEntry
       if(['open','closed'].includes(room.partyType)){
         state.partyType=room.partyType
         state.canChangePrivacy=localMember?.isLeader===true
       }
-      state.first=localMember?.firstPositionPreference || ''
-      state.second=localMember?.secondPositionPreference || ''
+      state.first=localMember?.firstPositionPreference || selfEntry?.firstPositionPreference || ''
+      state.second=localMember?.secondPositionPreference || selfEntry?.secondPositionPreference || ''
       state.third=localMember?.thirdPositionPreference || ''
       state.priorityRoles=Array.isArray(room.scarcePositions)?room.scarcePositions.filter(p=>roles.slice(0,5).includes(p)):[]
       if([400,420,440].includes(state.queue) && localMember){
@@ -554,7 +556,6 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         if(protectedFill || localMember.autoFillEligible===false)state.autofill='protected'
         else if(localMember.autoFillEligible===true)state.autofill='possible'
       }
-      const isSelf=await lobbySelf(get,room)
       state.members=await Promise.all((room.members||[]).map(async p=>({
         name:((p.nameVisibilityType && !['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))
           ? 'Invocador' : await memberName(get,p)) || (isSelf(p)?'Tú':'Invocador'),
@@ -685,7 +686,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
       const id=/^\d+$/.test(a)?Number(a):(await get('/lol-summoner/v2/summoners/puuid/'+encodeURIComponent(a))).summonerId
       if(Number.isSafeInteger(id) && id>0) return post(lobby+'/invitations',[{toSummonerId:id}])
     }
-    if(action==='roles' && roles.includes(a) && roles.includes(b) && a!==b)
+    if(action==='roles' && phase==='Lobby' && roles.includes(a) && roles.includes(b) && a!==b)
       return api('PUT',lobby+'/members/localMember/position-preferences',{firstPreference:a,secondPreference:b})
     if(action==='invite' && Number.isSafeInteger(a) && a>0)
       return post(lobby+'/invitations',[{toSummonerId:a}])

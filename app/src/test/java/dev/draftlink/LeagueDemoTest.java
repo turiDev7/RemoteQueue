@@ -6,6 +6,18 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LeagueDemoTest {
+    @Test public void lobbyRolesCanBeChangedBeforeQueueOnly()throws Exception{
+        Demo demo=new Demo("{}","{}");
+        String[] swapped=LeagueRolePreferences.select("MIDDLE","TOP",0,0);
+        assertArrayEquals(new String[]{"TOP","MIDDLE"},swapped);
+        assertFalse(LeagueRolePreferences.valid("TOP","TOP"));
+        assertTrue(demo.send("roles",swapped[0],swapped[1]).getBoolean("ok"));
+        assertEquals("TOP",demo.send("state",null,null).getString("first"));
+        demo.send("search",null,null);
+        assertTrue(demo.send("roles","JUNGLE","UTILITY").has("error"));
+        demo.send("cancel",null,null);
+        assertTrue(demo.send("roles","JUNGLE","UTILITY").getBoolean("ok"));
+    }
     @Test public void widgetDraftSharesDemoTurnAndBans()throws Exception{
         long[] time={1000};
         Demo demo=new Demo("{}","{}","{}",()->time[0]);

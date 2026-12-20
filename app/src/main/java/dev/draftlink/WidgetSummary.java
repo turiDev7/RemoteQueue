@@ -60,6 +60,13 @@ final class WidgetSummary {
         if(result.has("error"))throw new IllegalStateException();
         return result;
     }
+    static void setLeagueRoles(Context c,String first,String second)throws Exception{
+        if(!LeagueRolePreferences.valid(first,second))throw new IllegalArgumentException();
+        JSONObject state=read(c,ConnectionWidget.LOL,"state",null);
+        if(!"Lobby".equals(state.optString("phase")) || !LeagueRolePreferences.supported(state.optInt("queue")))
+            throw new IllegalStateException();
+        read(c,ConnectionWidget.LOL,"roles",first,second);
+    }
     static JSONObject valorantSelf(JSONObject state){
         if(state==null)return null;
         String self=state.optString("self");

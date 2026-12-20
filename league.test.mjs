@@ -429,6 +429,19 @@ test('widget roster includes local and preferred roles in lobby and matchmaking'
   }
 })
 
+test('changes distinct lobby positions before matchmaking only',async()=>{
+  const calls=[]
+  const api=async(method,path,body)=>{
+    if(path.endsWith('gameflow-phase'))return 'Lobby'
+    calls.push({method,path,body});return {}
+  }
+  await execute(api,{action:'roles',a:'MIDDLE',b:'UTILITY'})
+  assert.deepEqual(calls[0],{method:'PUT',path:'/lol-lobby/v2/lobby/members/localMember/position-preferences',
+    body:{firstPreference:'MIDDLE',secondPreference:'UTILITY'}})
+  await assert.rejects(execute(api,{action:'roles',a:'TOP',b:'TOP'}))
+  await assert.rejects(execute(async()=> 'Matchmaking',{action:'roles',a:'TOP',b:'JUNGLE'}))
+})
+
 test('identifies the local lobby player by ID when the client omits the local flag',async()=>{
   const room={localMember:{summonerId:42,firstPositionPreference:'MIDDLE',secondPositionPreference:'UTILITY'},members:[
     {summonerId:9,summonerName:'Ally',firstPositionPreference:'TOP'},
