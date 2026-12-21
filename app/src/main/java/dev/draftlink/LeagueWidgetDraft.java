@@ -90,6 +90,7 @@ final class LeagueWidgetDraft {
         JSONObject data=new JSONObject().put("turn",state.optString("turn")).put("hover",state.optInt("hover"))
             .put("actionId",state.optInt("actionId",-1)).put("localCell",state.optInt("localCell",-1));
         data.put("team",slots(state.optJSONArray("team"))).put("enemy",slots(state.optJSONArray("enemy")));
+        data.put("pickOrder",state.optJSONArray("pickOrder")==null?new JSONArray():state.optJSONArray("pickOrder"));
         for(String key:new String[]{"positionSwaps","pickOrderSwaps"}){
             JSONArray source=state.optJSONArray(key),swaps=new JSONArray();
             for(int i=0;source!=null && i<source.length();i++){
@@ -169,12 +170,14 @@ final class LeagueWidgetDraft {
                 JSONObject item=entries==null?null:entries.optJSONObject(col);
                 int id=item==null?0:item.optInt("id"),x=82+col*71;
                 boolean self=row==0 && item!=null && item.optInt("cellId",-2)==data.optInt("localCell",-1);
+                JSONObject pick=row<2 && item!=null?DraftPickOrder.forCell(data,item.optInt("cellId",-1)):null;
+                boolean first=pick!=null && pick.optBoolean("first");
                 boolean current=false;
                 for(int j=0;row<2 && item!=null && active!=null && j<active.length();j++){
                     JSONObject a=active.optJSONObject(j);
                     if(a!=null && a.optInt("cellId",-2)==item.optInt("cellId",-1) && a.optString("type").equals("pick"))current=true;
                 }
-                p.setColor(self?0xff6fd9db:current?0xffffd477:0xff486172);
+                p.setColor(first?0xffffd477:self?0xff6fd9db:current?0xffffd477:0xff486172);
                 canvas.drawRoundRect(x,y+2,x+66,y+(row<2?60:24),4,4,p);
                 p.setColor(0xff102733);canvas.drawRoundRect(x+2,y+4,x+64,y+(row<2?58:22),3,3,p);
                 Bitmap icon=Rift.icon(c,"champion",id>=60000?id-60000:id);
@@ -197,6 +200,14 @@ final class LeagueWidgetDraft {
                     }
                     if(self)desc.append(Language.t("Tú")).append(" · ");
                     desc.append(label).append(" ");
+                    String orderLabel=DraftPickOrder.label(pick);
+                    if(!orderLabel.isEmpty()){
+                        p.setTextAlign(Paint.Align.RIGHT);p.setTextSize(10);p.setTypeface(Typeface.DEFAULT_BOLD);
+                        p.setColor(first || current?0xffffd477:0xffb6c7d1);
+                        canvas.drawText((first?"★":"")+pick.optInt("turn"),x+61,y+53,p);
+                        p.setTextAlign(Paint.Align.LEFT);
+                        desc.append(orderLabel).append(" ");
+                    }
                 }
                 if(id>0)desc.append(championName(c,id)).append(", ");
             }

@@ -14,6 +14,9 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("Primera elección","First pick");
+        words.put("Siguiente","Next");
+        words.put("Turno","Turn");
         words.put("¡Recibido!","Got it!");
         words.put("mensajes sin leer","unread messages");
         words.put("Chat de la sala","Lobby chat");

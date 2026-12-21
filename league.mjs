@@ -154,11 +154,36 @@ function firstPick(session){
   for(const group of session.actions || []){
     const picks=(Array.isArray(group)?group:[group]).filter(a=>a?.type==='pick')
     if(!picks.length)continue
+    if(picks.length!==1)return undefined
     const sides=new Set(picks.map(a=>allies.has(a.actorCellId)?'ally':enemies.has(a.actorCellId)?'enemy':null))
     if(sides.size!==1 || sides.has(null))return undefined
     return {side:[...sides][0],cellId:picks[0].actorCellId}
   }
   return undefined
+}
+export function draftPickOrder(session){
+  if(!session || session.benchEnabled || session.allowSubsetChampionPicks)return []
+  const allies=new Set((session.myTeam || []).map(p=>p.cellId))
+  const enemies=new Set((session.theirTeam || []).map(p=>p.cellId))
+  const entries=[]
+  let turn=0
+  for(const group of session.actions || []){
+    const picks=(Array.isArray(group)?group:[group]).filter(a=>a?.type==='pick')
+    if(!picks.length)continue
+    turn++
+    for(const pick of picks){
+      const side=allies.has(pick.actorCellId)?'ally':enemies.has(pick.actorCellId)?'enemy':null
+      if(!side)continue
+      entries.push({cellId:pick.actorCellId,side,turn,first:turn===1 && picks.length===1,
+        status:pick.completed?'done':pick.isInProgress?'current':'upcoming'})
+    }
+  }
+  if(turn===1 && entries.length>1)return []
+  const current=entries.find(p=>p.status==='current')
+  const started=!!current || entries.some(p=>p.status==='done')
+  const next=started?entries.find(p=>p.status==='upcoming' && (!current || p.turn>current.turn))?.turn:undefined
+  for(const entry of entries)if(entry.status==='upcoming' && entry.turn===next)entry.status='next'
+  return entries
 }
 function draftBans(session,actions){
   const teams={ally:new Set((session.myTeam||[]).map(p=>p.cellId)),
@@ -193,7 +218,7 @@ export function widgetDraftSnapshot(phase,session){
   return {phase,localCell:local,turn:intent?'intent':current?.type || '',actionId:intent?-1:current?.id ?? -1,
     hover:intent?(pendingPick?.champion || session.myTeam?.find(p=>p.cellId===local)?.championPickIntent || 0):current?.championId || 0,
     team:members(session.myTeam),enemy:members(session.theirTeam),banTeams:draftBans(session,actions),
-    activeActions:draftProgress(session,actions).activeActions,
+    activeActions:draftProgress(session,actions).activeActions,pickOrder:draftPickOrder(session),
     positionSwaps:(session.positionSwaps || []).map(({id,cellId,state})=>({id,cellId,state})),
     pickOrderSwaps:(session.pickOrderSwaps || []).map(({id,cellId,state})=>({id,cellId,state}))}
 }
@@ -612,6 +637,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
       if(![450,2400].includes(state.queue)){
         const first=firstPick(session)
         if(first)state.firstPick=first
+        state.pickOrder=draftPickOrder(session)
       }
       if(state.queue===4310)state.classic=true
       const page=state.classic?null:await equippedPage(get)

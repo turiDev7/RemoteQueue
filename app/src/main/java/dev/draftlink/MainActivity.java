@@ -1756,8 +1756,18 @@ public class MainActivity extends Activity {
                         label+=" · "+player.optString("name");break;
                     }
                 }
+            }else{
+                JSONArray enemies=state.optJSONArray("enemy");
+                for(int i=0;enemies!=null && i<enemies.length();i++){
+                    JSONObject player=enemies.optJSONObject(i);
+                    if(player!=null && player.optInt("cellId",-1)==first.optInt("cellId",-2)){
+                        label+=" · "+Language.t("Rival")+" "+(i+1);break;
+                    }
+                }
             }
-            TextView indicator=Rift.text(this,Language.t("Primera elección")+" · "+label,15,ally?Rift.BLUE:ENEMY_TURN);
+            TextView indicator=Rift.text(this,Language.t("Primera elección")+" · "+label,15,Rift.GOLD);
+            indicator.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            indicator.setBackground(Rift.frame(Rift.INK,Rift.GOLD,dp(1)));
             indicator.setPadding(dp(10),dp(5),dp(10),dp(5));
             add(indicator);
         }
@@ -1951,6 +1961,8 @@ public class MainActivity extends Activity {
         boolean self=ally && cell==state.optInt("localCell",-1);
         JSONObject active=activeDraftAction(state,cell);
         boolean picking=active!=null && active.optString("type").equals("pick");
+        JSONObject pick=DraftPickOrder.forCell(state,cell);
+        boolean first=pick!=null && pick.optBoolean("first");
         int champion=player.optInt("championId");
         int hover=ally?player.optInt("pickHover"):0;
         if(self && state.optInt("hover")>0)hover=state.optInt("hover");
@@ -2004,7 +2016,13 @@ public class MainActivity extends Activity {
             subtitle.setSingleLine();subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             text.addView(subtitle);
         }
-        if(active!=null){
+        String pickLabel=DraftPickOrder.label(pick);
+        if(!pickLabel.isEmpty() && (first || active==null || picking)){
+            TextView status=Rift.text(this,pickLabel,11,first?Rift.GOLD:
+                pick.optString("status").equals("current")?Rift.BLUE:ally?Rift.GOLD:ENEMY_TURN);
+            if(first)status.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            status.setSingleLine();status.setEllipsize(android.text.TextUtils.TruncateAt.END);text.addView(status);
+        }else if(active!=null){
             String action=Language.t(picking?"Eligiendo…":"Vetos")+" · #"+active.optInt("order");
             TextView status=Rift.text(this,action,10,ally?Rift.GOLD:ENEMY_TURN);
             status.setSingleLine();status.setEllipsize(android.text.TextUtils.TruncateAt.END);text.addView(status);
@@ -2024,8 +2042,8 @@ public class MainActivity extends Activity {
             card.setOnClickListener(v->swapMenu(state,cell,playerName));
             card.setContentDescription(name+" · "+Language.t("Intercambios con ")+name);
         }
-        card.setForeground(Rift.frame(0x00000000,self?Rift.BLUE:active!=null?(ally?Rift.GOLD:ENEMY_TURN):
-            ally?0xff94743c:0xff69404b,dp(self||active!=null?2:1)));
+        card.setForeground(Rift.frame(0x00000000,first?Rift.GOLD:self?Rift.BLUE:active!=null?(ally?Rift.GOLD:ENEMY_TURN):
+            ally?0xff94743c:0xff69404b,dp(first||self||active!=null?2:1)));
         return card;
     }
     private View banStripView(JSONArray bans,JSONArray players,boolean ally){

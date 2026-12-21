@@ -114,6 +114,10 @@ public class LeagueDemoTest {
         JSONObject first=demo.send("state",null,null).getJSONObject("firstPick");
         assertEquals("ally",first.getString("side"));
         assertEquals(1,first.getInt("cellId"));
+        JSONArray order=demo.send("state",null,null).getJSONArray("pickOrder");
+        assertEquals(10,order.length());
+        assertTrue(DraftPickOrder.forCell(new JSONObject().put("pickOrder",order),1).getBoolean("first"));
+        assertEquals("upcoming",order.getJSONObject(0).getString("status"));
         demo.send("lobby",450,null);
         demo.send("practice",null,null);
         assertFalse(demo.send("state",null,null).has("firstPick"));
@@ -133,6 +137,9 @@ public class LeagueDemoTest {
             JSONArray active=state.getJSONArray("activeActions");
             assertEquals(1,active.length());
             assertEquals(cell,active.getJSONObject(0).getInt("cellId"));
+            JSONObject current=DraftPickOrder.forCell(state,cell);
+            assertEquals("current",current.getString("status"));
+            assertFalse(DraftPickOrder.label(current).isEmpty());
             for(String side:new String[]{"team","enemy"}){
                 JSONArray players=state.getJSONArray(side);
                 for(int i=0;i<players.length();i++){

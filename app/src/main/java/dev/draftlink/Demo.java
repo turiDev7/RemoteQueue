@@ -114,6 +114,24 @@ final class Demo {
         for(int i=1;i<5;i++)if(pickOrders[i]==partnerOrder)return i;
         return -1;
     }
+    private JSONArray demoPickOrder()throws JSONException{
+        JSONArray result=new JSONArray();
+        if(queue==2400 || queue==450)return result;
+        boolean picking=turn.equals("pick") || turn.equals("waiting");
+        for(int step=0;step<DRAFT_ORDER.length;step++){
+            int order=DRAFT_ORDER[step];
+            java.util.List<Integer> cells=new java.util.ArrayList<>();
+            if(step==7){
+                for(int cell=0;cell<5;cell++)if(pickOrders[cell]==4 || pickOrders[cell]==5)cells.add(cell);
+            }else if(order<0)cells.add(5+(-order-1));
+            else for(int cell=0;cell<5;cell++)if(pickOrders[cell]==order)cells.add(cell);
+            String status=step<draftStep || turn.isEmpty()?"done":
+                picking && step==draftStep?"current":picking && step==draftStep+1?"next":"upcoming";
+            for(int cell:cells)result.put(new JSONObject().put("cellId",cell).put("side",cell<5?"ally":"enemy")
+                .put("turn",step+1).put("first",step==0).put("status",status));
+        }
+        return result;
+    }
     private int demoChampion(int cell){
         int preferred=cell<5?ALLY_CHAMPIONS[cell]:ENEMY_CHAMPIONS[cell-5];
         boolean taken=preferred==ban;
@@ -386,6 +404,7 @@ final class Demo {
                     int firstCell=0;
                     for(int i=0;i<pickOrders.length;i++)if(pickOrders[i]==1)firstCell=i;
                     state.put("firstPick",new JSONObject().put("side","ally").put("cellId",firstCell));
+                    state.put("pickOrder",demoPickOrder());
                 }
                 JSONArray enemies=new JSONArray();
                 for(int i=5;i<10;i++)enemies.put(new JSONObject().put("cellId",i).put("championId",aram?0:draftPicks[i]));

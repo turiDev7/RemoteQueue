@@ -1,6 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot} from './league.mjs'
+import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot,draftPickOrder} from './league.mjs'
+
+test('draft pick order keeps first pick and marks current, next and simultaneous turns',()=>{
+  const first={type:'pick',actorCellId:5,completed:true}
+  const current={type:'pick',actorCellId:0,isInProgress:true}
+  const next=[{type:'pick',actorCellId:1},{type:'pick',actorCellId:2}]
+  const session={myTeam:[0,1,2,3,4].map(cellId=>({cellId})),
+    theirTeam:[5,6,7,8,9].map(cellId=>({cellId})),
+    actions:[[{type:'ban',actorCellId:0}],[first],[current],next,[{type:'pick',actorCellId:6}]]}
+  assert.deepEqual(draftPickOrder(session).map(p=>[p.cellId,p.turn,p.status,p.first]),[
+    [5,1,'done',true],[0,2,'current',false],[1,3,'next',false],[2,3,'next',false],[6,4,'upcoming',false]])
+  current.completed=true;current.isInProgress=false
+  assert.equal(draftPickOrder(session)[2].status,'next')
+  assert.equal(draftPickOrder(session)[0].side,'enemy')
+  assert.deepEqual(draftPickOrder({...session,benchEnabled:true}),[])
+  assert.deepEqual(draftPickOrder({...session,actions:[next]}),[])
+  assert.deepEqual(draftPickOrder({...session,actions:[]}),[])
+})
 
 test('lobby chat uses only the lobby conversation during lobby and matchmaking',async()=>{
   let phase='Lobby'
