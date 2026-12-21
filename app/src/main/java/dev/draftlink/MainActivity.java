@@ -1744,33 +1744,6 @@ public class MainActivity extends Activity {
             strip.addView(banStripView(bans.optJSONArray("enemy"),state.optJSONArray("enemy"),false),new LinearLayout.LayoutParams(0,-2,1));
             add(strip);
         }
-        JSONObject first=state.optJSONObject("firstPick");
-        if(first!=null){
-            boolean ally="ally".equals(first.optString("side"));
-            String label=Language.t(ally?"Tu equipo":"Equipo rival");
-            if(ally){
-                JSONArray team=state.optJSONArray("team");
-                for(int i=0;team!=null && i<team.length();i++){
-                    JSONObject player=team.optJSONObject(i);
-                    if(player!=null && player.optInt("cellId",-1)==first.optInt("cellId",-2)){
-                        label+=" · "+player.optString("name");break;
-                    }
-                }
-            }else{
-                JSONArray enemies=state.optJSONArray("enemy");
-                for(int i=0;enemies!=null && i<enemies.length();i++){
-                    JSONObject player=enemies.optJSONObject(i);
-                    if(player!=null && player.optInt("cellId",-1)==first.optInt("cellId",-2)){
-                        label+=" · "+Language.t("Rival")+" "+(i+1);break;
-                    }
-                }
-            }
-            TextView indicator=Rift.text(this,Language.t("Primera elección")+" · "+label,15,Rift.GOLD);
-            indicator.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            indicator.setBackground(Rift.frame(Rift.INK,Rift.GOLD,dp(1)));
-            indicator.setPadding(dp(10),dp(5),dp(10),dp(5));
-            add(indicator);
-        }
         String stage=state.optString("draftStage");
         String label;
         switch(stage){
@@ -1876,9 +1849,16 @@ public class MainActivity extends Activity {
         int locked=state.optInt("locked");
         if(locked>0){
             String name=Picker.name(artwork.optJSONArray(String.valueOf(locked)),state.optInt("skinBase",state.optInt("skin")));
-            button("Aspectos · "+(name.startsWith("#")?Picker.name(champs,locked):name),()->request("skins",locked,null));
-            if(state.optBoolean("canChooseChroma"))
-                button("Cambiar croma del aspecto equipado",()->request("skins",locked,true));
+            LinearLayout cosmetics=new LinearLayout(this);
+            TextView skins=draftControl("Aspectos",Rift.GOLD,()->request("skins",locked,null));
+            skins.setContentDescription(Language.t("Aspectos")+" · "+(name.startsWith("#")?Picker.name(champs,locked):name));
+            cosmetics.addView(skins,new LinearLayout.LayoutParams(0,dp(36),1));
+            if(state.optBoolean("canChooseChroma")){
+                TextView chroma=draftControl("Croma",Rift.GOLD,()->request("skins",locked,true));
+                chroma.setContentDescription(Language.t("Cambiar croma del aspecto equipado"));
+                cosmetics.addView(chroma,new LinearLayout.LayoutParams(0,dp(36),1));
+            }
+            add(cosmetics);
         }
         draftRoster(state,champs);
     }
@@ -1945,14 +1925,17 @@ public class MainActivity extends Activity {
             ScrollView scroll=(ScrollView)panel.getParent();
             int available=scroll.getHeight()-v.getTop()-dp(27)-panel.getPaddingBottom()-dp(10);
             if(available<=0)return;
-            // Keep the name, role and pick status readable even on short screens.
-            int minimum=Math.max(dp(76),Math.round(56*getResources().getDisplayMetrics().scaledDensity)+dp(12));
+            int minimum=Math.max(dp(54),Math.round(44*getResources().getDisplayMetrics().scaledDensity)+dp(10));
             int height=Math.max(minimum,Math.min(dp(100),available/count));
-            if(rows.get(0).getLayoutParams().height==height)return;
+            int full=Math.max(dp(70),Math.round(48*getResources().getDisplayMetrics().scaledDensity)+dp(12));
             v.post(()->{
                 for(LinearLayout row:rows){
+                    for(int i=0;i<row.getChildCount();i++){
+                        View role=row.getChildAt(i).findViewWithTag("draft-role-with-status");
+                        if(role!=null)role.setVisibility(height<full?View.GONE:View.VISIBLE);
+                    }
                     ViewGroup.LayoutParams lp=row.getLayoutParams();
-                    lp.height=height;row.setLayoutParams(lp);
+                    if(lp.height!=height){lp.height=height;row.setLayoutParams(lp);}
                 }
             });
         });
@@ -2015,8 +1998,10 @@ public class MainActivity extends Activity {
             ?position(assigned):"";
         if(self)role=Language.t("Tú")+(role.isEmpty()?"":" · "+role);
         if(!role.isEmpty()){
+            title.setContentDescription(name+" · "+role);
             TextView subtitle=Rift.text(this,role,11,self?Rift.BLUE:Rift.GOLD);
             subtitle.setIncludeFontPadding(false);
+            if(!DraftPickOrder.label(pick).isEmpty())subtitle.setTag("draft-role-with-status");
             subtitle.setSingleLine();subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             text.addView(subtitle);
         }
