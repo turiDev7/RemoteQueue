@@ -2,19 +2,41 @@ package dev.draftlink;
 
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
+import android.content.Context;
 import android.text.*;
 import android.text.style.ReplacementSpan;
+import android.view.Gravity;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 final class ChatBadge {
     static String countLabel(int count){return count<=0?"":count>=9?"9+":String.valueOf(count);}
+    private static int dp(Context c,int n){return Math.round(c.getResources().getDisplayMetrics().density*n);}
+    static TextView button(Context c,boolean valorant,Runnable click){
+        TextView view=new TextView(c);
+        view.setTextSize(14);view.setTextColor(valorant?ValorantStyle.WHITE:Rift.GOLD);
+        view.setTypeface(valorant?Typeface.DEFAULT_BOLD:Typeface.create(Typeface.SERIF,Typeface.BOLD));
+        view.setGravity(Gravity.CENTER);view.setSingleLine();
+        view.setPadding(dp(c,12),0,dp(c,12),0);
+        view.setBackground(valorant?ValorantStyle.frame(ValorantStyle.PANEL,ValorantStyle.LINE,dp(c,8)):
+            ConnectionStyle.background(c,false));
+        view.setOnClickListener(v->click.run());
+        bind(view,"Chat",0);
+        return view;
+    }
+    static void addToLobby(LinearLayout panel,TextView button){
+        Context c=panel.getContext();
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(c,36));
+        lp.gravity=Gravity.END;lp.setMargins(0,dp(c,4),0,dp(c,8));
+        panel.addView(button,lp);
+    }
     static void bind(TextView view,String title,int count){
         if(view==null)return;
-        String label=Language.t(title),badge=countLabel(count);
+        String label=Language.t("Chat"),badge=countLabel(count);
         Drawable icon=view.getContext().getDrawable(R.drawable.ic_chat);
         int size=Math.round(16*view.getResources().getDisplayMetrics().density);
         if(icon!=null){icon=icon.mutate();icon.setTint(view.getCurrentTextColor());icon.setBounds(0,0,size,size);}
-        view.setCompoundDrawables(icon,null,null,null);
+        view.setCompoundDrawablesRelative(null,null,icon,null);
         view.setCompoundDrawablePadding(Math.round(5*view.getResources().getDisplayMetrics().density));
         if(badge.isEmpty())view.setText(label);
         else{
@@ -22,7 +44,7 @@ final class ChatBadge {
             text.setSpan(new Pill(badge,view.getResources().getDisplayMetrics().density),text.length()-1,text.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             view.setText(text);
         }
-        view.setContentDescription(label+(count>0?" · "+count+" "+Language.t("mensajes sin leer"):""));
+        view.setContentDescription(Language.t(title)+(count>0?" · "+count+" "+Language.t("mensajes sin leer"):""));
     }
     private static final class Pill extends ReplacementSpan {
         private final String label;

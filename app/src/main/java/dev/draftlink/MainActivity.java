@@ -124,6 +124,10 @@ public class MainActivity extends Activity {
         ChatBadge.bind(lobbyChatButton,"Chat de la sala",unread.count("lobby"));
         ChatBadge.bind(draftChatButton,"Champ Select Chat",unread.count("draft"));
     }
+    private void lobbyChatControl(){
+        lobbyChatButton=ChatBadge.button(this,false,this::showPartyChat);
+        ChatBadge.addToLobby(panel,lobbyChatButton);updateChatBadges();
+    }
     private void selectChat(String channel){
         unread.select(channel,(action,a,b)->{
             Demo preview=demo;Bridge client=bridge;
@@ -1636,7 +1640,7 @@ public class MainActivity extends Activity {
                 for(int i=0;members!=null && i<members.length();i++)member(members.optJSONObject(i),group[mode]==0 && queues[mode]!=480);
                 dock.setBackgroundColor(0xff06141d);
                 lobbyActions();
-                lobbyChatButton=button("Chat de la sala",this::showPartyChat);updateChatBadges();
+                lobbyChatControl();
                 LinearLayout ornament=new LinearLayout(this);ornament.setGravity(Gravity.CENTER_VERTICAL);
                 ornament.addView(new MenuAccent(this,Rift.GOLD,false),new LinearLayout.LayoutParams(0,dp(8),1));
                 ornament.addView(new MenuAccent(this,Rift.GOLD,true),dp(14),dp(14));
@@ -1666,7 +1670,7 @@ public class MainActivity extends Activity {
                 status.setText(Language.t(phase.equals("ReadyCheck")?"Partida encontrada":"Buscando partida"));
                 section(modes[mode]);
                 if(phase.equals("Matchmaking")){
-                    lobbyChatButton=button("Chat de la sala",this::showPartyChat);updateChatBadges();
+                    lobbyChatControl();
                     if(queueStart>0){
                         queueClock=new Chronometer(this);
                         queueClock.setBase(queueStart);queueClock.setTextSize(40);queueClock.setGravity(Gravity.CENTER);
@@ -1719,10 +1723,11 @@ public class MainActivity extends Activity {
                     .setPositiveButton(Language.t("Salir"),(d,i)->request("dodge",null,null))
                     .setNegativeButton(Language.t("Volver"),null).show());
                 LinearLayout tools=new LinearLayout(this);
-                draftChatButton=draftControl("Champ Select Chat",Rift.GOLD,this::showChat);
+                draftChatButton=ChatBadge.button(this,false,this::showChat);
                 updateChatBadges();
-                tools.addView(draftChatButton,new LinearLayout.LayoutParams(0,dp(36),1.4f));
-                tools.addView(draftControl("Dodge",Rift.GOLD,dodge),new LinearLayout.LayoutParams(0,dp(36),0.6f));
+                tools.addView(draftChatButton,new LinearLayout.LayoutParams(-2,dp(36)));
+                tools.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+                tools.addView(draftControl("Dodge",Rift.GOLD,dodge),new LinearLayout.LayoutParams(dp(96),dp(36)));
                 add(tools);
                 draft(state);
                 break;
