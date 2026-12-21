@@ -16,6 +16,7 @@ $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Once' -f $publishe
 $process = Start-Process -FilePath "$env:WINDIR/System32/WindowsPowerShell/v1.0/powershell.exe" `
     -ArgumentList $arguments -WindowStyle Hidden -RedirectStandardOutput $log `
     -RedirectStandardError $errors -PassThru
+$null = $process.Handle
 $process.WaitForExit()
 if ($process.ExitCode -ne 0) { throw "Falló la publicación Dev. Consulta $errors y $log." }
 if ($Action -eq 'Finish' -and (Test-Path $active)) { Remove-Item -LiteralPath $active }
