@@ -1,5 +1,15 @@
 # Security
 
+## Security checks
+
+GitHub Actions runs CodeQL on Java, JavaScript and C# for pushes and pull requests to `main`. Findings appear in the repository's code scanning results. The workflow also runs the bridge's pairing and session tests. CodeQL's build-free Java analysis may omit generated code and cannot analyze Kotlin in this mode.
+
+Dependabot checks Gradle dependencies and GitHub Actions weekly. Review and test its pull requests before merging. These checks do not change the app's runtime behavior.
+
+On Windows, run `scripts/security-check.ps1` for the bridge security tests. Add `-AndroidLint` to also run Android Lint with the local Gradle and Android SDK installation. Lint currently reports existing errors, primarily `WrongConstant`, and exits unsuccessfully until they are reviewed.
+
+For deeper reviews, MobSF can inspect an APK locally. Use ZAP only against an isolated test environment you control, since active scans can send disruptive requests. Garak targets language models and is useful only if a model integration is added. Keep credentials, signing keys and pairing data out of external scanners.
+
 ## Local connection
 
 RemoteQueue exposes a TLS bridge on the selected private IPv4 address (TCP 8787) and responds to local discovery on UDP 8788. Android pins the bridge certificate fingerprint. Pair only on a trusted network and prefer scanning the QR shown on your own PC. The short PIN uses discovery and is less suitable on an untrusted network. A paired device can control the game until the PC generates new codes. Disconnect devices you no longer trust by generating new codes.
