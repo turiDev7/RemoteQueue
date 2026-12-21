@@ -1945,7 +1945,9 @@ public class MainActivity extends Activity {
             ScrollView scroll=(ScrollView)panel.getParent();
             int available=scroll.getHeight()-v.getTop()-dp(27)-panel.getPaddingBottom()-dp(10);
             if(available<=0)return;
-            int height=Math.max(dp(36),Math.min(dp(100),available/count));
+            // Keep the name, role and pick status readable even on short screens.
+            int minimum=Math.max(dp(76),Math.round(56*getResources().getDisplayMetrics().scaledDensity)+dp(12));
+            int height=Math.max(minimum,Math.min(dp(100),available/count));
             if(rows.get(0).getLayoutParams().height==height)return;
             v.post(()->{
                 for(LinearLayout row:rows){
@@ -2005,6 +2007,7 @@ public class MainActivity extends Activity {
         String name=ally?player.optString("name"):"";
         if(name.isEmpty())name=champion>0?Picker.name(champs,champion):Language.t("Rival")+" "+(index+1);
         TextView title=Rift.text(this,name,13,self?Rift.BLUE:Rift.IVORY);
+        title.setIncludeFontPadding(false);
         title.setSingleLine();title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(title);
         String assigned=player.optString("assignedPosition");
@@ -2013,15 +2016,23 @@ public class MainActivity extends Activity {
         if(self)role=Language.t("Tú")+(role.isEmpty()?"":" · "+role);
         if(!role.isEmpty()){
             TextView subtitle=Rift.text(this,role,11,self?Rift.BLUE:Rift.GOLD);
+            subtitle.setIncludeFontPadding(false);
             subtitle.setSingleLine();subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             text.addView(subtitle);
         }
         String pickLabel=DraftPickOrder.label(pick);
         if(!pickLabel.isEmpty() && (first || active==null || picking)){
-            TextView status=Rift.text(this,pickLabel,11,first?Rift.GOLD:
-                pick.optString("status").equals("current")?Rift.BLUE:ally?Rift.GOLD:ENEMY_TURN);
-            if(first)status.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            status.setSingleLine();status.setEllipsize(android.text.TextUtils.TruncateAt.END);text.addView(status);
+            boolean next=pick.optString("status").equals("next");
+            TextView status=Rift.text(this,pickLabel,next?13:11,first?Rift.GOLD:
+                next || pick.optString("status").equals("current")?Rift.BLUE:ally?Rift.GOLD:ENEMY_TURN);
+            status.setIncludeFontPadding(false);
+            if(first || next)status.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            if(next){
+                status.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+                status.setBackground(Rift.frame(0xff10333b,0xff35838a,dp(1)));
+                status.setPadding(dp(3),dp(1),dp(3),dp(1));status.setMaxLines(2);
+            }else{status.setSingleLine();status.setEllipsize(android.text.TextUtils.TruncateAt.END);}
+            text.addView(status);
         }else if(active!=null){
             String action=Language.t(picking?"Eligiendo…":"Vetos")+" · #"+active.optInt("order");
             TextView status=Rift.text(this,action,10,ally?Rift.GOLD:ENEMY_TURN);
