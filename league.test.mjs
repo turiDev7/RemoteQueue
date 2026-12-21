@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot,draftPickOrder} from './league.mjs'
+import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot,draftPickOrder,leagueScoreboard} from './league.mjs'
+
+test('scoreboard groups participants relative to the selected player',()=>{
+  const game={participants:[
+    {participantId:1,teamId:100,championId:103,stats:{kills:3,deaths:2,assists:1,totalMinionsKilled:80,neutralMinionsKilled:4}},
+    {participantId:2,teamId:200,championId:99,stats:{kills:1}}],
+    participantIdentities:[{participantId:1,player:{gameName:'Luna'}}]}
+  const rows=leagueScoreboard(game,1,new Map([[103,'Ahri'],[99,'Lux']]))
+  assert.equal(rows[0].name,'Luna');assert.equal(rows[0].cs,84);assert.equal(rows[0].self,true)
+  assert.equal(rows[1].name,'Lux');assert.equal(rows[1].ally,false);assert.equal(rows[1].cs,null)
+  assert.deepEqual(leagueScoreboard(null,1),[])
+})
 
 test('draft pick order keeps first pick and marks current, next and simultaneous turns',()=>{
   const first={type:'pick',actorCellId:5,completed:true}
@@ -1017,7 +1028,11 @@ test('reads solo and flex rank and paginated personal history',async()=>{
     return [{id:103,name:'Ahri'}]
   }
   assert.deepEqual((await execute(api,{action:'rank'})).ranks,[{queue:'RANKED_SOLO_5x5',tier:'GOLD',division:'II',points:42,wins:4,losses:2}])
-  assert.deepEqual(await execute(api,{action:'history',a:10}),{matches:[{name:'Ahri',mode:'420',date:123,win:false,kills:2,deaths:3,assists:4}],next:11,hasMore:false})
+  const history=await execute(api,{action:'history',a:10})
+  assert.equal(history.next,11);assert.equal(history.hasMore,false)
+  const {players,championId,...match}=history.matches[0]
+  assert.deepEqual(match,{name:'Ahri',mode:'420',date:123,win:false,kills:2,deaths:3,assists:4})
+  assert.equal(championId,103);assert.equal(players[0].self,true)
 })
 
 test('rank badge includes the current profile and its icon when available',async()=>{

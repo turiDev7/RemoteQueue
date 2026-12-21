@@ -7,13 +7,20 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.View;
+import android.graphics.Bitmap;
+import android.util.LruCache;
 import android.widget.*;
 import org.json.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.*;
 
 public final class HistoryActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final ExecutorService queueWorker=Executors.newSingleThreadExecutor();
+    private final ExecutorService images=Executors.newFixedThreadPool(3);
+    private static final LruCache<String,Bitmap> agentIcons=new LruCache<>(48);
     private final Handler queueTimer=new Handler(Looper.getMainLooper());
     private static java.lang.ref.WeakReference<Object> queueDemo=new java.lang.ref.WeakReference<>(null);
     private boolean fromQueue,watching;
@@ -59,7 +66,7 @@ public final class HistoryActivity extends Activity {
         if(fromQueue){watching=true;watchGeneration++;queueTimer.post(checkQueue);}}
     @Override protected void onPause(){watching=false;watchGeneration++;queueTimer.removeCallbacks(checkQueue);
         Bridge.pauseHeartbeat();if(demo)ConnectionMonitor.demo(false);super.onPause();}
-    @Override protected void onDestroy(){worker.shutdownNow();queueWorker.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){worker.shutdownNow();queueWorker.shutdownNow();images.shutdownNow();super.onDestroy();}
     private final Runnable checkQueue=this::pollQueue;
     private void pollQueue(){
         if(!watching)return;
@@ -135,6 +142,73 @@ public final class HistoryActivity extends Activity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0);
         lp.setMargins(dp(4),dp(4),dp(4),dp(4));parent.addView(card,lp);
     }
+    private ImageView characterIcon(JSONObject data,int size){
+        ImageView icon=new ImageView(this);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if(!valorant){Picker.portrait(icon,data.optInt("championId"));return icon;}
+        String id=data.optString("agentId"),url=data.optString("agentImage");
+        String source=demo && id.matches("[a-fA-F0-9-]{36}")?"valorant/agent-"+id+".png":url;
+        if(source.isEmpty())return icon;
+        Bitmap cached=agentIcons.get(source);
+        if(cached!=null){icon.setImageBitmap(cached);return icon;}
+        images.execute(()->{
+            try{
+                Bitmap bitmap;
+                if(source.startsWith("valorant/")){
+                    try(java.io.InputStream in=getAssets().open(source)){bitmap=android.graphics.BitmapFactory.decodeStream(in);}
+                }else bitmap=SecureImages.load(source,2);
+                if(bitmap!=null){agentIcons.put(source,bitmap);icon.post(()->icon.setImageBitmap(bitmap));}
+            }catch(java.io.IOException ignored){}
+        });
+        return icon;
+    }
+    private void scoreboard(JSONObject match){
+        JSONArray players=match.optJSONArray("players");
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(12),dp(8),dp(12),dp(8));
+        if(players==null || players.length()==0){
+            body.addView(text(Language.t("Sin datos disponibles"),15,Rift.IVORY));
+        }else{
+            Map<String,java.util.List<JSONObject>> teams=new LinkedHashMap<>();
+            String localTeam=null;
+            for(int i=0;i<players.length();i++){
+                JSONObject p=players.optJSONObject(i);if(p==null)continue;
+                String team=p.optString("team");
+                if(p.optBoolean("self"))localTeam=team;
+                teams.computeIfAbsent(team,k->new java.util.ArrayList<>()).add(p);
+            }
+            java.util.List<String> order=new java.util.ArrayList<>(teams.keySet());
+            if(localTeam!=null && order.remove(localTeam))order.add(0,localTeam);
+            for(String team:order){
+                String title=order.size()==1?Language.t("Jugadores"):
+                    team.equals(localTeam)?Language.t("Tu equipo"):
+                    order.size()==2?Language.t("Equipo rival"):Language.t("Equipo")+" "+team;
+                body.addView(text(title,17,team.equals(localTeam)?Rift.BLUE:Rift.GOLD));
+                for(JSONObject p:teams.get(team)){
+                    LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(dp(4),dp(3),dp(4),dp(3));
+                    if(p.optBoolean("self"))row.setBackgroundColor(0x3347cdd3);
+                    row.addView(characterIcon(p,34),dp(34),dp(34));
+                    LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+                    TextView name=text(p.optString("name",Language.t("Jugador")),14,Rift.IVORY);
+                    name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);labels.addView(name);
+                    String stat=valorant?(p.isNull("score")?"":Language.t("Puntuación")+" "+p.optInt("score")):
+                        (p.isNull("cs")?"":Language.t("Súbditos")+" "+p.optInt("cs"));
+                    if(!stat.isEmpty())labels.addView(text(stat,11,Rift.GOLD));
+                    row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+                    String kda=statValue(p,"kills")+" / "+statValue(p,"deaths")+" / "+statValue(p,"assists");
+                    row.addView(text(kda,13,Rift.IVORY));body.addView(row,-1,-2);
+                }
+            }
+        }
+        ScrollView scroll=new ScrollView(this);scroll.addView(body);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+            .setTitle(Language.t("Marcador de la partida")).setView(scroll)
+            .setPositiveButton(Language.t("Cerrar"),null).show();
+        Rift.skin(dialog);
+    }
+    private static String statValue(JSONObject p,String key){return p.isNull(key)?"–":String.valueOf(p.optInt(key));}
     private void render(){
         content.removeAllViews();
         content.addView(text(Language.t("Historial y rango")+(demo?" · "+Language.t("Demo local"):""),26,Rift.GOLD));
@@ -177,10 +251,14 @@ public final class HistoryActivity extends Activity {
             card.addView(text(result+" · "+modeName(valorant,m.optString("mode")),16,m.isNull("win")?Rift.IVORY:m.optBoolean("win")?0xff72cfaa:0xffef8585));
             String name=m.optString("name");
             if(!m.optString("map").isEmpty())name+=(name.isEmpty()?"":" · ")+m.optString("map");
-            if(!name.isEmpty())card.addView(text(name,17,Rift.GOLD));
+            LinearLayout character=new LinearLayout(this);character.setGravity(Gravity.CENTER_VERTICAL);
+            character.addView(characterIcon(m,40),dp(40),dp(40));
+            if(!name.isEmpty())character.addView(text(name,17,Rift.GOLD));
+            card.addView(character);
             if(!m.isNull("kills"))card.addView(text(m.optInt("kills")+" / "+m.optInt("deaths")+" / "+m.optInt("assists")+" KDA",15,Rift.IVORY));
             long date=m.optLong("date");
             if(date>0)card.addView(text(android.text.format.DateFormat.getMediumDateFormat(this).format(new java.util.Date(date)),13,Rift.IVORY));
+            card.setOnClickListener(v->scoreboard(m));card.setFocusable(true);
             addCard(row,card);
         }
         if(busy)content.addView(text(Language.t("Cargando…"),15,Rift.IVORY));

@@ -29,6 +29,11 @@ public class ConnectionAndStatsTest {
             assertFalse(last.getBoolean("hasMore"));
             assertEquals(12,last.getInt("next"));
             assertTrue(first.getJSONArray("matches").getJSONObject(0).has("kills"));
+            JSONObject match=first.getJSONArray("matches").getJSONObject(0);
+            assertTrue(match.has(valorant?"agentId":"championId"));
+            assertEquals(10,match.getJSONArray("players").length());
+            assertTrue(match.getJSONArray("players").getJSONObject(0).getBoolean("self"));
+            assertFalse(match.getJSONArray("players").getJSONObject(9).getBoolean("ally"));
         }
     }
 }

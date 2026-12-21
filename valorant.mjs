@@ -132,12 +132,26 @@ export function valorantMap(maps,id){
   const map=(maps || []).find(m=>[m.uuid,m.mapUrl].some(v=>typeof v==='string' && v.toLowerCase()===key))
   return map?{name:map.displayName,image:map.splash || map.listViewIcon || ''}:null
 }
+export function valorantScoreboard(details,agents,id){
+  const players=Array.isArray(details?.Players)?details.Players:[]
+  const local=players.find(p=>p.Subject===id)
+  return players.map(p=>{
+    const agent=agents.find(a=>a.uuid===p.CharacterID)
+    const hidden=(p.PlayerIdentity || p.Identity)?.Incognito
+    const name=(!hidden && p.GameName)?p.GameName+(p.TagLine?'#'+p.TagLine:''):agent?.displayName || 'Jugador'
+    return {name,champion:agent?.displayName || '',agentId:p.CharacterID || '',agentImage:agent?.displayIcon || '',
+      team:p.TeamID || '',ally:!!local?.TeamID && p.TeamID===local.TeamID,self:p.Subject===id,
+      kills:p.Stats?.Kills ?? null,deaths:p.Stats?.Deaths ?? null,assists:p.Stats?.Assists ?? null,
+      score:p.Stats?.Score ?? null}
+  })
+}
 export function valorantHistoryView(entry,details,agents,maps,id){
   const player=details?.Players?.find(p=>p.Subject===id)
   const team=details?.Teams?.find(t=>t.TeamID===player?.TeamID)
   const map=maps.find(m=>m.mapUrl?.toLowerCase()===details?.MatchInfo?.MapID?.toLowerCase())
   const agent=agents.find(a=>a.uuid===player?.CharacterID)
-  return {name:agent?.displayName || '',map:map?.displayName || '',mode:entry.QueueID || '',date:entry.GameStartTime,
+  return {name:agent?.displayName || '',agentId:agent?.uuid || '',agentImage:agent?.displayIcon || '',
+    players:valorantScoreboard(details,agents,id),map:map?.displayName || '',mode:entry.QueueID || '',date:entry.GameStartTime,
     win:typeof team?.Won==='boolean'?team.Won:null,kills:player?.Stats?.Kills ?? null,
     deaths:player?.Stats?.Deaths ?? null,assists:player?.Stats?.Assists ?? null}
 }

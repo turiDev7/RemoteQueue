@@ -388,6 +388,21 @@ async function subsetChoices(get,session){
   return [...new Set((Array.isArray(ids)?ids:[]).filter(id=>Number.isInteger(id) && id>0))]
 }
 
+export function leagueScoreboard(game,localId,names=new Map()){
+  const participants=Array.isArray(game?.participants)?game.participants:[]
+  const identities=new Map((Array.isArray(game?.participantIdentities)?game.participantIdentities:[]).map(x=>[x.participantId,x.player]))
+  const local=participants.find(p=>p.participantId===localId)
+  return participants.map(p=>{
+    const identity=identities.get(p.participantId) || {},stats=p.stats || {}
+    const champion=names.get(p.championId) || '#'+p.championId
+    const name=identity.gameName || identity.summonerName || identity.displayName || champion
+    return {name,champion,championId:p.championId,team:String(p.teamId ?? ''),
+      ally:!!local && p.teamId===local.teamId,self:p.participantId===localId,
+      kills:stats.kills ?? null,deaths:stats.deaths ?? null,assists:stats.assists ?? null,
+      cs:stats.totalMinionsKilled==null && stats.neutralMinionsKilled==null?null:
+        (stats.totalMinionsKilled || 0)+(stats.neutralMinionsKilled || 0)}
+  })
+}
 export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
   if(action==='profileRank' || action==='profileHistory'){
     const room=await api('GET',lobby)
@@ -429,7 +444,8 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         (self.summonerId && p.player?.summonerId===self.summonerId))
       const p=g.participants?.find(p=>p.participantId===identity?.participantId)
       if(!p)return null
-      return {name:names.get(p.championId) || '#'+p.championId,mode:String(g.queueId || ''),date:g.gameCreation,
+      return {name:names.get(p.championId) || '#'+p.championId,championId:p.championId,
+        players:leagueScoreboard(g,p.participantId,names),mode:String(g.queueId || ''),date:g.gameCreation,
         win:p.stats?.win ?? g.teams?.find(t=>t.teamId===p.teamId)?.win==='Win',
         kills:p.stats?.kills ?? 0,deaths:p.stats?.deaths ?? 0,assists:p.stats?.assists ?? 0}
     }).filter(Boolean)

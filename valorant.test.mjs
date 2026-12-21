@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation} from './valorant.mjs'
+import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation,valorantScoreboard} from './valorant.mjs'
 
 const id='11111111-1111-1111-1111-111111111111'
 const partyId='22222222-2222-2222-2222-222222222222'
@@ -214,8 +214,21 @@ test('history uses the local player and preserves unavailable results',()=>{
   const entry={QueueID:'competitive',GameStartTime:123}
   const details={MatchInfo:{MapID:'/Game/Maps/Ascent/Ascent'},Players:[{Subject:id,CharacterID:partyId,TeamID:'Blue',Stats:{Kills:4,Deaths:2,Assists:1}}],
     Teams:[{TeamID:'Blue',Won:false}]}
-  assert.deepEqual(valorantHistoryView(entry,details,[{uuid:partyId,displayName:'Sage'}],
-    [{mapUrl:'/Game/Maps/Ascent/Ascent',displayName:'Ascent'}],id),
-    {name:'Sage',map:'Ascent',mode:'competitive',date:123,win:false,kills:4,deaths:2,assists:1})
+  const view=valorantHistoryView(entry,details,[{uuid:partyId,displayName:'Sage'}],
+    [{mapUrl:'/Game/Maps/Ascent/Ascent',displayName:'Ascent'}],id)
+  assert.equal(view.name,'Sage');assert.equal(view.agentId,partyId);assert.equal(view.map,'Ascent')
+  assert.equal(view.mode,'competitive');assert.equal(view.win,false)
+  assert.equal(view.players[0].self,true);assert.equal(view.players[0].kills,4)
+  assert.equal(view.deaths,2);assert.equal(view.assists,1)
   assert.equal(valorantHistoryView(entry,null,[],[],id).win,null)
+})
+
+test('scoreboard preserves hidden names and separates teams',()=>{
+  const rows=valorantScoreboard({Players:[
+    {Subject:id,CharacterID:partyId,TeamID:'Blue',GameName:'Luna',Stats:{Score:100}},
+    {Subject:partyId,CharacterID:partyId,TeamID:'Red',GameName:'Hidden',PlayerIdentity:{Incognito:true}}]},
+    [{uuid:partyId,displayName:'Sage'}],id)
+  assert.equal(rows[0].name,'Luna');assert.equal(rows[0].ally,true)
+  assert.equal(rows[1].name,'Sage');assert.equal(rows[1].ally,false)
+  assert.deepEqual(valorantScoreboard(null,[],id),[])
 })

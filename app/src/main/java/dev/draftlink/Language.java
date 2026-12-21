@@ -179,6 +179,12 @@ final class Language {
         words.put("Partidas más rápidas","Faster matches");
         words.put("Posiciones","Positions");
         words.put("Equipo","Team");
+        words.put("Marcador de la partida","Match scoreboard");
+        words.put("Jugadores","Players");
+        words.put("Jugador","Player");
+        words.put("Puntuación","Score");
+        words.put("Súbditos","Minions");
+        words.put("Sin datos disponibles","No data available");
         words.put("Sala abierta","Open lobby");
         words.put("Sala cerrada","Closed lobby");
         words.put("Los amigos pueden unirse sin invitación","Friends can join without an invitation");
