@@ -48,7 +48,7 @@ public final class UpdateReceiver extends BroadcastReceiver {
             Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|
                 Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
             // Let the user reopen the app from the notification.
-            if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)return;
+            if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
             NotificationManager nm=c.getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel("draftlink-updated","RemoteQueue actualizado",NotificationManager.IMPORTANCE_DEFAULT));
             PendingIntent tap=PendingIntent.getActivity(c,54,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);

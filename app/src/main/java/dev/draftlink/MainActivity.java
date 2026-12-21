@@ -213,7 +213,7 @@ public class MainActivity extends Activity {
         lobbyDisconnect=new LobbyActionsBar(this,this::changeLobbyGame,()->updates.check(true),this::disconnectLobbyApp);
         root.addView(lobbyDisconnect,1,new LinearLayout.LayoutParams(-1,-2));
         status = label("", 34, 0xffffe2a8);
-        status.setTypeface(android.graphics.Typeface.SERIF,1);
+        status.setTypeface(android.graphics.Typeface.SERIF,android.graphics.Typeface.BOLD);
         info = label("", 15, 0xffffce89);
         manualReconnectOnly=getPreferences(MODE_PRIVATE).getBoolean("appDisconnected",false);
         pairing();
@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
         add(t);
         return t;
     }
-    private void section(String s) { TextView t=label(s,16,Rift.IVORY);t.setTypeface(android.graphics.Typeface.SERIF,1);t.setBackgroundColor(0xbb03101b);t.setPadding(dp(10),dp(8),dp(10),dp(8)); }
+    private void section(String s) { TextView t=label(s,16,Rift.IVORY);t.setTypeface(android.graphics.Typeface.SERIF,android.graphics.Typeface.BOLD);t.setBackgroundColor(0xbb03101b);t.setPadding(dp(10),dp(8),dp(10),dp(8)); }
     private EditText field(String s, boolean secret) {
         EditText e = new EditText(this);
         e.setHint(s);
@@ -275,7 +275,7 @@ public class MainActivity extends Activity {
     private Button button(String title, Runnable fn) {
         Button b = new Button(this);
         b.setText(Language.t(title));
-        b.setTypeface(android.graphics.Typeface.SERIF,1);
+        b.setTypeface(android.graphics.Typeface.SERIF,android.graphics.Typeface.BOLD);
         b.setAllCaps(true);
         b.setTextColor(Rift.GOLD);
         boolean accent=title.startsWith("Escanear") || title.equals("Buscar partida") || title.equals("Aceptar")
@@ -315,7 +315,7 @@ public class MainActivity extends Activity {
         }
         TextView text=new TextView(this);
         text.setText(Language.t(title));text.setTextColor(accent?Rift.IVORY:Rift.GOLD);
-        text.setTextSize(17);text.setTypeface(android.graphics.Typeface.SERIF,accent?1:0);
+        text.setTextSize(17);text.setTypeface(android.graphics.Typeface.SERIF,accent?android.graphics.Typeface.BOLD:android.graphics.Typeface.NORMAL);
         text.setGravity(Gravity.CENTER);
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         b.addView(text,-2,-2);add(b);
@@ -422,7 +422,7 @@ public class MainActivity extends Activity {
         }
         connectionCaption("Haz doble clic en el icono de RemoteQueue de la bandeja de Windows. Usa la misma red que tu PC.");
         connectionButton("Escanear código QR",R.drawable.ic_qr,true, () -> {
-            if (checkSelfPermission(android.Manifest.permission.CAMERA)!=0)
+            if (checkSelfPermission(android.Manifest.permission.CAMERA)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
                 requestPermissions(new String[]{android.Manifest.permission.CAMERA},7);
             else scan();
         });
@@ -726,7 +726,7 @@ public class MainActivity extends Activity {
     }
     private void searchWithAlerts(){
         if(demo!=null?!demoBackgroundAlerts:!QueueAlerts.backgroundEnabled(this)){
-            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);return;
             }
             if(demo!=null){demoBackgroundAlerts=true;WidgetDemo.leagueAlerts(true);}
@@ -744,7 +744,7 @@ public class MainActivity extends Activity {
             .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->{
                 previous="";
                 if(demo!=null){
-                    if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+                    if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                         requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19);return;
                     }
                     demoBackgroundAlerts=!enabled;
@@ -755,7 +755,7 @@ public class MainActivity extends Activity {
                 if(enabled){
                     QueueAlerts.setBackgroundEnabled(this,false);QueueAlerts.stopBackground(this);return;
                 }
-                if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+                if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19);return;
                 }
                 enableBackgroundAlerts();
@@ -1037,7 +1037,7 @@ public class MainActivity extends Activity {
             Button b=new Button(this);
             b.setText(Language.t(yes?"ACEPTAR":"RECHAZAR"));
             b.setTextColor(yes?Rift.BLUE:Rift.GOLD);
-            b.setTypeface(android.graphics.Typeface.SERIF,1);
+            b.setTypeface(android.graphics.Typeface.SERIF,android.graphics.Typeface.BOLD);
             Rift.buttonStyle(b,yes);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));
             lp.leftMargin=dp(4);lp.rightMargin=dp(4);

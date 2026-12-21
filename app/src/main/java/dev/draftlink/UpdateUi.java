@@ -24,10 +24,13 @@ final class UpdateUi {
     private final Runnable devPoll=()->{if(resumed && devBuild() && bridge!=null){checkDev(false);scheduleDev();}};
     private void scheduleDev(){timer.removeCallbacks(devPoll);if(resumed && devBuild() && bridge!=null)timer.postDelayed(devPoll,60000);}
     private boolean devBuild(){return activity.getPackageName().endsWith(".dev");}
+    // On pre-33 Android the receiver is protected by the app's signature permission.
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
     UpdateUi(Activity a){
         activity=a;
         if(Build.VERSION.SDK_INT>=33)a.registerReceiver(installResult,new IntentFilter(UpdateReceiver.RESULT),Context.RECEIVER_NOT_EXPORTED);
-        else a.registerReceiver(installResult,new IntentFilter(UpdateReceiver.RESULT));
+        else a.registerReceiver(installResult,new IntentFilter(UpdateReceiver.RESULT),
+            a.getPackageName()+".permission.INTERNAL",null);
         if(!devBuild())Updates.schedule(a);
     }
     private void showInstallError(){
@@ -178,7 +181,7 @@ final class UpdateUi {
     }
     private void show(){
         if(!resumed || pending==null || dialog!=null || downloading)return;
-        if(Build.VERSION.SDK_INT>=33 && activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0 &&
+        if(Build.VERSION.SDK_INT>=33 && activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED &&
             !activity.getSharedPreferences("updates",0).getBoolean("askedNotifications",false)){
             activity.getSharedPreferences("updates",0).edit().putBoolean("askedNotifications",true).apply();
             activity.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},12);

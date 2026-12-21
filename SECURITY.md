@@ -6,7 +6,7 @@ GitHub Actions runs CodeQL on Java, JavaScript and C# for pushes and pull reques
 
 Dependabot checks Gradle dependencies and GitHub Actions weekly. Review and test its pull requests before merging. These checks do not change the app's runtime behavior.
 
-On Windows, run `scripts/security-check.ps1` for the bridge security tests. Add `-AndroidLint` to also run Android Lint with the local Gradle and Android SDK installation. Lint currently reports existing errors, primarily `WrongConstant`, and exits unsuccessfully until they are reviewed.
+On Windows, run `scripts/security-check.ps1` for the bridge security tests. Add `-AndroidLint` to also run Android Lint with the local Gradle and Android SDK installation.
 
 For deeper reviews, MobSF can inspect an APK locally. Use ZAP only against an isolated test environment you control, since active scans can send disruptive requests. Garak targets language models and is useful only if a model integration is added. Keep credentials, signing keys and pairing data out of external scanners.
 

@@ -171,7 +171,7 @@ public final class ValorantActivity extends Activity {
     }
     private void ensureQueueAlerts(){
         if(alertStarted || !active || !backgroundAlertsEnabled())return;
-        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
             if(!permissionAsked){
                 permissionAsked=true;requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},83);
             }
@@ -189,7 +189,7 @@ public final class ValorantActivity extends Activity {
         alertStarted=ValorantAlerts.start(this);
     }
     private void searchWithAlerts(){
-        if(demo==null && backgroundAlertsEnabled() && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0 && !permissionAsked){
+        if(demo==null && backgroundAlertsEnabled() && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED && !permissionAsked){
             permissionAsked=true;requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},84);return;
         }
         beginSearch();
@@ -224,7 +224,7 @@ public final class ValorantActivity extends Activity {
             .setMessage(Language.t("Recibe avisos de partida cuando la app esté en segundo plano.")+
                 (demo!=null?"\n\n"+Language.t("Demo · Acción simulada"):""))
             .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->{
-                if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+                if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},85);return;
                 }
                 if(!enabled && !getSystemService(NotificationManager.class).areNotificationsEnabled()){
@@ -314,14 +314,14 @@ public final class ValorantActivity extends Activity {
     }
     private void invite(){
         send("valFriends",null,null,r->{
-            if(r.has("error")){Toast.makeText(this,r.optString("error"),1).show();return;}
+            if(r.has("error")){Toast.makeText(this,r.optString("error"),Toast.LENGTH_LONG).show();return;}
             JSONArray friends=r.optJSONArray("friends");
             if(friends!=null)Picker.show(this,"Invitar a la sala",friends,false,f->send("valInvite",f.optString("id"),null,null));
         });
     }
     private void collection(){
         send("valCollection",null,null,r->{
-            if(r.has("error")){Toast.makeText(this,r.optString("error"),1).show();return;}
+            if(r.has("error")){Toast.makeText(this,r.optString("error"),Toast.LENGTH_LONG).show();return;}
             skinCollection(r.optJSONArray("weapons"));
         });
     }
@@ -761,7 +761,7 @@ public final class ValorantActivity extends Activity {
                 TextView skin=Rift.text(this,weapon.optString("name"),12,Rift.GOLD);
                 skin.setMaxLines(2);card.addView(skin);
                 card.setOnClickListener(v->send("valWeaponSkins",weapon.optString("weapon"),null,data->{
-                    if(data.has("error")){Toast.makeText(this,data.optString("error"),1).show();return;}
+                    if(data.has("error")){Toast.makeText(this,data.optString("error"),Toast.LENGTH_LONG).show();return;}
                     showWeaponSkins(weapon, data.optJSONArray("skins"),content);
                 }));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
@@ -814,11 +814,11 @@ public final class ValorantActivity extends Activity {
             list.setEnabled(false);
             send("valEquip",skin.optString("weapon"),skin.optString("chroma"),result->{
                 if(result.has("error")){
-                    list.setEnabled(true);Toast.makeText(this,result.optString("error"),1).show();return;
+                    list.setEnabled(true);Toast.makeText(this,result.optString("error"),Toast.LENGTH_LONG).show();return;
                 }
                 dialog.dismiss();
                 send("valCollection",null,null,updated->{
-                    if(updated.has("error")){Toast.makeText(this,updated.optString("error"),1).show();return;}
+                    if(updated.has("error")){Toast.makeText(this,updated.optString("error"),Toast.LENGTH_LONG).show();return;}
                     JSONArray weapons=updated.optJSONArray("weapons");
                     if(weapons!=null)renderWeapons(content,weapons);
                 });
