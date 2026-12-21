@@ -25,6 +25,7 @@ test('lobby chat uses only the lobby conversation during lobby and matchmaking',
   const api=async(method,path,body)=>{
     calls.push({method,path,body})
     if(path==='/lol-gameflow/v1/gameflow-phase')return phase
+    if(path==='/lol-lobby/v2/lobby')return {multiUserChatId:'party'}
     if(path==='/lol-chat/v1/conversations')return [
       {id:'draft',type:'championSelect'},{id:'party',type:'lobby'}]
     if(path==='/lol-chat/v1/conversations/party/messages')
@@ -38,6 +39,23 @@ test('lobby chat uses only the lobby conversation during lobby and matchmaking',
   await assert.rejects(execute(api,{action:'lobbyChatSend',a:' '.repeat(2)}))
   phase='ChampSelect'
   await assert.rejects(execute(api,{action:'lobbyChat'}))
+})
+
+test('lobby chat follows the active room even when League calls it customGame',async()=>{
+  const calls=[]
+  const api=async(method,path,body)=>{
+    calls.push({method,path,body})
+    if(path==='/lol-gameflow/v1/gameflow-phase')return 'Lobby'
+    if(path==='/lol-lobby/v2/lobby')return {multiUserChatId:'room@lol-pre-game.eu1.pvp.net'}
+    if(path==='/lol-chat/v1/conversations')return {conversations:[
+      {id:'friend@eu1.pvp.net',type:'chat'},
+      {id:'room@lol-pre-game.eu1.pvp.net',type:'customGame'}]}
+    if(path.includes('/room%40lol-pre-game.eu1.pvp.net/messages'))return method==='POST'?{}:[]
+    throw Error('Unexpected request')
+  }
+  assert.equal((await execute(api,{action:'lobbyChat'})).conversationId,'room@lol-pre-game.eu1.pvp.net')
+  await execute(api,{action:'lobbyChatSend',a:'Hola'})
+  assert.equal(calls.at(-1).method,'POST')
 })
 
 test('widget draft reports visible picks, bans and the local turn',()=>{

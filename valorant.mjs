@@ -11,6 +11,15 @@ export function valorantQueueElapsed(party,now=Date.now()){
   const started=Date.parse(party.QueueEntryTime)
   return Number.isFinite(started) && started<=now?now-started:undefined
 }
+export function valorantPartyConversation(party,rooms){
+  const groups=(Array.isArray(rooms)?rooms:[]).filter(c=>c?.type==='groupchat' && typeof c.cid==='string' && c.cid)
+  if(typeof party?.MUCName==='string' && party.MUCName){
+    const bare=id=>id.split('@')[0].toLowerCase()
+    const matches=groups.filter(c=>c.cid===party.MUCName || bare(c.cid)===bare(party.MUCName))
+    return matches.length===1?matches[0].cid:null
+  }
+  return groups.length===1?groups[0].cid:null
+}
 const agentRoles={
   'dbe8757e-9e92-4ed4-b39f-9dfc589691d4':'Duelist',
   '1b47567f-8f7b-444b-aae3-b0c634622d10':'Initiator',
@@ -246,9 +255,7 @@ export async function executeValorant(command,sessionFactory=riotSession){
       fail('Mensaje inválido')
     const info=await local('/chat/v6/conversations/ares-parties')
     const rooms=Array.isArray(info?.conversations)?info.conversations:[]
-    const groups=rooms.filter(c=>c.type==='groupchat' && typeof c.cid==='string' && c.cid)
-    const cid=groups.length===1?groups[0].cid:
-      groups.find(c=>p.MUCName && c.cid.split('@')[0]===p.MUCName)?.cid
+    const cid=valorantPartyConversation(p,rooms)
     if(!cid)fail('Chat de grupo aún no disponible')
     if(action==='valPartyChatSend'){
       await local('/chat/v6/messages','POST',{cid,message:a.trim(),type:'groupchat'})

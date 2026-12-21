@@ -330,6 +330,18 @@ async function draftChat(get,session){
   const id=room?.id || active
   return id?{path:'/lol-chat/v1/conversations/'+encodeURIComponent(id)+'/messages',room}:null
 }
+
+export function lobbyConversation(lobbyRoom,rooms){
+  const active=lobbyRoom?.multiUserChatId || lobbyRoom?.chatRoomId
+  if(typeof active==='string' && active){
+    const bare=id=>String(id || '').split('@')[0].toLowerCase()
+    const exact=rooms.find(c=>c?.id===active)
+    const matching=rooms.filter(c=>c?.id && bare(active) && bare(c.id)===bare(active))
+    return exact || (matching.length===1?matching[0]:{id:active})
+  }
+  const candidates=rooms.filter(c=>c?.type==='lobby' && typeof c.id==='string' && c.id)
+  return candidates.length===1?candidates[0]:null
+}
 export function championFavorites(grid){
   const positions={top:'TOP',jungle:'JUNGLE',middle:'MIDDLE',bottom:'BOTTOM',support:'UTILITY',utility:'UTILITY'}
   const favorites={}
@@ -419,9 +431,10 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     if(!['Lobby','Matchmaking'].includes(phase))throw Error('Acción no disponible: no hay sala activa')
     if(action==='lobbyChatSend' && (typeof a!=='string' || !a.trim() || a.length>400))
       throw Error('Acción no válida')
-    const rooms=await get('/lol-chat/v1/conversations')
-    const list=Array.isArray(rooms)?rooms:rooms?.conversations || []
-    const room=list.find(c=>c.type==='lobby' && typeof c.id==='string' && c.id)
+    const lobbyRoom=await get(lobby)
+    const rooms=await get('/lol-chat/v1/conversations').catch(()=>[])
+    const list=Array.isArray(rooms)?rooms:Array.isArray(rooms?.conversations)?rooms.conversations:[]
+    const room=lobbyConversation(lobbyRoom,list)
     if(!room)throw Error('Acción no disponible: chat de sala aún no disponible')
     const path='/lol-chat/v1/conversations/'+encodeURIComponent(room.id)+'/messages'
     if(action==='lobbyChatSend')return post(path,{body:a.trim(),type:'chat'})
@@ -429,7 +442,6 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     const listMessages=Array.isArray(messages)?messages:messages?.messages || messages?.data
     const history=Array.isArray(listMessages)?[...listMessages]:[]
     if(room.lastMessage?.body && !history.some(m=>m.id && m.id===room.lastMessage.id))history.push(room.lastMessage)
-    const lobbyRoom=await get(lobby).catch(()=>null)
     const members=Array.isArray(lobbyRoom?.members)?lobbyRoom.members:[]
     const self=lobbyRoom?.localMember || members.find(p=>p.isLocalMember)
     return {conversationId:room.id,messages:history.filter(m=>m && typeof m.body==='string' && m.body.trim() &&

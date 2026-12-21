@@ -1,9 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed} from './valorant.mjs'
+import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation} from './valorant.mjs'
 
 const id='11111111-1111-1111-1111-111111111111'
 const partyId='22222222-2222-2222-2222-222222222222'
+
+test('party chat matches full MUC names and never selects a different party',()=>{
+  const rooms=[{cid:'other@domain',type:'groupchat'},{cid:'room@domain',type:'groupchat'}]
+  assert.equal(valorantPartyConversation({MUCName:'room@domain'},rooms),'room@domain')
+  assert.equal(valorantPartyConversation({MUCName:'room'},rooms),'room@domain')
+  assert.equal(valorantPartyConversation({MUCName:'missing'},rooms),null)
+  assert.equal(valorantPartyConversation({},rooms),null)
+})
 
 test('party chat stays available in queue and uses group messages only',async()=>{
   let state='DEFAULT'
