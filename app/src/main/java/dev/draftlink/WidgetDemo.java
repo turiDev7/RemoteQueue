@@ -42,7 +42,10 @@ final class WidgetDemo {
                     if(RemoteQueueApp.visible() || (league!=null?leagueAlerts:valorantAlerts))
                         GamePhaseAlerts.update(c,valorant!=null,true,phase);
                     if(watching)DemoAlertsService.start(c);else DemoAlertsService.stop(c);
-                    ConnectionWidget.publish(c,league!=null?ConnectionWidget.LOL:ConnectionWidget.VAL,state.optString("phase"),0);
+                    String game=league!=null?ConnectionWidget.LOL:ConnectionWidget.VAL;
+                    boolean clockChanged=ConnectionWidget.observeQueue(c,game,state);
+                    ConnectionWidget.publish(c,game,state.optString("phase"),0);
+                    if(clockChanged)ConnectionWidget.updateAll(c);
                     if(!RemoteQueueApp.visible()){
                         if(league!=null && leagueAlerts){
                             LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(state.optString("phase"),true);

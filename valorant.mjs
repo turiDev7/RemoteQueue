@@ -6,6 +6,11 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const platform=Buffer.from(JSON.stringify({platformType:'PC',platformOS:'Windows',
   platformOSVersion:'10.0.19042.1.256.64bit',platformChipset:'Unknown'})).toString('base64')
 const fail=message=>{throw Error('Acción Valorant: '+message)}
+export function valorantQueueElapsed(party,now=Date.now()){
+  if(party?.State!=='MATCHMAKING')return undefined
+  const started=Date.parse(party.QueueEntryTime)
+  return Number.isFinite(started) && started<=now?now-started:undefined
+}
 const agentRoles={
   'dbe8757e-9e92-4ed4-b39f-9dfc589691d4':'Duelist',
   '1b47567f-8f7b-444b-aae3-b0c634622d10':'Initiator',
@@ -41,11 +46,11 @@ async function logTail(path){
 }
 
 // Only the Riot Client's loopback certificate is self-signed. Remote TLS is verified normally.
-export function localRiotRequest(port,password,method,path){
+export function localRiotRequest(port,password,method,path,body){
   if(!/^\d+$/.test(String(port)) || !path.startsWith('/'))return Promise.reject(Error('Cliente no disponible'))
   return new Promise((resolve,reject)=>{
     const req=https.request({hostname:'127.0.0.1',port,method,path,auth:'riot:'+password,
-      rejectUnauthorized:false,timeout:3500},res=>{
+      rejectUnauthorized:false,timeout:3500,headers:{'Content-Type':'application/json'}},res=>{
       let data=''
       res.setEncoding('utf8')
       res.on('data',chunk=>{data+=chunk;if(data.length>8000000)req.destroy(Error('Respuesta demasiado larga'))})
@@ -55,7 +60,7 @@ export function localRiotRequest(port,password,method,path){
       })
     })
     req.on('timeout',()=>req.destroy(Error('Tiempo agotado')))
-    req.on('error',reject);req.end()
+    req.on('error',reject);req.end(body===undefined?undefined:JSON.stringify(body))
   })
 }
 
@@ -69,7 +74,7 @@ export async function riotSession(){
     log=await logTail(join(root,'VALORANT','Saved','Logs','ShooterGame.log'))
   }catch{fail('Abre VALORANT para detectar la región')}
   if(!lock[3] || !/^\d+$/.test(lock[2]))fail('Riot Client no está disponible')
-  const local=(path)=>localRiotRequest(lock[2],lock[3],'GET',path)
+  const local=(path,method='GET',body)=>localRiotRequest(lock[2],lock[3],method,path,body)
   const token=await local('/entitlements/v1/token')
   if(!uuid.test(token?.subject) || !token.accessToken || !token.token)fail('Inicia sesión en Riot Client')
   const matches=[...log.matchAll(/https:\/\/glz-(na|latam|br|eu|ap|kr)-1\.(na|pbe|eu|ap|kr)\.a\.pvp\.net/g)]
@@ -234,6 +239,27 @@ export async function executeValorant(command,sessionFactory=riotSession){
     if(!safeId(p?.CurrentPartyID))fail('Abre VALORANT para gestionar la sala')
     return glz('/parties/v1/parties/'+p.CurrentPartyID)
   }
+  if(action==='valPartyChat' || action==='valPartyChatSend'){
+    const p=await party()
+    if(!['DEFAULT','MATCHMAKING'].includes(p.State))fail('No hay sala activa')
+    if(action==='valPartyChatSend' && (typeof a!=='string' || !a.trim() || a.length>400))
+      fail('Mensaje inválido')
+    const info=await local('/chat/v6/conversations/ares-parties')
+    const rooms=Array.isArray(info?.conversations)?info.conversations:[]
+    const groups=rooms.filter(c=>c.type==='groupchat' && typeof c.cid==='string' && c.cid)
+    const cid=groups.length===1?groups[0].cid:
+      groups.find(c=>p.MUCName && c.cid.split('@')[0]===p.MUCName)?.cid
+    if(!cid)fail('Chat de grupo aún no disponible')
+    if(action==='valPartyChatSend'){
+      await local('/chat/v6/messages','POST',{cid,message:a.trim(),type:'groupchat'})
+      return {ok:true}
+    }
+    const result=await local('/chat/v6/messages?cid='+encodeURIComponent(cid))
+    return {messages:(Array.isArray(result?.messages)?result.messages:[])
+      .filter(m=>m.cid===cid && m.type==='groupchat' && typeof m.body==='string' && m.body.trim())
+      .sort((a,b)=>Number(a.time)-Number(b.time)).slice(-50)
+      .map(m=>({name:m.game_name?(m.game_name+(m.game_tag?'#'+m.game_tag:'')):(m.name || 'Jugador'),body:m.body}))}
+  }
   const memberDetails=async players=>{
     const ids=players.filter(p=>safeId(p.Subject) && !(p.PlayerIdentity || p.Identity)?.Incognito)
       .map(p=>p.Subject).sort()
@@ -259,7 +285,7 @@ export async function executeValorant(command,sessionFactory=riotSession){
     const p=await preg()
     if(safeId(p?.MatchID))return {phase:'select',match:p.MatchID}
     const pty=await party()
-    return {phase:pty.State==='MATCHMAKING'?'queue':'lobby'}
+    return {phase:pty.State==='MATCHMAKING'?'queue':'lobby',queueElapsedMs:valorantQueueElapsed(pty)}
   }
   const loadPath='/personalization/v2/players/'+id+'/playerloadout'
   if(action==='valState'){
@@ -276,7 +302,7 @@ export async function executeValorant(command,sessionFactory=riotSession){
         team:await memberDetails(team?.Players || [])}
     }
     const pty=await party()
-    return {phase:pty.State==='MATCHMAKING'?'queue':'lobby',self:id,queue:pty.MatchmakingData?.QueueID,
+    return {phase:pty.State==='MATCHMAKING'?'queue':'lobby',queueElapsedMs:valorantQueueElapsed(pty),self:id,queue:pty.MatchmakingData?.QueueID,
       queues:pty.EligibleQueues || [],owner:pty.Members?.some(x=>x.Subject===id && x.IsOwner),
       members:await memberDetails(pty.Members || [])}
   }

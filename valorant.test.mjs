@@ -1,9 +1,42 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView} from './valorant.mjs'
+import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed} from './valorant.mjs'
 
 const id='11111111-1111-1111-1111-111111111111'
 const partyId='22222222-2222-2222-2222-222222222222'
+
+test('party chat stays available in queue and uses group messages only',async()=>{
+  let state='DEFAULT'
+  const calls=[]
+  const session=async()=>({id,remote:async(host,path)=>{
+    if(path==='/parties/v1/players/'+id)return {CurrentPartyID:partyId}
+    if(path==='/parties/v1/parties/'+partyId)return {State:state}
+    throw Error('Unexpected request')
+  },local:async(path,method='GET',body)=>{
+    calls.push({path,method,body})
+    if(path==='/chat/v6/conversations/ares-parties')return {conversations:[{cid:'party',type:'groupchat'}]}
+    if(method==='POST')return {}
+    if(path==='/chat/v6/messages?cid=party')return {messages:[
+      {cid:'party',type:'groupchat',game_name:'Luna',game_tag:'EUW',body:'Hola'},
+      {cid:'other',type:'chat',body:'private'}]}
+    throw Error('Unexpected request')
+  }})
+  assert.deepEqual((await executeValorant({action:'valPartyChat'},session)).messages,[{name:'Luna#EUW',body:'Hola'}])
+  state='MATCHMAKING'
+  await executeValorant({action:'valPartyChatSend',a:' Hola '},session)
+  assert.deepEqual(calls.at(-1),{path:'/chat/v6/messages',method:'POST',
+    body:{cid:'party',message:'Hola',type:'groupchat'}})
+  await assert.rejects(executeValorant({action:'valPartyChatSend',a:' '},session))
+  state='MATCHED'
+  await assert.rejects(executeValorant({action:'valPartyChat'},session))
+})
+
+test('queue elapsed uses the party entry time only during matchmaking',()=>{
+  const start='2026-01-01T00:00:00Z'
+  assert.equal(valorantQueueElapsed({State:'MATCHMAKING',QueueEntryTime:start},Date.parse(start)+42000),42000)
+  assert.equal(valorantQueueElapsed({State:'DEFAULT',QueueEntryTime:start}),undefined)
+  assert.equal(valorantQueueElapsed({State:'MATCHMAKING',QueueEntryTime:'invalid'}),undefined)
+})
 
 test('profile requests reject hidden or non-party players',async()=>{
   const guest=partyId

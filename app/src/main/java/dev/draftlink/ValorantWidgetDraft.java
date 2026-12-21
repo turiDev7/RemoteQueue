@@ -43,6 +43,7 @@ final class ValorantWidgetDraft {
             JSONObject phase=WidgetSummary.read(c,ConnectionWidget.VAL,demo?"valState":"valAlertState",null);
             String next=phase.optString("phase");
             if(!ConnectionWidget.VAL.equals(ConnectionWidget.game(c)))return;
+            if(ConnectionWidget.observeQueue(c,ConnectionWidget.VAL,phase))main.post(()->ConnectionWidget.updateAll(c));
             if(next.equals("lobby") || next.equals("queue")){
                 JSONObject lobby=demo?phase:WidgetSummary.read(c,ConnectionWidget.VAL,"valState",null);
                 if(!ConnectionWidget.VAL.equals(ConnectionWidget.game(c)))return;

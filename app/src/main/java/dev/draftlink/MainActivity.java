@@ -118,6 +118,16 @@ public class MainActivity extends Activity {
         }
     };
     private AlertDialog chatDialog;
+    private PartyChatDialog partyChat;
+    @Override public void onStop(){if(partyChat!=null){partyChat.close();partyChat=null;}super.onStop();}
+    private void showPartyChat(){
+        if(partyChat!=null)partyChat.close();
+        Bridge client=bridge;
+        Demo preview=demo;
+        if(client==null && preview==null)return;
+        partyChat=new PartyChatDialog(this,(action,a,b)->preview!=null?
+            preview.send(action,a,b):client.send(action,a,b),false);
+    }
     private boolean readyWaiting;
     private TextView chatHistory;
     private EditText chatInput;
@@ -1569,6 +1579,9 @@ public class MainActivity extends Activity {
             catalog=null;catalogRetryAt=0;pendingPickerTurn=null;
         }
         boolean selecting=phase.equals("ChampSelect");
+        if(!phase.equals("Lobby") && !phase.equals("Matchmaking") && partyChat!=null){
+            partyChat.close();partyChat=null;
+        }
         headerRow.setVisibility(View.VISIBLE);
         headerRow.setCompact(selecting);
         if(selecting){
@@ -1604,6 +1617,7 @@ public class MainActivity extends Activity {
                 for(int i=0;members!=null && i<members.length();i++)member(members.optJSONObject(i),group[mode]==0 && queues[mode]!=480);
                 dock.setBackgroundColor(0xff06141d);
                 lobbyActions();
+                button("Chat de la sala",this::showPartyChat);
                 LinearLayout ornament=new LinearLayout(this);ornament.setGravity(Gravity.CENTER_VERTICAL);
                 ornament.addView(new MenuAccent(this,Rift.GOLD,false),new LinearLayout.LayoutParams(0,dp(8),1));
                 ornament.addView(new MenuAccent(this,Rift.GOLD,true),dp(14),dp(14));
@@ -1633,6 +1647,7 @@ public class MainActivity extends Activity {
                 status.setText(Language.t(phase.equals("ReadyCheck")?"Partida encontrada":"Buscando partida"));
                 section(modes[mode]);
                 if(phase.equals("Matchmaking")){
+                    button("Chat de la sala",this::showPartyChat);
                     if(queueStart>0){
                         queueClock=new Chronometer(this);
                         queueClock.setBase(queueStart);queueClock.setTextSize(40);queueClock.setGravity(Gravity.CENTER);

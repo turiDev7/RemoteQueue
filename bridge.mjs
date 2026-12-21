@@ -139,12 +139,12 @@ input.once('line',line=>{
         return send(200,{ok:true})
       }
       // Ready checks must remain responsive while a slower state or catalog request runs.
-      const priority=['readyStatus','autoAccept'].includes(command.action)
+      const priority=['readyStatus','autoAccept','lobbyChat','lobbyChatSend','valPartyChat','valPartyChatSend'].includes(command.action)
       if(busy && !priority) return send(409,{error:'Ocupado'})
       if(!priority)busy=locked=true
       const valorant=typeof command.action==='string' && command.action.startsWith('val')
       const result=valorant?await executeValorant(command):await execute(league,command)
-      send(200,valorant || ['state','widgetDraft','rank','rankBadge','history','profileRank','profileHistory','readyStatus','autoAccept','catalog','championFavorites','friends','pages','skins','chromaImage','chat','quickChampions'].includes(command.action)?result:{ok:true})
+      send(200,valorant || ['state','widgetDraft','rank','rankBadge','history','profileRank','profileHistory','readyStatus','autoAccept','catalog','championFavorites','friends','pages','skins','chromaImage','chat','lobbyChat','quickChampions'].includes(command.action)?result:{ok:true})
     } catch(e) {
       send(400,{error:/^(Acción|League HTTP|Valorant HTTP|Página)/.test(e.message)?e.message:'Comprueba el cliente del juego en el PC'})
     } finally {if(locked) busy=false}

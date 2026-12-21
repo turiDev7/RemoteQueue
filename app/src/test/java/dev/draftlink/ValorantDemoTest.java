@@ -6,6 +6,16 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.Assert.*;
 
 public class ValorantDemoTest {
+    @Test public void partyChatAndQueueClockStayLocal()throws Exception{
+        assertTrue(demo.send("valPartyChatSend","Hola",null).getBoolean("ok"));
+        demo.send("valQueue",null,null);
+        time.addAndGet(4000);
+        assertEquals(4000,demo.send("valState",null,null).getLong("queueElapsedMs"));
+        assertEquals(2,demo.send("valPartyChat",null,null).getJSONArray("messages").length());
+        assertTrue(demo.send("valPartyChatSend","En cola",null).getBoolean("ok"));
+        time.addAndGet(11000);
+        assertTrue(demo.send("valPartyChat",null,null).has("error"));
+    }
     @Test public void widgetModeAndInviteStayLocal()throws Exception{
         assertTrue(demo.send("valQueueType","competitive",null).getBoolean("ok"));
         assertEquals("competitive",demo.send("valState",null,null).getString("queue"));

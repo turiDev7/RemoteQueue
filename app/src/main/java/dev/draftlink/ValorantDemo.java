@@ -9,6 +9,8 @@ final class ValorantDemo {
     private final JSONArray queues=new JSONArray();
     private String phase="lobby",queue="unrated",selected="",invited="";
     private long transition,selectedAt;
+    private long queueStarted;
+    private final JSONArray partyChat=new JSONArray().put(new JSONObject().put("name","Luna#EUW").put("body","¡Hola!"));
     private boolean locked;
     private int matchNumber;
     private final LongSupplier clock;
@@ -95,6 +97,7 @@ final class ValorantDemo {
                     .put("profile",i==0?"":"ally"+(i-1))
                     .put("cardImage","valorant/card-"+(i+1)+".png").put("ready",true));
                 state.put("members",members);
+                if(phase.equals("queue"))state.put("queueElapsedMs",Math.max(0,clock.getAsLong()-queueStarted));
                 if(phase.equals("select")){
                     state.put("match","demo-"+matchNumber);
                     JSONArray team=new JSONArray();
@@ -113,9 +116,17 @@ final class ValorantDemo {
                 if(!invited.isEmpty())state.put("invited",invited);
                 return state;
             }
+            case "valPartyChat":case "valPartyChatSend":
+                if(!phase.equals("lobby") && !phase.equals("queue"))return error("No hay sala activa");
+                if(action.equals("valPartyChatSend")){
+                    if(!(a instanceof String) || value.trim().isEmpty() || value.length()>400)return error("Mensaje inválido");
+                    partyChat.put(new JSONObject().put("name",Language.t("Tú")).put("body",value.trim()));
+                    return ok();
+                }
+                return new JSONObject().put("messages",partyChat);
             case "valQueue":
                 if(!phase.equals("lobby"))return error("Ya estás en cola");
-                phase="queue";transition=clock.getAsLong()+15000;return ok();
+                phase="queue";queueStarted=clock.getAsLong();transition=queueStarted+15000;return ok();
             case "valCancel":
                 if(!phase.equals("queue"))return error("No estás en cola");
                 phase="lobby";transition=0;return ok();

@@ -390,6 +390,32 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
   const phase=await get('/lol-gameflow/v1/gameflow-phase')
   if(phase!=='ChampSelect')pendingPick=null
   if(phase!=='ChampSelect')chatCache={path:'',sent:[]}
+  if(action==='lobbyChat' || action==='lobbyChatSend'){
+    if(!['Lobby','Matchmaking'].includes(phase))throw Error('Acción no disponible: no hay sala activa')
+    if(action==='lobbyChatSend' && (typeof a!=='string' || !a.trim() || a.length>400))
+      throw Error('Acción no válida')
+    const rooms=await get('/lol-chat/v1/conversations')
+    const list=Array.isArray(rooms)?rooms:rooms?.conversations || []
+    const room=list.find(c=>c.type==='lobby' && typeof c.id==='string' && c.id)
+    if(!room)throw Error('Acción no disponible: chat de sala aún no disponible')
+    const path='/lol-chat/v1/conversations/'+encodeURIComponent(room.id)+'/messages'
+    if(action==='lobbyChatSend')return post(path,{body:a.trim(),type:'chat'})
+    const messages=await get(path)
+    const listMessages=Array.isArray(messages)?messages:messages?.messages || messages?.data
+    const history=Array.isArray(listMessages)?[...listMessages]:[]
+    if(room.lastMessage?.body && !history.some(m=>m.id && m.id===room.lastMessage.id))history.push(room.lastMessage)
+    const lobbyRoom=await get(lobby).catch(()=>null)
+    const members=Array.isArray(lobbyRoom?.members)?lobbyRoom.members:[]
+    return {messages:history.filter(m=>m && typeof m.body==='string' && m.body.trim() &&
+      !['system','error','notice'].includes(String(m.type || '').toLowerCase()))
+      .sort((a,b)=>String(a.timestamp || '').localeCompare(String(b.timestamp || ''))).slice(-50)
+      .map(m=>{
+        const member=members.find(p=>(m.fromPuuid && p.puuid===m.fromPuuid) ||
+          (m.fromSummonerId && String(p.summonerId)===String(m.fromSummonerId)))
+        return {name:m.fromSummonerName || m.fromName || member?.gameName || member?.summonerName ||
+          (member?.isLocalMember?'Tú':'Jugador'),body:m.body}
+      })}
+  }
   if(action==='readyStatus' || action==='autoAccept'){
     // The ready-check endpoint can update before gameflow leaves matchmaking.
     const early=action==='autoAccept' && ['Lobby','Matchmaking'].includes(phase)
@@ -472,6 +498,11 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
   }
   if(action==='widgetDraft'){
     const snapshot=widgetDraftSnapshot(phase,session)
+    if(phase==='Matchmaking'){
+      const search=await get('/lol-matchmaking/v1/search').catch(()=>null)
+      if(search?.isCurrentlyInQueue!==false && Number.isFinite(search?.timeInQueue) && search.timeInQueue>=0)
+        snapshot.queueElapsedMs=search.timeInQueue*1000
+    }
     if(['Lobby','Matchmaking'].includes(phase)){
       const room=await get(lobby).catch(()=>null)
       const isSelf=await lobbySelf(get,room)

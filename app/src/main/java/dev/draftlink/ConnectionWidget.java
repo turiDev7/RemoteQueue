@@ -64,8 +64,21 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     static int queue(Context c){return prefs(c).getInt("lolQueue",420);}
     static String phase(Context c,String game){return prefs(c).getString(game+"Phase","");}
+    private static boolean searching(String phase){return "Matchmaking".equals(phase) || "queue".equals(phase);}
+    static synchronized boolean observeQueue(Context c,String game,JSONObject state){
+        if(!searching(state.optString("phase")))return false;
+        long now=android.os.SystemClock.elapsedRealtime();
+        long elapsed=state.optLong("queueElapsedMs",-1);
+        SharedPreferences p=prefs(c);
+        String key=game+"QueueBase";
+        long old=p.getLong(key,0);
+        long base=elapsed>=0?Math.max(1,now-elapsed):(old>0 && old<=now?old:now);
+        if(old>0 && old<=now && Math.abs(old-base)<2000)return false;
+        p.edit().putLong(key,base).apply();
+        return true;
+    }
     static void markDemo(Context c,String game){prefs(c).edit().putString("demoGame",game).apply();selectGame(c,game);}
-    static void clearPhase(Context c,String game){prefs(c).edit().remove(game+"Phase").remove("demoGame").apply();updateAll(c);}
+    static void clearPhase(Context c,String game){prefs(c).edit().remove(game+"Phase").remove(game+"QueueBase").remove("demoGame").apply();updateAll(c);}
     static void resetDemo(Context c){
         String game=prefs(c).getString("demoGame","");
         if(!game.isEmpty())clearPhase(c,game);
@@ -74,6 +87,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
         SharedPreferences p=prefs(c);
         if(phase.isEmpty() || (phase.equals(p.getString(game+"Phase","")) && (queue<=0 || queue==p.getInt("lolQueue",420))))return;
         SharedPreferences.Editor edit=p.edit().putString(game+"Phase",phase);
+        if(!searching(phase))edit.remove(game+"QueueBase");
+        else if(p.getLong(game+"QueueBase",0)<=0)
+            edit.putLong(game+"QueueBase",android.os.SystemClock.elapsedRealtime());
         if(!phase.equals("ChampSelect") && !phase.equals("select"))WidgetSummary.clearChoice(c,game);
         if(game.equals(LOL) && (queue==400 || queue==420 || queue==440 || queue==450 || queue==480 || queue==2400 || queue==1700 || queue==1750 || queue==4310))edit.putInt("lolQueue",queue);
         edit.apply();updateAll(c);
@@ -166,6 +182,11 @@ public final class ConnectionWidget extends AppWidgetProvider {
             renderValorantDraft(context,manager,id);return;
         }
         RemoteViews view=new RemoteViews(context.getPackageName(),summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
+        long queueBase=prefs(context).getLong(game+"QueueBase",0);
+        boolean queueClock=!disconnected && searching(phase) && queueBase>0 &&
+            queueBase<=android.os.SystemClock.elapsedRealtime();
+        view.setViewVisibility(R.id.widget_queue_clock,queueClock?View.VISIBLE:View.GONE);
+        if(queueClock)view.setChronometer(R.id.widget_queue_clock,queueBase,null,true);
         soundControl(context,view);
         view.setViewVisibility(R.id.widget_more,game.equals(VAL)?View.VISIBLE:View.GONE);
         if(game.equals(VAL))view.setOnClickPendingIntent(R.id.widget_more,action(context,game,"more"));
@@ -234,6 +255,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
             }
             view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
         }
+        if(!summary && queueClock)view.setTextViewText(R.id.widget_status,Language.t("En cola"));
         if(!disconnected && inGame(game,phase)){
             view.setTextViewText(R.id.widget_status,Language.t("En partida"));
             view.setTextColor(R.id.widget_status,0xff78d7bc);

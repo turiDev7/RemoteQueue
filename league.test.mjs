@@ -2,6 +2,27 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot} from './league.mjs'
 
+test('lobby chat uses only the lobby conversation during lobby and matchmaking',async()=>{
+  let phase='Lobby'
+  const calls=[]
+  const api=async(method,path,body)=>{
+    calls.push({method,path,body})
+    if(path==='/lol-gameflow/v1/gameflow-phase')return phase
+    if(path==='/lol-chat/v1/conversations')return [
+      {id:'draft',type:'championSelect'},{id:'party',type:'lobby'}]
+    if(path==='/lol-chat/v1/conversations/party/messages')
+      return method==='POST'?{}:{messages:[{fromName:'Luna',body:'Hola'},{type:'system',body:'notice'}]}
+    throw Error('Unexpected request')
+  }
+  assert.deepEqual((await execute(api,{action:'lobbyChat'})).messages,[{name:'Luna',body:'Hola'}])
+  phase='Matchmaking'
+  await execute(api,{action:'lobbyChatSend',a:' Hola '})
+  assert.deepEqual(calls.at(-1).body,{body:'Hola',type:'chat'})
+  await assert.rejects(execute(api,{action:'lobbyChatSend',a:' '.repeat(2)}))
+  phase='ChampSelect'
+  await assert.rejects(execute(api,{action:'lobbyChat'}))
+})
+
 test('widget draft reports visible picks, bans and the local turn',()=>{
   const session={localPlayerCellId:0,timer:{phase:'BAN_PICK'},
     positionSwaps:[{id:101,cellId:1,state:'RECEIVED',extra:'ignored'}],

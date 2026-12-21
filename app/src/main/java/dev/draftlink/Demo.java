@@ -37,6 +37,7 @@ final class Demo {
     private final java.util.List<Integer> lobbyGuests=new java.util.ArrayList<>(java.util.Arrays.asList(0,1,2,3));
     private int guestLeader=-1;
     private final JSONArray chat=new JSONArray();
+    private final JSONArray lobbyChat=new JSONArray().put(new JSONObject().put("name","Luna#EUW").put("body","¡Hola!"));
     private final JSONObject catalog,skins;
     private final JSONArray pages=new JSONArray(),invites=new JSONArray();
 
@@ -248,6 +249,15 @@ final class Demo {
                 if("position".equals(a))positionSwaps[1]="RECEIVED";
                 else orderSwaps[1]="RECEIVED";
                 break;
+            case "lobbyChat":case "lobbyChatSend":
+                if(!phase.equals("Lobby") && !phase.equals("Matchmaking"))return new JSONObject().put("error","No hay sala activa");
+                if(action.equals("lobbyChatSend")){
+                    if(!(a instanceof String) || ((String)a).trim().isEmpty() || ((String)a).length()>400)
+                        return new JSONObject().put("error","Mensaje inválido");
+                    lobbyChat.put(new JSONObject().put("name",Language.t("Tú")).put("body",((String)a).trim()));
+                    return new JSONObject().put("ok",true);
+                }
+                return new JSONObject().put("messages",lobbyChat);
             case "chat":return new JSONObject().put("messages",chat);
             case "chatSend":
                 chat.put(new JSONObject().put("name",Language.t("Tú")).put("body",String.valueOf(a)));break;

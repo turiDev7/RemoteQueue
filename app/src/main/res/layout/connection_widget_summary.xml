@@ -10,6 +10,9 @@
         <ImageView android:id="@+id/widget_local_second" android:layout_width="18dp" android:layout_height="match_parent" android:scaleType="fitCenter" android:visibility="gone"/>
         <TextView android:id="@+id/widget_status" android:layout_width="wrap_content" android:layout_height="match_parent"
             android:gravity="center_vertical" android:textColor="#78D7BC" android:textSize="10sp" android:maxLines="1"/>
+        <Chronometer android:id="@+id/widget_queue_clock" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:layout_marginStart="4dp" android:gravity="center_vertical" android:textColor="#E6C681"
+            android:textSize="11sp" android:visibility="gone"/>
         <ImageView android:id="@+id/widget_sound" android:layout_width="26dp" android:layout_height="match_parent"
             android:layout_marginStart="4dp" android:src="@drawable/widget_sound_on" android:scaleType="fitCenter"/>
         <TextView android:id="@+id/widget_more" android:layout_width="24dp" android:layout_height="match_parent"

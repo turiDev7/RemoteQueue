@@ -25,6 +25,16 @@ public final class ValorantActivity extends Activity {
     private TextView status,info;
     private Bridge bridge;
     private ValorantDemo demo;
+    private PartyChatDialog partyChat;
+    @Override public void onStop(){if(partyChat!=null){partyChat.close();partyChat=null;}super.onStop();}
+    private void showPartyChat(){
+        if(partyChat!=null)partyChat.close();
+        Bridge client=bridge;
+        ValorantDemo preview=demo;
+        if(client==null && preview==null)return;
+        partyChat=new PartyChatDialog(this,(action,a,b)->preview!=null?
+            preview.send(action,a,b):client.send(action,a,b),true);
+    }
     private InGameHistory inGameHistory;
     private boolean active,busy;
     private boolean played,demoSuspended;
@@ -139,12 +149,14 @@ public final class ValorantActivity extends Activity {
                     }
                     phaseSeen=phase;
                 }
+                if(phase.equals("queue") && data.has("queueElapsedMs"))
+                    queueSince=Math.max(1,SystemClock.elapsedRealtime()-data.optLong("queueElapsedMs"));
                 long ns=data.optLong("remaining",-1);
                 selectDeadline=phase.equals("select")?selectClock.update(data.optString("match","select"),
                     ns<0?-1:ns/1000000,SystemClock.elapsedRealtime()):0;
                 if(phase.equals("queue"))ensureQueueAlerts();
                 JSONObject signature;
-                try{signature=new JSONObject(data.toString());signature.remove("remaining");}
+                try{signature=new JSONObject(data.toString());signature.remove("remaining");signature.remove("queueElapsedMs");}
                 catch(JSONException e){signature=data;}
                 if(!previous.equals(signature.toString())){previous=signature.toString();render(data);}
             }
@@ -375,6 +387,9 @@ public final class ValorantActivity extends Activity {
         last=data;panel.removeAllViews();clockText=null;
         if(lockFooter!=null){lockFooter.setVisibility(View.GONE);lockFooter.setOnClickListener(null);}
         String phase=data.optString("phase");
+        if(!phase.equals("lobby") && !phase.equals("queue") && partyChat!=null){
+            partyChat.close();partyChat=null;
+        }
         lobbyDisconnect.setAvailable(phase.equals("lobby"));
         if(!phase.equals("game"))inGameHistory=null;
         status=heading(phase.equals("game")?"En partida":phase.equals("select")?"Selección de agente":
@@ -399,6 +414,7 @@ public final class ValorantActivity extends Activity {
             radar.addView(clockText,new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER));
             panel.addView(new QueueRankCard(this,true,demo!=null,bridge,0),-1,-2);
             action("Cancelar búsqueda",false,()->send("valCancel",null,null,null));
+            action("Chat de la sala",false,this::showPartyChat);
             action(Language.t("Avisos en segundo plano")+" · "+Language.t(backgroundAlertsEnabled()?"Activados":"Desactivados"),false,this::backgroundAlertSettings);
             action("Historial y rango",false,()->HistoryActivity.openQueue(this,true,demo));
             action("Colección de aspectos",false,this::collection);
@@ -417,6 +433,7 @@ public final class ValorantActivity extends Activity {
             if(demo!=null && data.has("invited"))heading(Language.t("Invitación de ")+data.optString("invited"),14,ValorantStyle.MUTED);
             action(played?"Jugar de nuevo":"Buscar partida",true,this::searchWithAlerts);
             secondaryPair("Invitar amigos",this::invite,"Colección de aspectos",this::collection);
+            action("Chat de la sala",false,this::showPartyChat);
         }
         backLink();
         if(phase.equals("lobby"))action("Historial y rango",false,()->HistoryActivity.open(this,true,demo!=null));
