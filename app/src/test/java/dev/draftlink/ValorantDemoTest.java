@@ -11,7 +11,7 @@ public class ValorantDemoTest {
         demo.send("valQueue",null,null);
         time.addAndGet(4000);
         assertEquals(4000,demo.send("valState",null,null).getLong("queueElapsedMs"));
-        assertEquals(2,demo.send("valPartyChat",null,null).getJSONArray("messages").length());
+        assertEquals(3,demo.send("valPartyChat",null,null).getJSONArray("messages").length());
         assertTrue(demo.send("valPartyChatSend","En cola",null).getBoolean("ok"));
         time.addAndGet(11000);
         assertTrue(demo.send("valPartyChat",null,null).has("error"));

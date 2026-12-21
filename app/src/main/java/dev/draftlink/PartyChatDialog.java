@@ -25,7 +25,7 @@ final class PartyChatDialog {
     private boolean closed,loading;
     private final Runnable poll=()->refresh();
 
-    PartyChatDialog(Activity activity,Client client,boolean valorant){
+    PartyChatDialog(Activity activity,Client client,boolean valorant,Runnable onDismiss){
         this.activity=activity;this.client=client;
         read=valorant?"valPartyChat":"lobbyChat";
         write=valorant?"valPartyChatSend":"lobbyChatSend";
@@ -41,7 +41,7 @@ final class PartyChatDialog {
         box.addView(input);
         dialog=new AlertDialog.Builder(activity).setTitle(Language.t("Chat de la sala")).setView(box)
             .setNegativeButton(Language.t("Cerrar"),null).setPositiveButton(Language.t("Enviar"),null).create();
-        dialog.setOnDismissListener(d->{closed=true;timer.removeCallbacks(poll);worker.shutdownNow();});
+        dialog.setOnDismissListener(d->{closed=true;timer.removeCallbacks(poll);worker.shutdownNow();onDismiss.run();});
         dialog.show();Rift.skin(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->send());
         timer.post(poll);

@@ -11,6 +11,7 @@ final class ValorantDemo {
     private long transition,selectedAt;
     private long queueStarted;
     private final JSONArray partyChat=new JSONArray().put(new JSONObject().put("name","Luna#EUW").put("body","¡Hola!"));
+    private final DemoChatReplies chatReplies;
     private boolean locked;
     private int matchNumber;
     private final LongSupplier clock;
@@ -24,6 +25,7 @@ final class ValorantDemo {
     }
     ValorantDemo(String json,LongSupplier clock)throws JSONException{
         this.clock=clock;
+        chatReplies=new DemoChatReplies(clock);
         JSONObject catalog=new JSONObject(json);
         agents=catalog.getJSONArray("agents");skins=catalog.getJSONArray("skins");
         weapons=catalog.optJSONArray("weapons");
@@ -120,10 +122,12 @@ final class ValorantDemo {
                 if(!phase.equals("lobby") && !phase.equals("queue"))return error("No hay sala activa");
                 if(action.equals("valPartyChatSend")){
                     if(!(a instanceof String) || value.trim().isEmpty() || value.length()>400)return error("Mensaje inválido");
-                    partyChat.put(new JSONObject().put("name",Language.t("Tú")).put("body",value.trim()));
+                    partyChat.put(new JSONObject().put("self",true).put("name",Language.t("Tú")).put("body",value.trim()));
+                    chatReplies.schedule(partyChat);
                     return ok();
                 }
-                return new JSONObject().put("messages",partyChat);
+                chatReplies.update(partyChat);
+                return new JSONObject().put("conversationId","demo-valorant-lobby").put("messages",partyChat);
             case "valQueue":
                 if(!phase.equals("lobby"))return error("Ya estás en cola");
                 phase="queue";queueStarted=clock.getAsLong();transition=queueStarted+15000;return ok();

@@ -21,7 +21,8 @@ test('party chat stays available in queue and uses group messages only',async()=
       {cid:'other',type:'chat',body:'private'}]}
     throw Error('Unexpected request')
   }})
-  assert.deepEqual((await executeValorant({action:'valPartyChat'},session)).messages,[{name:'Luna#EUW',body:'Hola'}])
+  assert.deepEqual((await executeValorant({action:'valPartyChat'},session)).messages,
+    [{id:'',time:'',self:false,name:'Luna#EUW',body:'Hola'}])
   state='MATCHMAKING'
   await executeValorant({action:'valPartyChatSend',a:' Hola '},session)
   assert.deepEqual(calls.at(-1),{path:'/chat/v6/messages',method:'POST',

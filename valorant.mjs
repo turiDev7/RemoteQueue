@@ -255,10 +255,11 @@ export async function executeValorant(command,sessionFactory=riotSession){
       return {ok:true}
     }
     const result=await local('/chat/v6/messages?cid='+encodeURIComponent(cid))
-    return {messages:(Array.isArray(result?.messages)?result.messages:[])
+    return {conversationId:cid,messages:(Array.isArray(result?.messages)?result.messages:[])
       .filter(m=>m.cid===cid && m.type==='groupchat' && typeof m.body==='string' && m.body.trim())
       .sort((a,b)=>Number(a.time)-Number(b.time)).slice(-50)
-      .map(m=>({name:m.game_name?(m.game_name+(m.game_tag?'#'+m.game_tag:'')):(m.name || 'Jugador'),body:m.body}))}
+      .map(m=>({id:m.id || '',time:m.time || '',self:m.puuid===id,
+        name:m.game_name?(m.game_name+(m.game_tag?'#'+m.game_tag:'')):(m.name || 'Jugador'),body:m.body}))}
   }
   const memberDetails=async players=>{
     const ids=players.filter(p=>safeId(p.Subject) && !(p.PlayerIdentity || p.Identity)?.Incognito)

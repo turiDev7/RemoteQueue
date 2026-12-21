@@ -119,14 +119,29 @@ public class MainActivity extends Activity {
     };
     private AlertDialog chatDialog;
     private PartyChatDialog partyChat;
-    @Override public void onStop(){if(partyChat!=null){partyChat.close();partyChat=null;}super.onStop();}
+    private ChatUnreadMonitor unread;
+    private TextView lobbyChatButton,draftChatButton;
+    private void updateChatBadges(){
+        ChatBadge.bind(lobbyChatButton,"Chat de la sala",unread.count("lobby"));
+        ChatBadge.bind(draftChatButton,"Champ Select Chat",unread.count("draft"));
+    }
+    private void selectChat(String channel){
+        unread.select(channel,(action,a,b)->{
+            Demo preview=demo;Bridge client=bridge;
+            if(preview!=null)return preview.send(action,a,b);
+            return client==null?null:client.send(action,a,b);
+        });
+    }
+    @Override public void onStart(){super.onStart();if(unread!=null)unread.resume();}
+    @Override public void onStop(){if(unread!=null)unread.pause();if(partyChat!=null){partyChat.close();partyChat=null;}super.onStop();}
     private void showPartyChat(){
         if(partyChat!=null)partyChat.close();
         Bridge client=bridge;
         Demo preview=demo;
         if(client==null && preview==null)return;
+        unread.opened("lobby");
         partyChat=new PartyChatDialog(this,(action,a,b)->preview!=null?
-            preview.send(action,a,b):client.send(action,a,b),false);
+            preview.send(action,a,b):client.send(action,a,b),false,()->unread.dismissed("lobby"));
     }
     private boolean readyWaiting;
     private TextView chatHistory;
@@ -147,6 +162,7 @@ public class MainActivity extends Activity {
 
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        unread=new ChatUnreadMonitor(this,"league",this::updateChatBadges);
         readWidgetIntent(getIntent());
         Language.init(this);
         try{artwork=new JSONObject(skinData());}catch(Exception e){artwork=new JSONObject();}
@@ -348,6 +364,7 @@ public class MainActivity extends Activity {
         chooseGame();
     }
     private void pairing() {
+        if(unread!=null)selectChat("");
         ConnectionMonitor.demo(false);
         demoSuspended=false;
         demoMenu=false;
@@ -648,6 +665,7 @@ public class MainActivity extends Activity {
         previous="";poll.run();
     }
     private void chooseGame(){
+        if(unread!=null)selectChat("");
         game="";
         autoAccept.setVisibility(View.GONE);
         timer.removeCallbacks(poll);
@@ -781,7 +799,7 @@ public class MainActivity extends Activity {
         if(chatDialog!=null && chatDialog.isShowing())timer.post(chatPoll);
     }
     public void onPause() { visible=false; ConnectionMonitor.unlisten(networkRetry); Bridge.pauseHeartbeat(); if(demo!=null)ConnectionMonitor.demo(false); QueueAlerts.inApp=false; if(updates!=null)updates.pause(); timer.removeCallbacks(checkConnection);timer.removeCallbacks(poll);timer.removeCallbacks(chatPoll);timer.removeCallbacks(retryConnection);timer.removeCallbacks(tickDraftClock);timer.removeCallbacks(tickPenalty); super.onPause(); }
-    public void onDestroy() { WidgetDemo.detach(demo);stopAlerts(); if(demo!=null)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE); timer.removeCallbacks(chatPoll); timer.removeCallbacks(tickPenalty); if(chatDialog!=null)chatDialog.dismiss(); if(penaltyDialog!=null)penaltyDialog.dismiss(); generation++; if(updates!=null)updates.close(); worker.shutdownNow(); super.onDestroy(); }
+    public void onDestroy() { if(unread!=null)unread.close(); WidgetDemo.detach(demo);stopAlerts(); if(demo!=null)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE); timer.removeCallbacks(chatPoll); timer.removeCallbacks(tickPenalty); if(chatDialog!=null)chatDialog.dismiss(); if(penaltyDialog!=null)penaltyDialog.dismiss(); generation++; if(updates!=null)updates.close(); worker.shutdownNow(); super.onDestroy(); }
 
     private void request(String action, Object a, Object b) {
         if (bridge == null && demo == null) return;
@@ -1300,6 +1318,7 @@ public class MainActivity extends Activity {
     }
     private void showChat(){
         if(chatDialog!=null && chatDialog.isShowing())return;
+        unread.opened("draft");
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16),dp(8),dp(16),0);
@@ -1318,7 +1337,7 @@ public class MainActivity extends Activity {
             .setPositiveButton(Language.t("Enviar"),null).show();
         chatDialog=dialog;
         dialog.setOnDismissListener(d->{
-            if(chatDialog==dialog){chatDialog=null;timer.removeCallbacks(chatPoll);}
+            if(chatDialog==dialog){chatDialog=null;timer.removeCallbacks(chatPoll);unread.dismissed("draft");}
         });
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String message=input.getText().toString().trim();
@@ -1563,6 +1582,10 @@ public class MainActivity extends Activity {
         dialog.show();Rift.skin(dialog);
     }
     private void render(JSONObject state) {
+        lobbyChatButton=null;draftChatButton=null;
+        String chatPhase=state.optString("phase");
+        selectChat(chatPhase.equals("Lobby") || chatPhase.equals("Matchmaking")?"lobby":
+            chatPhase.equals("ChampSelect")?"draft":"");
         if(demo==null)ConnectionWidget.publish(this,ConnectionWidget.LOL,state.optString("phase"),state.optInt("queue",0));
         autoAccept.setVisibility(View.VISIBLE);
         penaltyNotice=null;
@@ -1617,7 +1640,7 @@ public class MainActivity extends Activity {
                 for(int i=0;members!=null && i<members.length();i++)member(members.optJSONObject(i),group[mode]==0 && queues[mode]!=480);
                 dock.setBackgroundColor(0xff06141d);
                 lobbyActions();
-                button("Chat de la sala",this::showPartyChat);
+                lobbyChatButton=button("Chat de la sala",this::showPartyChat);updateChatBadges();
                 LinearLayout ornament=new LinearLayout(this);ornament.setGravity(Gravity.CENTER_VERTICAL);
                 ornament.addView(new MenuAccent(this,Rift.GOLD,false),new LinearLayout.LayoutParams(0,dp(8),1));
                 ornament.addView(new MenuAccent(this,Rift.GOLD,true),dp(14),dp(14));
@@ -1647,7 +1670,7 @@ public class MainActivity extends Activity {
                 status.setText(Language.t(phase.equals("ReadyCheck")?"Partida encontrada":"Buscando partida"));
                 section(modes[mode]);
                 if(phase.equals("Matchmaking")){
-                    button("Chat de la sala",this::showPartyChat);
+                    lobbyChatButton=button("Chat de la sala",this::showPartyChat);updateChatBadges();
                     if(queueStart>0){
                         queueClock=new Chronometer(this);
                         queueClock.setBase(queueStart);queueClock.setTextSize(40);queueClock.setGravity(Gravity.CENTER);
@@ -1700,8 +1723,10 @@ public class MainActivity extends Activity {
                     .setPositiveButton(Language.t("Salir"),(d,i)->request("dodge",null,null))
                     .setNegativeButton(Language.t("Volver"),null).show());
                 LinearLayout tools=new LinearLayout(this);
-                tools.addView(draftControl("Champ Select Chat",Rift.GOLD,this::showChat),new LinearLayout.LayoutParams(0,dp(36),1));
-                tools.addView(draftControl("Dodge",Rift.GOLD,dodge),new LinearLayout.LayoutParams(0,dp(36),1));
+                draftChatButton=draftControl("Champ Select Chat",Rift.GOLD,this::showChat);
+                updateChatBadges();
+                tools.addView(draftChatButton,new LinearLayout.LayoutParams(0,dp(36),1.4f));
+                tools.addView(draftControl("Dodge",Rift.GOLD,dodge),new LinearLayout.LayoutParams(0,dp(36),0.6f));
                 add(tools);
                 draft(state);
                 break;

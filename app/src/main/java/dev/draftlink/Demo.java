@@ -38,6 +38,7 @@ final class Demo {
     private int guestLeader=-1;
     private final JSONArray chat=new JSONArray();
     private final JSONArray lobbyChat=new JSONArray().put(new JSONObject().put("name","Luna#EUW").put("body","¡Hola!"));
+    private DemoChatReplies chatReplies;
     private final JSONObject catalog,skins;
     private final JSONArray pages=new JSONArray(),invites=new JSONArray();
 
@@ -47,6 +48,7 @@ final class Demo {
     }
     Demo(String sample,String roster,String classicRoster,java.util.function.LongSupplier clock) throws JSONException {
         this.clock=clock;
+        chatReplies=new DemoChatReplies(clock);
         catalog=new JSONObject(sample);skins=new JSONObject(roster);
         classic=new JSONObject(classicRoster);
         quickSlots.put(new JSONObject().put("championId",103).put("positionPreference","MIDDLE").put("skinId",103000).put("spell1",14).put("spell2",4));
@@ -254,13 +256,16 @@ final class Demo {
                 if(action.equals("lobbyChatSend")){
                     if(!(a instanceof String) || ((String)a).trim().isEmpty() || ((String)a).length()>400)
                         return new JSONObject().put("error","Mensaje inválido");
-                    lobbyChat.put(new JSONObject().put("name",Language.t("Tú")).put("body",((String)a).trim()));
+                    lobbyChat.put(new JSONObject().put("self",true).put("name",Language.t("Tú")).put("body",((String)a).trim()));
+                    chatReplies.schedule(lobbyChat);
                     return new JSONObject().put("ok",true);
                 }
-                return new JSONObject().put("messages",lobbyChat);
-            case "chat":return new JSONObject().put("messages",chat);
+                chatReplies.update(lobbyChat);
+                return new JSONObject().put("conversationId","demo-lobby").put("messages",lobbyChat);
+            case "chat":chatReplies.update(chat);return new JSONObject().put("conversationId","demo-draft").put("messages",chat);
             case "chatSend":
-                chat.put(new JSONObject().put("name",Language.t("Tú")).put("body",String.valueOf(a)));break;
+                chat.put(new JSONObject().put("self",true).put("name",Language.t("Tú")).put("body",String.valueOf(a)));
+                chatReplies.schedule(chat);break;
             case "position":case "order":
                 boolean role=action.equals("position");
                 int target=(Integer)a-(role?100:200);

@@ -406,13 +406,17 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     if(room.lastMessage?.body && !history.some(m=>m.id && m.id===room.lastMessage.id))history.push(room.lastMessage)
     const lobbyRoom=await get(lobby).catch(()=>null)
     const members=Array.isArray(lobbyRoom?.members)?lobbyRoom.members:[]
-    return {messages:history.filter(m=>m && typeof m.body==='string' && m.body.trim() &&
+    const self=lobbyRoom?.localMember || members.find(p=>p.isLocalMember)
+    return {conversationId:room.id,messages:history.filter(m=>m && typeof m.body==='string' && m.body.trim() &&
       !['system','error','notice'].includes(String(m.type || '').toLowerCase()))
       .sort((a,b)=>String(a.timestamp || '').localeCompare(String(b.timestamp || ''))).slice(-50)
       .map(m=>{
         const member=members.find(p=>(m.fromPuuid && p.puuid===m.fromPuuid) ||
           (m.fromSummonerId && String(p.summonerId)===String(m.fromSummonerId)))
-        return {name:m.fromSummonerName || m.fromName || member?.gameName || member?.summonerName ||
+        return {id:m.id || '',time:m.timestamp || '',self:!!(member?.isLocalMember || (self &&
+          ((m.fromPuuid && m.fromPuuid===self.puuid) ||
+           (m.fromSummonerId && String(m.fromSummonerId)===String(self.summonerId))))),
+          name:m.fromSummonerName || m.fromName || member?.gameName || member?.summonerName ||
           (member?.isLocalMember?'Tú':'Jugador'),body:m.body}
       })}
   }
@@ -775,13 +779,14 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         (m.fromSummonerId && String(m.fromSummonerId)===String(localPlayer.summonerId)))
       chatCache.sent=chatCache.sent.filter(s=>Date.now()-s.time<30000 &&
         !history.some(m=>m && isLocal(m) && m.body===s.body && Date.parse(m.timestamp)>=s.time-5000))
-      for(const s of chatCache.sent)history.push({body:s.body,fromName:'Tú',timestamp:new Date(s.time).toISOString()})
-      return {messages:history.filter(m=>m && !['system','error','notice'].includes(String(m.type || '').toLowerCase()) && typeof m.body==='string' && m.body.trim())
+      for(const s of chatCache.sent)history.push({id:'local:'+s.time,self:true,body:s.body,fromName:'Tú',timestamp:new Date(s.time).toISOString()})
+      return {conversationId:path,messages:history.filter(m=>m && !['system','error','notice'].includes(String(m.type || '').toLowerCase()) && typeof m.body==='string' && m.body.trim())
         .sort((a,b)=>String(a.timestamp || '').localeCompare(String(b.timestamp || '')))
         .slice(-30).map(m=>{
           const player=players.find(p=>(m.fromSummonerId && String(p.summonerId)===String(m.fromSummonerId)) ||
             (m.fromPuuid && p.puuid===m.fromPuuid) || (m.fromObfuscatedPuuid && p.obfuscatedPuuid===m.fromObfuscatedPuuid))
-          return {name:m.fromSummonerName || m.fromName || player?.gameName || player?.summonerName ||
+          return {id:m.id || '',time:m.timestamp || '',self:!!(m.self || isLocal(m)),
+            name:m.fromSummonerName || m.fromName || player?.gameName || player?.summonerName ||
             (player && player.nameVisibilityType!=='HIDDEN' ? 'Jugador '+(player.cellId+1) : 'Jugador'),body:m.body}
         })}
     }

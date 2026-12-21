@@ -26,14 +26,19 @@ public final class ValorantActivity extends Activity {
     private Bridge bridge;
     private ValorantDemo demo;
     private PartyChatDialog partyChat;
-    @Override public void onStop(){if(partyChat!=null){partyChat.close();partyChat=null;}super.onStop();}
+    private ChatUnreadMonitor unread;
+    private TextView lobbyChatButton;
+    private void updateChatBadge(){ChatBadge.bind(lobbyChatButton,"Chat de la sala",unread.count("valorant"));}
+    @Override public void onStart(){super.onStart();if(unread!=null)unread.resume();}
+    @Override public void onStop(){if(unread!=null)unread.pause();if(partyChat!=null){partyChat.close();partyChat=null;}super.onStop();}
     private void showPartyChat(){
         if(partyChat!=null)partyChat.close();
         Bridge client=bridge;
         ValorantDemo preview=demo;
         if(client==null && preview==null)return;
+        unread.opened("valorant");
         partyChat=new PartyChatDialog(this,(action,a,b)->preview!=null?
-            preview.send(action,a,b):client.send(action,a,b),true);
+            preview.send(action,a,b):client.send(action,a,b),true,()->unread.dismissed("valorant"));
     }
     private InGameHistory inGameHistory;
     private boolean active,busy;
@@ -67,6 +72,7 @@ public final class ValorantActivity extends Activity {
     private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        unread=new ChatUnreadMonitor(this,"valorant",this::updateChatBadge);
         if(getIntent().getBooleanExtra("demo",false)){
             try(BufferedReader in=new BufferedReader(new InputStreamReader(getAssets().open("valorant/catalog.json"),"UTF-8"))){
                 StringBuilder json=new StringBuilder();String line;
@@ -112,7 +118,7 @@ public final class ValorantActivity extends Activity {
     }
     @Override public void onResume(){super.onResume();active=true;if(updates!=null)updates.resume();if(demoSuspended)return;if(bridge!=null)Bridge.startHeartbeat(bridge);if(demo!=null)ConnectionMonitor.demo(true);timer.post(tick);timer.post(clockTick);}
     @Override public void onPause(){active=false;if(updates!=null)updates.pause();Bridge.pauseHeartbeat();if(demo!=null)ConnectionMonitor.demo(false);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);super.onPause();}
-    @Override public void onDestroy(){if(updates!=null)updates.close();WidgetDemo.detach(demo);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);worker.shutdownNow();images.shutdownNow();super.onDestroy();}
+    @Override public void onDestroy(){if(unread!=null)unread.close();if(updates!=null)updates.close();WidgetDemo.detach(demo);timer.removeCallbacks(tick);timer.removeCallbacks(clockTick);worker.shutdownNow();images.shutdownNow();super.onDestroy();}
     private void checkLobbyUpdates(){
         if(updates==null){updates=new UpdateUi(this);updates.resume();}
         updates.checkFromLobby(bridge);
@@ -283,13 +289,13 @@ public final class ValorantActivity extends Activity {
         t.setPadding(0,dp(5),0,dp(5));panel.addView(t);return t;
     }
     private void gap(int height){panel.addView(new View(this),-1,dp(height));}
-    private void action(String text,boolean primary,Runnable run){
+    private TextView action(String text,boolean primary,Runnable run){
         TextView t=Rift.text(this,Language.t(text),16,primary?ValorantStyle.BASE:ValorantStyle.WHITE);
         t.setTypeface(Typeface.DEFAULT_BOLD);t.setGravity(Gravity.CENTER);
         t.setBackground(ValorantStyle.frame(primary?ValorantStyle.RED:ValorantStyle.PANEL,
             primary?ValorantStyle.RED:ValorantStyle.LINE,dp(8)));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(8);
-        panel.addView(t,lp);t.setOnClickListener(v->run.run());
+        panel.addView(t,lp);t.setOnClickListener(v->run.run());return t;
     }
     private void secondaryPair(String first,Runnable a,String second,Runnable b){
         LinearLayout row=new LinearLayout(this);panel.addView(row);
@@ -382,6 +388,13 @@ public final class ValorantActivity extends Activity {
         }
     }
     private void render(JSONObject data){
+        lobbyChatButton=null;
+        String chatPhase=data.optString("phase");
+        unread.select(chatPhase.equals("lobby") || chatPhase.equals("queue")?"valorant":"",(action,a,b)->{
+            ValorantDemo preview=demo;Bridge client=bridge;
+            if(preview!=null)return preview.send(action,a,b);
+            return client==null?null:client.send(action,a,b);
+        });
         WidgetSummary.rememberMode(this,data.optString("queue"));
         if(demo==null)ConnectionWidget.publish(this,ConnectionWidget.VAL,data.optString("phase"),0);
         last=data;panel.removeAllViews();clockText=null;
@@ -414,7 +427,7 @@ public final class ValorantActivity extends Activity {
             radar.addView(clockText,new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER));
             panel.addView(new QueueRankCard(this,true,demo!=null,bridge,0),-1,-2);
             action("Cancelar búsqueda",false,()->send("valCancel",null,null,null));
-            action("Chat de la sala",false,this::showPartyChat);
+            lobbyChatButton=action("Chat de la sala",false,this::showPartyChat);updateChatBadge();
             action(Language.t("Avisos en segundo plano")+" · "+Language.t(backgroundAlertsEnabled()?"Activados":"Desactivados"),false,this::backgroundAlertSettings);
             action("Historial y rango",false,()->HistoryActivity.openQueue(this,true,demo));
             action("Colección de aspectos",false,this::collection);
@@ -433,7 +446,7 @@ public final class ValorantActivity extends Activity {
             if(demo!=null && data.has("invited"))heading(Language.t("Invitación de ")+data.optString("invited"),14,ValorantStyle.MUTED);
             action(played?"Jugar de nuevo":"Buscar partida",true,this::searchWithAlerts);
             secondaryPair("Invitar amigos",this::invite,"Colección de aspectos",this::collection);
-            action("Chat de la sala",false,this::showPartyChat);
+            lobbyChatButton=action("Chat de la sala",false,this::showPartyChat);updateChatBadge();
         }
         backLink();
         if(phase.equals("lobby"))action("Historial y rango",false,()->HistoryActivity.open(this,true,demo!=null));

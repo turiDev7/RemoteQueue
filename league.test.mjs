@@ -14,7 +14,7 @@ test('lobby chat uses only the lobby conversation during lobby and matchmaking',
       return method==='POST'?{}:{messages:[{fromName:'Luna',body:'Hola'},{type:'system',body:'notice'}]}
     throw Error('Unexpected request')
   }
-  assert.deepEqual((await execute(api,{action:'lobbyChat'})).messages,[{name:'Luna',body:'Hola'}])
+  assert.deepEqual((await execute(api,{action:'lobbyChat'})).messages,[{id:'',time:'',self:false,name:'Luna',body:'Hola'}])
   phase='Matchmaking'
   await execute(api,{action:'lobbyChatSend',a:' Hola '})
   assert.deepEqual(calls.at(-1).body,{body:'Hola',type:'chat'})
@@ -729,8 +729,9 @@ test('read team messages from the active conversation in chronological order',as
       {type:'chat',body:'Primero',fromName:'Yo',timestamp:'2026-01'},
       {type:'system',body:'Aviso'}]}
   }
-  assert.deepEqual(await execute(api,{action:'chat'}),{messages:[
-    {name:'Yo',body:'Primero'},{name:'Aliado',body:'Segundo'}]})
+  assert.deepEqual(await execute(api,{action:'chat'}),{conversationId:'/lol-chat/v1/conversations/active/messages',messages:[
+    {id:'',time:'2026-01',self:false,name:'Yo',body:'Primero'},
+    {id:'',time:'2026-02',self:false,name:'Aliado',body:'Segundo'}]})
 })
 
 test('show sent messages while the client history catches up and accept group chat messages',async()=>{
