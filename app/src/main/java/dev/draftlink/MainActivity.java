@@ -65,7 +65,6 @@ public class MainActivity extends Activity {
     private boolean demoSuspended;
     private String widgetGame="";
     private boolean demoMenu, valorantPreview;
-    private boolean demoBackgroundAlerts;
     private JSONObject catalog;
     private JSONObject referenceCatalog=new JSONObject();
     private long catalogRetryAt;
@@ -475,7 +474,6 @@ public class MainActivity extends Activity {
                     demo=new Demo(reader.readLine(),artwork.toString(),assetLine("classic-roster.json"));
                     WidgetDemo.attach(this,demo);
                     ConnectionMonitor.demo(true);
-                    demoBackgroundAlerts=false;
                     autoAccept.setChecked(false);
                     autoAccept.setVisibility(View.VISIBLE);
                     poll.run();
@@ -495,7 +493,7 @@ public class MainActivity extends Activity {
         if(n==7 && grants.length>0 && grants[0]==0) scan();
         else if(n==12){if(updates!=null)updates.permissionResult();}
         else if(n==19){
-            if(grants.length>0 && grants[0]==0 && demo!=null){demoBackgroundAlerts=true;WidgetDemo.leagueAlerts(true);previous="";}
+            if(grants.length>0 && grants[0]==0 && demo!=null){WidgetDemo.leagueAlerts(true);previous="";}
             else if(grants.length>0 && grants[0]==0 && game.equals("lol") && bridge!=null)enableBackgroundAlerts();
             else Rift.skin(new AlertDialog.Builder(this).setTitle(Language.t("Permiso de notificaciones"))
                 .setMessage(Language.t("Permite las notificaciones para recibir los avisos de partida."))
@@ -508,7 +506,7 @@ public class MainActivity extends Activity {
         }
         else if(n==20){
             if(grants.length>0 && grants[0]==0){
-                if(demo!=null){demoBackgroundAlerts=true;WidgetDemo.leagueAlerts(true);}
+                if(demo!=null){WidgetDemo.leagueAlerts(true);}
                 else enableBackgroundAlerts();
             }
             else{
@@ -725,52 +723,50 @@ public class MainActivity extends Activity {
         previous="";
     }
     private void searchWithAlerts(){
-        if(demo!=null?!demoBackgroundAlerts:!QueueAlerts.backgroundEnabled(this)){
+        if(!backgroundAlertsEnabled()){
             if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);return;
             }
-            if(demo!=null){demoBackgroundAlerts=true;WidgetDemo.leagueAlerts(true);}
+            if(demo!=null){WidgetDemo.leagueAlerts(true);}
             else enableBackgroundAlerts();
         }
         request("search",null,null);
     }
 
     private void backgroundAlertSettings(){
-        boolean enabled=demo!=null?demoBackgroundAlerts:QueueAlerts.backgroundEnabled(this);
+        boolean enabled=backgroundAlertsEnabled();
         AlertDialog.Builder dialog=new AlertDialog.Builder(this)
             .setTitle(Language.t("Avisos en segundo plano"))
             .setMessage(Language.t("Recibe avisos de partida y selección de campeón mientras Android mantenga la app activa. El sistema puede suspender los avisos en segundo plano.")+
                 (demo!=null?"\n\n"+Language.t("Demo · Acción simulada"):""))
-            .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->{
-                previous="";
-                if(demo!=null){
-                    if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19);return;
-                    }
-                    demoBackgroundAlerts=!enabled;
-                    WidgetDemo.leagueAlerts(!enabled);
-                    if(enabled)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE);
-                    return;
-                }
-                if(enabled){
-                    QueueAlerts.setBackgroundEnabled(this,false);QueueAlerts.stopBackground(this);return;
-                }
-                if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19);return;
-                }
-                enableBackgroundAlerts();
-            }).setNegativeButton(Language.t("Cancelar"),null);
+            .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->toggleBackgroundAlerts())
+            .setNegativeButton(Language.t("Cancelar"),null);
         if(demo==null)dialog.setNeutralButton(Language.t("Ajustes de batería"),(d,w)->{
             try{startActivity(new android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
             catch(android.content.ActivityNotFoundException ignored){}
         });
         Rift.skin(dialog.show());
     }
+    private boolean backgroundAlertsEnabled(){
+        return demo!=null?WidgetDemo.leagueAlerts():QueueAlerts.backgroundEnabled(this);
+    }
+    private void toggleBackgroundAlerts(){
+        boolean enabled=backgroundAlertsEnabled();
+        previous="";
+        if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19);return;
+        }
+        if(demo!=null){
+            WidgetDemo.leagueAlerts(!enabled);
+            if(enabled)QueueAlerts.demoNotice(this,LeagueAlertPhase.Kind.NONE);
+        }else if(enabled){
+            QueueAlerts.setBackgroundEnabled(this,false);QueueAlerts.stopBackground(this);
+        }else enableBackgroundAlerts();
+        ConnectionWidget.updateAll(this);
+    }
     private void backgroundAlertControl(){
-        TextView background=Rift.text(this,Language.t("Avisos en segundo plano")+" · "+
-            Language.t((demo!=null?demoBackgroundAlerts:QueueAlerts.backgroundEnabled(this))?"Activados":"Desactivados"),13,Rift.GOLD);
-        background.setGravity(Gravity.CENTER);background.setPadding(0,dp(4),0,dp(8));
-        background.setOnClickListener(v->backgroundAlertSettings());add(background);
+        add(new AlertControls(this,false,this::backgroundAlertsEnabled,this::toggleBackgroundAlerts,
+            ()->AlertControls.toggleSound(this),this::backgroundAlertSettings));
     }
     public void onResume() {
         super.onResume();visible=true;QueueAlerts.inApp=true;

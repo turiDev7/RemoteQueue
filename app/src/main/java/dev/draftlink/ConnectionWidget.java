@@ -36,10 +36,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
             textSize(11,width,height),metrics));
         float available=Math.max(0,(width-26)/4f)*metrics.density;
         String full=Language.t("Notificaciones"),shortLabel=Language.t("Avisos");
-        String dot=enabled?" ●":" ○";
+        String dot=enabled?" ✓":" ×";
         if(paint.measureText(full+dot)<=available)return full+dot;
-        if(paint.measureText(full)<=available)return full;
-        return shortLabel+(width<210?"":dot);
+        return shortLabel+dot;
     }
     private static void sizeSummaryText(RemoteViews view,int width,int height){
         int unit=android.util.TypedValue.COMPLEX_UNIT_SP;
@@ -224,7 +223,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
             }
             if(height<115)view.setViewVisibility(R.id.widget_mode,View.GONE);
             view.setTextViewText(R.id.widget_alerts,alertsLabel(context,width,height,WidgetSummary.alerts(context,game)));
-            view.setContentDescription(R.id.widget_alerts,Language.t("Avisos en segundo plano"));
+            view.setContentDescription(R.id.widget_alerts,Language.t("Notificaciones")+" · "+
+                Language.t(WidgetSummary.alerts(context,game)?"Activados":"Desactivados"));
             view.setTextViewText(R.id.widget_change_mode,Language.t("Modo")+" ▾");
             view.setTextViewText(R.id.widget_invite,"＋ "+Language.t("Invitar"));
             view.setViewVisibility(R.id.widget_lobby_actions,!disconnected?View.VISIBLE:View.GONE);

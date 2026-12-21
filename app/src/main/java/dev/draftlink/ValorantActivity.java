@@ -223,15 +223,22 @@ public final class ValorantActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(Language.t("Avisos en segundo plano"))
             .setMessage(Language.t("Recibe avisos de partida cuando la app esté en segundo plano.")+
                 (demo!=null?"\n\n"+Language.t("Demo · Acción simulada"):""))
-            .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->{
-                if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},85);return;
-                }
-                if(!enabled && !getSystemService(NotificationManager.class).areNotificationsEnabled()){
-                    Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();return;
-                }
-                setBackgroundAlerts(!enabled);
-            }).setNegativeButton(Language.t("Cancelar"),null).show();
+            .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->toggleBackgroundAlerts())
+            .setNegativeButton(Language.t("Cancelar"),null).show();
+    }
+    private void toggleBackgroundAlerts(){
+        boolean enabled=backgroundAlertsEnabled();
+        if(!enabled && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},85);return;
+        }
+        if(!enabled && !getSystemService(NotificationManager.class).areNotificationsEnabled()){
+            Toast.makeText(this,Language.t("Permite las notificaciones para recibir los avisos de partida."),Toast.LENGTH_LONG).show();return;
+        }
+        setBackgroundAlerts(!enabled);ConnectionWidget.updateAll(this);
+    }
+    private void alertControls(){
+        panel.addView(new AlertControls(this,true,this::backgroundAlertsEnabled,this::toggleBackgroundAlerts,
+            ()->AlertControls.toggleSound(this),this::backgroundAlertSettings),-1,-2);
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
@@ -428,12 +435,13 @@ public final class ValorantActivity extends Activity {
             panel.addView(new QueueRankCard(this,true,demo!=null,bridge,0),-1,-2);
             action("Cancelar búsqueda",false,()->send("valCancel",null,null,null));
             lobbyChatButton=action("Chat de la sala",false,this::showPartyChat);updateChatBadge();
-            action(Language.t("Avisos en segundo plano")+" · "+Language.t(backgroundAlertsEnabled()?"Activados":"Desactivados"),false,this::backgroundAlertSettings);
+            alertControls();
             action("Historial y rango",false,()->HistoryActivity.openQueue(this,true,demo));
             action("Colección de aspectos",false,this::collection);
             if(demo==null)action("Ajustar aviso permanente",false,()->ValorantAlerts.watchNotificationSettings(this));
         }else{
             info.setText(Language.t("Organiza tu equipo y busca partida."));
+            alertControls();
             JSONArray queues=data.optJSONArray("queues");
             TextView mode=tileText(Language.t("Modo de juego")+"  ·  "+modeName(data.optString("queue"))+"  ▾",16,ValorantStyle.WHITE);
             mode.setPadding(dp(12),0,dp(12),0);mode.setGravity(Gravity.CENTER_VERTICAL);
