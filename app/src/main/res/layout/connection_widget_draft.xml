@@ -21,7 +21,7 @@
         android:scaleType="fitStart" android:visibility="gone"/>
     <ImageView android:id="@+id/widget_draft_board" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:scaleType="fitCenter" android:importantForAccessibility="yes"/>
-    <LinearLayout android:id="@+id/widget_draft_tools" android:layout_width="match_parent" android:layout_height="22dp"
+    <LinearLayout android:id="@+id/widget_draft_tools" android:layout_width="match_parent" android:layout_height="28dp"
         android:orientation="horizontal" android:visibility="gone">
         <TextView android:id="@+id/widget_runes" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:gravity="center" android:textColor="#E6C681" android:textSize="11sp"
@@ -29,6 +29,9 @@
         <TextView android:id="@+id/widget_swaps" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:layout_marginStart="3dp" android:gravity="center" android:textColor="#E6C681" android:textSize="11sp"
             android:background="@drawable/widget_secondary_background"/>
+        <TextView android:id="@+id/widget_skins" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:layout_marginStart="3dp" android:gravity="center" android:textColor="#E6C681" android:textSize="11sp"
+            android:background="@drawable/widget_secondary_background" android:visibility="gone"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="27dp" android:orientation="horizontal">
         <TextView android:id="@id/widget_primary" android:layout_width="0dp" android:layout_height="match_parent"

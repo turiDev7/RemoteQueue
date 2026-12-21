@@ -45,6 +45,7 @@ public final class WidgetControlsActivity extends Activity {
         if("draftChoose".equals(control) && !val){loadChampions();return;}
         if("draftBoard".equals(control) && !val){showDraftBoard();return;}
         if("runes".equals(control) && !val){loadRunes();return;}
+        if("skins".equals(control) && !val){loadSkins();return;}
         if("swaps".equals(control) && !val){loadSwaps();return;}
         if(val && "more".equals(control)){valorantMenu();return;}
         if(val && "valChoose".equals(control)){loadValorantAgents("");return;}
@@ -54,6 +55,47 @@ public final class WidgetControlsActivity extends Activity {
         load(control);
     }
     private interface DataAction {void show(JSONObject data);}
+    private void loadSkins(){
+        data("state",null,state->{
+            int champion=state.optInt("locked");
+            if(!state.optString("phase").equals("ChampSelect") || champion<=0){failure();return;}
+            data("skins",champion,result->{
+                JSONArray list=result.optJSONArray("skins");
+                ArrayList<JSONObject> skins=new ArrayList<>();
+                for(int i=0;list!=null && i<list.length();i++){
+                    JSONObject skin=list.optJSONObject(i);
+                    if(skin!=null && skin.optBoolean("available",true))skins.add(skin);
+                }
+                if(skins.isEmpty()){failure();return;}
+                String[] names=new String[skins.size()];
+                for(int i=0;i<names.length;i++)names[i]=skins.get(i).optString("name");
+                closeOnCancel(new AlertDialog.Builder(this).setTitle(Language.t("Aspectos"))
+                    .setItems(names,(d,i)->chooseSkin(skins.get(i),champion,state.optInt("skin")))
+                    .setNegativeButton(Language.t("Cerrar"),(d,w)->finish()).create());
+            });
+        });
+    }
+    private void chooseSkin(JSONObject skin,int champion,int selected){
+        int base=skin.optInt("id");
+        ArrayList<Integer> ids=new ArrayList<>();
+        ArrayList<String> names=new ArrayList<>();
+        ids.add(base);names.add(skin.optString("name"));
+        JSONArray colors=skin.optJSONArray("chromas");
+        for(int i=0;colors!=null && i<colors.length();i++){
+            JSONObject color=colors.optJSONObject(i);
+            if(color!=null && color.optBoolean("available")){
+                ids.add(color.optInt("id"));names.add(color.optString("name"));
+            }
+        }
+        // The client only accepts a chroma for the currently equipped skin.
+        if(ids.size()>1 && ids.contains(selected)){
+            closeOnCancel(new AlertDialog.Builder(this).setTitle(Language.t("Chromas"))
+                .setSingleChoiceItems(names.toArray(new String[0]),ids.indexOf(selected),(d,i)->{
+                    d.dismiss();int id=ids.get(i);
+                    execute(()->WidgetSummary.read(this,game,"skin",id,champion));
+                }).setNegativeButton(Language.t("Cerrar"),(d,w)->finish()).create());
+        }else execute(()->WidgetSummary.read(this,game,"skin",base,champion));
+    }
     private void data(String command,Object arg,DataAction action){
         worker.execute(()->{
             try{

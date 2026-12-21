@@ -210,12 +210,15 @@ export function widgetDraftSnapshot(phase,session){
   const banDone=actions.some(a=>a.actorCellId===local && a.type==='ban' && a.completed)
   const pickDone=actions.some(a=>a.actorCellId===local && a.type==='pick' && a.completed)
   const intent=!pickDone && (session.timer?.phase==='PLANNING' || (!current && banDone))
+  const self=session.myTeam?.find(p=>p.cellId===local)
+  const locked=self?.championId>0 && (pickDone || session.timer?.phase==='FINALIZATION' ||
+    !actions.some(a=>a.actorCellId===local && a.type==='pick'))
   const members=team=>(team || []).map(p=>{
     const pick=actions.find(a=>a.actorCellId===p.cellId && a.type==='pick' && !a.completed)
     return {cellId:p.cellId,championId:p.championId || pick?.championId || p.championPickIntent || 0,
       assignedPosition:p.assignedPosition || ''}
   })
-  return {phase,localCell:local,turn:intent?'intent':current?.type || '',actionId:intent?-1:current?.id ?? -1,
+  return {phase,localCell:local,...(locked?{locked:self.championId}:{}),turn:intent?'intent':current?.type || '',actionId:intent?-1:current?.id ?? -1,
     hover:intent?(pendingPick?.champion || session.myTeam?.find(p=>p.cellId===local)?.championPickIntent || 0):current?.championId || 0,
     team:members(session.myTeam),enemy:members(session.theirTeam),banTeams:draftBans(session,actions),
     activeActions:draftProgress(session,actions).activeActions,pickOrder:draftPickOrder(session),

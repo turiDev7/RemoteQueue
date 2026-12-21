@@ -147,10 +147,21 @@ final class Picker {
         return false;
     }
     private static final LruCache<Integer,Bitmap> chromaCache=new LruCache<>(32);
+    static void equippedIcon(ImageView image,JSONArray art,int champion,int base,int selected,boolean chroma,Bridge client){
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setImageBitmap(Rift.icon(image.getContext(),"champion",champion));
+        if(chroma && selected>0 && base>0 && selected!=base){
+            chromaImage(image,null,champion,selected,client);return;
+        }
+        for(int i=0;art!=null && i<art.length();i++){
+            JSONObject entry=art.optJSONObject(i);
+            if(entry!=null && entry.optInt("id")==base){banner(image,entry.optString("art"),champion);return;}
+        }
+    }
     private static void chromaImage(ImageView image,TextView placeholder,int champion,int id,Bridge client){
         image.setTag(id);
         Bitmap cached=chromaCache.get(id);
-        if(cached!=null){image.setImageBitmap(cached);placeholder.setVisibility(View.GONE);return;}
+        if(cached!=null){image.setImageBitmap(cached);if(placeholder!=null)placeholder.setVisibility(View.GONE);return;}
         images.execute(()->{
             try{
                 Bitmap bitmap=null;
@@ -167,7 +178,7 @@ final class Picker {
                     Bitmap loaded=bitmap;
                     image.post(()->{
                         if(Integer.valueOf(id).equals(image.getTag())){
-                            image.setImageBitmap(loaded);placeholder.setVisibility(View.GONE);
+                            image.setImageBitmap(loaded);if(placeholder!=null)placeholder.setVisibility(View.GONE);
                         }
                     });
                 }

@@ -1848,19 +1848,33 @@ public class MainActivity extends Activity {
         draftDock(state,champs,turn,id);
         int locked=state.optInt("locked");
         if(locked>0){
-            String name=Picker.name(artwork.optJSONArray(String.valueOf(locked)),state.optInt("skinBase",state.optInt("skin")));
+            int selected=state.optInt("skin"),base=state.optInt("skinBase",selected);
+            if(selected<=0)selected=locked*1000;
+            if(base<=0)base=locked*1000;
+            JSONArray art=artwork.optJSONArray(String.valueOf(locked));
+            String name=Picker.name(art,base);
             LinearLayout cosmetics=new LinearLayout(this);
-            TextView skins=draftControl("Aspectos",Rift.GOLD,()->request("skins",locked,null));
-            skins.setContentDescription(Language.t("Aspectos")+" · "+(name.startsWith("#")?Picker.name(champs,locked):name));
-            cosmetics.addView(skins,new LinearLayout.LayoutParams(0,dp(36),1));
+            View skins=cosmeticControl("Aspectos",name,art,locked,base,selected,false,()->request("skins",locked,null));
+            cosmetics.addView(skins,new LinearLayout.LayoutParams(0,dp(38),1));
             if(state.optBoolean("canChooseChroma")){
-                TextView chroma=draftControl("Croma",Rift.GOLD,()->request("skins",locked,true));
-                chroma.setContentDescription(Language.t("Cambiar croma del aspecto equipado"));
-                cosmetics.addView(chroma,new LinearLayout.LayoutParams(0,dp(36),1));
+                View chroma=cosmeticControl("Croma",name,art,locked,base,selected,true,()->request("skins",locked,true));
+                cosmetics.addView(chroma,new LinearLayout.LayoutParams(0,dp(38),1));
             }
             add(cosmetics);
         }
         draftRoster(state,champs);
+    }
+    private View cosmeticControl(String label,String name,JSONArray art,int champion,int base,int selected,
+                                 boolean chroma,Runnable action){
+        LinearLayout button=new LinearLayout(this);
+        button.setGravity(Gravity.CENTER);button.setBackground(ConnectionStyle.background(this,false));
+        ImageView icon=new ImageView(this);
+        Picker.equippedIcon(icon,art,champion,base,selected,chroma,demo==null?bridge:null);
+        button.addView(icon,dp(30),dp(30));
+        TextView text=Rift.text(this,label,13,Rift.GOLD);
+        text.setPadding(dp(6),0,dp(4),0);text.setSingleLine();button.addView(text);
+        button.setContentDescription(Language.t(label)+(name.startsWith("#")?"":" · "+name));
+        button.setOnClickListener(v->action.run());return button;
     }
     private JSONObject draftCatalog(){return catalog!=null?catalog:referenceCatalog;}
     private void openDraftPicker(String turn,int id){

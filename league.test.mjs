@@ -75,6 +75,10 @@ test('widget draft reports visible picks, bans and the local turn',()=>{
   assert.deepEqual(data.positionSwaps,[{id:101,cellId:1,state:'RECEIVED'}])
   assert.deepEqual(data.pickOrderSwaps,[{id:201,cellId:1,state:'AVAILABLE'}])
   assert.equal(data.banTeams.ally[0].championId,30);assert.equal(data.banTeams.enemy[0].championId,22)
+  assert.equal(data.locked,undefined)
+  session.myTeam[0].championId=99
+  session.actions[1][0].completed=true
+  assert.equal(widgetDraftSnapshot('ChampSelect',session).locked,99)
   assert.deepEqual(widgetDraftSnapshot('Lobby',null),{phase:'Lobby'})
 })
 

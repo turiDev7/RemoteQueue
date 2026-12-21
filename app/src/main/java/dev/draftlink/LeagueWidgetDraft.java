@@ -18,6 +18,7 @@ final class LeagueWidgetDraft {
     private static volatile String turn="";
     private static volatile int hover;
     private static volatile int actionId;
+    private static volatile int locked;
     private static volatile int localRole=-1;
     private static volatile int incomingSwaps;
     private static volatile String selectedName="";
@@ -35,13 +36,14 @@ final class LeagueWidgetDraft {
     static synchronized void stop(){
         generation++;
         if(task!=null)task.cancel(false);
-        task=null;signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;incomingSwaps=0;selectedName="";
+        task=null;signature="";board=null;description="";turn="";hover=0;actionId=-1;locked=0;localRole=-1;incomingSwaps=0;selectedName="";
     }
     static Bitmap board(){return board;}
     static String description(){return description;}
     static String turn(){return turn;}
     static int hover(){return hover;}
     static int actionId(){return actionId;}
+    static int locked(){return locked;}
     static String selectedName(){return selectedName;}
     static int localRole(){return localRole;}
     static int incomingSwaps(){return incomingSwaps;}
@@ -67,6 +69,7 @@ final class LeagueWidgetDraft {
                     String next=data.toString()+language;
                     if(!next.equals(signature)){
                         signature=next;turn=data.optString("turn");hover=data.optInt("hover");
+                        locked=data.optInt("locked");
                         actionId=data.optInt("actionId",-1);selectedName=championName(c,hover);
                         incomingSwaps=LeagueSwaps.incomingCount(data);
                         localRole=-1;
@@ -79,7 +82,7 @@ final class LeagueWidgetDraft {
                         board=draw(c,data);changed=true;
                     }
                 }else if(!signature.isEmpty()){
-                    signature="";board=null;description="";turn="";hover=0;actionId=-1;localRole=-1;incomingSwaps=0;selectedName="";changed=true;
+                    signature="";board=null;description="";turn="";hover=0;actionId=-1;locked=0;localRole=-1;incomingSwaps=0;selectedName="";changed=true;
                 }
                 if(!phase.isEmpty() && !phase.equals(previous))ConnectionWidget.publish(c,ConnectionWidget.LOL,phase,0);
                 else if(changed)ConnectionWidget.updateAll(c);
@@ -88,6 +91,7 @@ final class LeagueWidgetDraft {
     }
     static JSONObject compact(JSONObject state)throws JSONException{
         JSONObject data=new JSONObject().put("turn",state.optString("turn")).put("hover",state.optInt("hover"))
+            .put("locked",state.optInt("locked"))
             .put("actionId",state.optInt("actionId",-1)).put("localCell",state.optInt("localCell",-1));
         data.put("team",slots(state.optJSONArray("team"))).put("enemy",slots(state.optJSONArray("enemy")));
         data.put("pickOrder",state.optJSONArray("pickOrder")==null?new JSONArray():state.optJSONArray("pickOrder"));

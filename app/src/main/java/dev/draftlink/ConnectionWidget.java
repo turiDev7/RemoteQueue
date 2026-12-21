@@ -123,7 +123,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
-        if(action.equals("roles") || action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") ||
+        if(action.equals("roles") || action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") || action.equals("skins") ||
             action.equals("more") || action.equals("runes") || action.equals("swaps") || action.equals("valChoose") || action.equals("valBoard")){
             Intent controls=new Intent(c,WidgetControlsActivity.class).setData(Uri.parse("remotequeue-widget://"+game+"/"+action))
                 .putExtra("game",game).putExtra("control",action)
@@ -315,6 +315,16 @@ public final class ConnectionWidget extends AppWidgetProvider {
         int incoming=LeagueWidgetDraft.incomingSwaps();
         view.setTextViewText(R.id.widget_swaps,"⇄  "+Language.t("Intercambios")+(incoming>0?" · "+incoming:""));
         view.setOnClickPendingIntent(R.id.widget_swaps,action(c,LOL,"swaps"));
+        boolean skins=level>=2 && LeagueWidgetDraft.locked()>0;
+        view.setViewVisibility(R.id.widget_skins,skins?View.VISIBLE:View.GONE);
+        if(skins){
+            view.setTextViewText(R.id.widget_runes,"✎");
+            view.setContentDescription(R.id.widget_runes,Language.t("Runas equipadas"));
+            view.setTextViewText(R.id.widget_swaps,"⇄"+(incoming>0?" · "+incoming:""));
+            view.setContentDescription(R.id.widget_swaps,Language.t("Intercambios"));
+            view.setTextViewText(R.id.widget_skins,Language.t("Aspectos"));
+            view.setOnClickPendingIntent(R.id.widget_skins,action(c,LOL,"skins"));
+        }
         String turn=LeagueWidgetDraft.turn();
         String label=turn.equals("ban")?"Fase de vetos":turn.equals("pick")?"Tu elección":
             turn.equals("intent")?"Fase de preselección":"Esperando turno";
