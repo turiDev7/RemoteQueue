@@ -262,13 +262,18 @@ export async function executeValorant(command,sessionFactory=riotSession){
       return {ok:true}
     }
     const result=await local('/chat/v6/messages?cid='+encodeURIComponent(cid))
+    const members=await memberDetails(Array.isArray(p.Members)?p.Members:[])
     return {conversationId:cid,messages:(Array.isArray(result?.messages)?result.messages:[])
       .filter(m=>m.cid===cid && m.type==='groupchat' && typeof m.body==='string' && m.body.trim())
       .sort((a,b)=>Number(a.time)-Number(b.time)).slice(-50)
-      .map(m=>({id:m.id || '',time:m.time || '',self:m.puuid===id,
-        name:m.game_name?(m.game_name+(m.game_tag?'#'+m.game_tag:'')):(m.name || 'Jugador'),body:m.body}))}
+      .map(m=>{
+        const member=members.find(p=>p.id===m.puuid)
+        const hidden=member && !member.profile
+        const name=hidden?'Jugador':member?.name || (m.game_name?(m.game_name+(m.game_tag?'#'+m.game_tag:'')):m.name) || 'Jugador'
+        return {id:m.id || '',time:m.time || '',self:m.puuid===id,name,body:m.body}
+      })}
   }
-  const memberDetails=async players=>{
+  async function memberDetails(players){
     const ids=players.filter(p=>safeId(p.Subject) && !(p.PlayerIdentity || p.Identity)?.Incognito)
       .map(p=>p.Subject).sort()
     let names={}

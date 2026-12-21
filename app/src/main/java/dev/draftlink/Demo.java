@@ -283,7 +283,7 @@ final class Demo {
             case "chat":chatReplies.update(chat);return new JSONObject().put("conversationId","demo-draft").put("messages",chat);
             case "chatSend":
                 chat.put(new JSONObject().put("self",true).put("name",Language.t("Tú")).put("body",String.valueOf(a)));
-                chatReplies.schedule(chat);break;
+                chatReplies.schedule(chat,"Raptor");break;
             case "position":case "order":
                 boolean role=action.equals("position");
                 int target=(Integer)a-(role?100:200);

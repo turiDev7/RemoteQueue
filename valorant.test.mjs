@@ -13,6 +13,23 @@ test('party chat matches full MUC names and never selects a different party',()=
   assert.equal(valorantPartyConversation({},rooms),null)
 })
 
+test('party chat resolves public names without exposing incognito members',async()=>{
+  const session=async()=>({id,remote:async(host,path,method,body)=>{
+    if(path==='/parties/v1/players/'+id)return {CurrentPartyID:partyId}
+    if(path==='/parties/v1/parties/'+partyId)return {State:'DEFAULT',Members:[
+      {Subject:id},{Subject:partyId,PlayerIdentity:{Incognito:true}}]}
+    if(path==='/name-service/v2/players'){
+      assert.deepEqual(body,[id])
+      return [{Subject:id,GameName:'Luna',TagLine:'EUW'}]
+    }
+    throw Error('Unexpected request')
+  },local:async path=>path.includes('ares-parties')?{conversations:[{cid:'room',type:'groupchat'}]}:
+    {messages:[{cid:'room',type:'groupchat',puuid:id,body:'Hola'},
+      {cid:'room',type:'groupchat',puuid:partyId,game_name:'Secret',body:'Buenas'}]}})
+  const messages=(await executeValorant({action:'valPartyChat'},session)).messages
+  assert.deepEqual(messages.map(m=>m.name),['Luna#EUW','Jugador'])
+})
+
 test('party chat stays available in queue and uses group messages only',async()=>{
   let state='DEFAULT'
   const calls=[]

@@ -6,6 +6,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LeagueDemoTest {
+    @Test public void draftChatDemoUsesPlayerAlias()throws Exception{
+        long[] time={1000};
+        Demo demo=new Demo("{}","{}","{}",()->time[0]);
+        demo.send("practice",null,null);
+        demo.send("chatSend","Hola",null);
+        time[0]+=1800;
+        JSONArray messages=demo.send("chat",null,null).getJSONArray("messages");
+        assertEquals("Raptor",messages.getJSONObject(messages.length()-1).getString("name"));
+    }
     @Test public void lobbyChatRemainsAvailableInQueue()throws Exception{
         Demo demo=new Demo("{}","{}");
         assertTrue(demo.send("lobbyChatSend","Hola",null).getBoolean("ok"));

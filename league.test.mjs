@@ -769,6 +769,37 @@ test('read team messages from the active conversation in chronological order',as
     {id:'',time:'2026-02',self:false,name:'Aliado',body:'Segundo'}]})
 })
 
+test('chat uses public draft names and the same aliases as Champ Select for hidden players',async()=>{
+  const api=async(method,path)=>{
+    if(path.endsWith('phase'))return 'ChampSelect'
+    if(path.endsWith('/session'))return {actions:[],localPlayerCellId:0,
+      myTeam:[{cellId:0,puuid:'me',gameName:'Publico'},
+        {cellId:2,obfuscatedPuuid:'hidden',nameVisibilityType:'HIDDEN',gameName:'Secret'},
+        {cellId:5,obfuscatedSummonerId:77,nameVisibilityType:'HIDDEN'}],
+      chatDetails:{multiUserChatId:'room'}}
+    if(path.endsWith('/conversations'))return [{id:'room',type:'championSelect'}]
+    if(path.endsWith('/messages'))return [
+      {fromPuuid:'me',body:'Uno'},
+      {fromObfuscatedPuuid:'hidden',fromName:'Secret',body:'Dos'},
+      {fromObfuscatedSummonerId:77,body:'Tres'}]
+    throw Error('Unexpected request')
+  }
+  const messages=(await execute(api,{action:'chat'})).messages
+  assert.deepEqual(messages.map(m=>m.name),['Publico','Raptor','Gromp'])
+  assert.equal(messages[0].self,true)
+})
+
+test('lobby chat resolves public names from the current room members',async()=>{
+  const api=async(method,path)=>{
+    if(path.endsWith('phase'))return 'Lobby'
+    if(path==='/lol-lobby/v2/lobby')return {multiUserChatId:'room',members:[{puuid:'ally',gameName:'Luna'}]}
+    if(path.endsWith('/conversations'))return [{id:'room',type:'lobby'}]
+    if(path.endsWith('/messages'))return [{fromPuuid:'ally',body:'Hola'}]
+    throw Error('Unexpected request')
+  }
+  assert.equal((await execute(api,{action:'lobbyChat'})).messages[0].name,'Luna')
+})
+
 test('show sent messages while the client history catches up and accept group chat messages',async()=>{
   let history=[]
   const api=async(method,path)=>{
