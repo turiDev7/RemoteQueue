@@ -49,7 +49,12 @@ final class WidgetDemo {
                     if(!RemoteQueueApp.visible()){
                         if(league!=null && leagueAlerts){
                             LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(state.optString("phase"),true);
-                            if(kind!=lastNotice){QueueAlerts.demoNotice(c,kind);lastNotice=kind;}
+                            if(kind!=lastNotice){
+                                if(lastNotice==LeagueAlertPhase.Kind.MATCH && kind==LeagueAlertPhase.Kind.CHAMP_SELECT)
+                                    QueueAlerts.demoAccepted(c);
+                                else QueueAlerts.demoNotice(c,kind);
+                                lastNotice=kind;
+                            }
                         }
                     }else lastNotice=LeagueAlertPhase.Kind.NONE;
                 }

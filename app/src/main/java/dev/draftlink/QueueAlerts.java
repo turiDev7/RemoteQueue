@@ -25,6 +25,8 @@ public final class QueueAlerts extends Service {
     private boolean running;
     private int offer;
     private boolean offerActions;
+    private boolean offerAccepted;
+    private boolean matchAccepted;
     private boolean champShown;
     private boolean responding;
     private boolean handled;
@@ -110,6 +112,17 @@ public final class QueueAlerts extends Service {
             .setContentTitle(Language.t(match?"¡Partida encontrada!":"Selección de campeón"))
             .setContentText(Language.t("Demo · Acción simulada"))
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build());
+    }
+
+    static void demoAccepted(Context context){
+        NotificationManager manager=context.getSystemService(NotificationManager.class);
+        if(RemoteQueueApp.visible() || !manager.areNotificationsEnabled())return;
+        ensureChannels(context);
+        manager.notify(141,new Notification.Builder(context,"riftbeacon-match")
+            .setSmallIcon(android.R.drawable.stat_notify_more)
+            .setContentTitle(Language.t("Partida aceptada"))
+            .setContentText(Language.t("Esperando a los jugadores…"))
+            .setOnlyAlertOnce(true).setTimeoutAfter(3000).build());
     }
 
     static void resumeMonitoring(){
@@ -259,14 +272,14 @@ public final class QueueAlerts extends Service {
         Bridge client=connection;
         if(!running || polling || !monitoring())return;
         if(client==null){
-            lastClient=null;found=false;clearOffer();notifications.cancel(43);champShown=false;
+            lastClient=null;found=false;matchAccepted=false;clearOffer();notifications.cancel(43);champShown=false;
             if(backgroundBound){
                 polling=true;
                 worker.execute(()->{restoreConnection(this);timer.post(()->{polling=false;if(running)timer.postDelayed(tick,3000);});});
             }else timer.postDelayed(tick,1200);
             return;
         }
-        if(lastClient!=client){lastClient=client;found=false;clearOffer();notifications.cancel(43);champShown=false;}
+        if(lastClient!=client){lastClient=client;found=false;matchAccepted=false;clearOffer();notifications.cancel(43);champShown=false;}
         polling=true;
         worker.execute(()->{
             JSONObject state=null;
@@ -294,12 +307,12 @@ public final class QueueAlerts extends Service {
                     }
                     ConnectionWidget.publish(this,ConnectionWidget.LOL,phase,0);
                     if(result.optBoolean("pending") && autoAccept(this))kickAutoAccept(this);
-                    if(!phase.equals("ReadyCheck"))found=false;
+                    if(!phase.equals("ReadyCheck")){found=false;matchAccepted=false;}
                     if(result.optBoolean("pending") && !found){found=true;}
                     if(sent || result.optBoolean("accepted"))notifyAccepted(this);
                     LeagueAlertPhase.Kind kind=LeagueAlertPhase.forPhase(phase,result.optBoolean("pending") || result.optBoolean("accepted") || found);
                     if(kind!=LeagueAlertPhase.Kind.CHAMP_SELECT){notifications.cancel(43);champShown=false;}
-                    if(!result.optBoolean("pending"))handled=false;
+                    if(!result.optBoolean("pending") && !result.optBoolean("accepted") && !sent)handled=false;
                     if(kind==LeagueAlertPhase.Kind.MATCH && !RemoteQueueApp.visible()){
                         boolean actions=result.optBoolean("pending") && !autoAccept(this) && !responding && !handled;
                         if(offer==0)showOffer(actions);
@@ -329,7 +342,10 @@ public final class QueueAlerts extends Service {
             return;
         }
         service.handled=true;
-        if(service.offer!=0 && service.offerActions){service.offerActions=false;service.postOffer();}
+        service.matchAccepted=true;
+        if(service.offer!=0 && (!service.offerAccepted || service.offerActions)){
+            service.offerActions=false;service.postOffer();
+        }
         service.notifications.cancel(45);
     }
 
@@ -350,10 +366,12 @@ public final class QueueAlerts extends Service {
 
     private void postOffer(){
         if(!notifications.areNotificationsEnabled())return;
+        offerAccepted=matchAccepted;
         Notification.Builder alert=new Notification.Builder(this,"riftbeacon-match")
             .setSmallIcon(android.R.drawable.stat_notify_more)
-            .setContentTitle(Language.t("¡Partida encontrada!"))
-            .setContentText(Language.t(offerActions?"Acepta o rechaza desde aquí":"Esperando al resto de jugadores…"))
+            .setContentTitle(Language.t(matchAccepted?"Partida aceptada":"¡Partida encontrada!"))
+            .setContentText(Language.t(matchAccepted?"Esperando a los jugadores…":
+                offerActions?"Acepta o rechaza desde aquí":"Esperando al resto de jugadores…"))
             .setContentIntent(PendingIntent.getActivity(this,42,new Intent(this,MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE))
             .setCategory(Notification.CATEGORY_EVENT).setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -367,7 +385,7 @@ public final class QueueAlerts extends Service {
         notifications.notify(41,alert.build());
     }
 
-    private void clearOffer(){offer=0;notifications.cancel(41);}
+    private void clearOffer(){offer=0;offerAccepted=false;notifications.cancel(41);}
 
     @Override public void onDestroy(){
         running=false;

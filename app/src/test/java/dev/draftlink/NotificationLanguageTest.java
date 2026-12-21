@@ -12,6 +12,8 @@ public class NotificationLanguageTest {
         try {
             language.setBoolean(null,true);
             assertEquals("Match found!",Language.t("¡Partida encontrada!"));
+            assertEquals("Match accepted",Language.t("Partida aceptada"));
+            assertEquals("Waiting for players…",Language.t("Esperando a los jugadores…"));
             assertEquals("Accept or decline here",Language.t("Acepta o rechaza desde aquí"));
             assertEquals("Accept",Language.t("Aceptar"));
             assertEquals("Decline",Language.t("Rechazar"));
