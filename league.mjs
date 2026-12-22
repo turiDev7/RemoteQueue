@@ -202,6 +202,29 @@ function draftBans(session,actions){
   }
   return result
 }
+export function clearBannedHover(session){
+  if(!session)return {session,clears:[],banned:new Set()}
+  const actions=(session.actions || []).flat()
+  const banned=new Set([
+    ...actions.filter(a=>a?.type==='ban' && a.completed && a.championId>0).map(a=>a.championId),
+    ...(session.bans?.myTeamBans || []),...(session.bans?.theirTeamBans || [])
+  ].filter(id=>Number.isSafeInteger(id) && id>0))
+  const clears=[]
+  const clean=a=>{
+    if(a?.type==='pick' && !a.completed && a.actorCellId===session.localPlayerCellId && banned.has(a.championId)){
+      if(Number.isSafeInteger(a.id))clears.push(a.id)
+      return {...a,championId:0}
+    }
+    return a
+  }
+  const locked=actions.some(a=>a?.type==='pick' && a.completed && a.actorCellId===session.localPlayerCellId)
+  const cleaned={...session,actions:(session.actions || []).map(group=>
+    Array.isArray(group)?group.map(clean):clean(group)),
+    myTeam:(session.myTeam || []).map(p=>p.cellId===session.localPlayerCellId
+      ?{...p,championPickIntent:banned.has(p.championPickIntent)?0:p.championPickIntent,
+        championId:!locked && banned.has(p.championId)?0:p.championId}:p)}
+  return {session:cleaned,clears,banned}
+}
 export function widgetDraftSnapshot(phase,session){
   if(phase!=='ChampSelect' || !session)return {phase}
   const actions=(session.actions || []).flat()
@@ -226,6 +249,7 @@ export function widgetDraftSnapshot(phase,session){
     pickOrderSwaps:(session.pickOrderSwaps || []).map(({id,cellId,state})=>({id,cellId,state}))}
 }
 let pendingPick=null
+let lastHoverClear={key:'',at:0}
 let draftQueue={gameId:null,id:null}
 let queueAvailability={at:0,unavailable:[]}
 async function unavailableModes(get){
@@ -540,6 +564,15 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     }
   }
   const sessionReadAt=session ? performance.now() : 0
+  const hoverCheck=clearBannedHover(session)
+  session=hoverCheck.session
+  if(pendingPick && hoverCheck.banned.has(pendingPick.champion))pendingPick=null
+  if(['state','widgetDraft'].includes(action))for(const id of hoverCheck.clears){
+    const key=String(session?.gameId ?? '')+':'+id
+    if(lastHoverClear.key===key && Date.now()-lastHoverClear.at<5000)continue
+    lastHoverClear={key,at:Date.now()}
+    try{await api('PATCH',draft+'/actions/'+id,{championId:0,completed:false})}catch{}
+  }
   if(action==='championFavorites' && session){
     return {favorites:championFavorites(await get('/lol-champ-select/v1/all-grid-champions'))}
   }
@@ -892,6 +925,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     if(action==='savePage') return savePage(api,a,b)
     if(action==='createPage') return createPage(api,a,b)
     if(intent && action==='hover' && b===-1 && Number.isInteger(a) && a>0){
+      if(hoverCheck.banned.has(a))throw Error('Acción no disponible: campeón vetado')
       if(!nextPick){pendingPick={key:pickKey,champion:a};return {ok:true}}
       try{
         const result=await api('PATCH',draft+'/actions/'+nextPick.id,{championId:a,completed:false})
@@ -906,6 +940,7 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     }
     if(!intent && ['ban','pick','hover'].includes(action) && current && current.id===b &&
       (action===current.type || (action==='hover' && ['pick','ban'].includes(current.type))) && Number.isInteger(a) && a>0){
+      if(hoverCheck.banned.has(a))throw Error('Acción no disponible: campeón vetado')
       if(current.type==='pick')pendingPick=null
       return api('PATCH',draft+'/actions/'+current.id,{championId:a,completed:action!=='hover'})
     }

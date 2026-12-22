@@ -1,6 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot,draftPickOrder,leagueScoreboard} from './league.mjs'
+import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot,draftPickOrder,leagueScoreboard,clearBannedHover} from './league.mjs'
+
+test('a completed ban clears local hover and pending preselection',async()=>{
+  const session={gameId:99001,localPlayerCellId:0,timer:{phase:'BAN_PICK'},
+    myTeam:[{cellId:0,championPickIntent:103}],theirTeam:[{cellId:5}],
+    actions:[[{actorCellId:0,id:1,type:'ban',completed:true}],
+      [{actorCellId:0,id:2,type:'pick',championId:103}]]}
+  const patches=[]
+  const api=async(method,path,body)=>{
+    if(method==='PATCH'){patches.push({path,body});return {}}
+    if(path.endsWith('phase'))return 'ChampSelect'
+    return session
+  }
+  await execute(api,{action:'hover',a:103,b:-1})
+  session.actions.push([{actorCellId:5,id:3,type:'ban',completed:true,championId:103}])
+  const state=await execute(api,{action:'widgetDraft'})
+  assert.equal(state.hover,0)
+  assert.ok(patches.some(p=>p.path.endsWith('/2') && p.body.championId===0 && !p.body.completed))
+  await assert.rejects(execute(api,{action:'hover',a:103,b:-1}))
+  const locked={...session,myTeam:[{cellId:0,championId:103}],
+    actions:[...session.actions,[{actorCellId:0,type:'pick',completed:true,championId:103}]]}
+  assert.equal(clearBannedHover(locked).session.myTeam[0].championId,103)
+})
 
 test('scoreboard groups participants relative to the selected player',()=>{
   const game={participants:[

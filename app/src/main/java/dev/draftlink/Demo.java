@@ -9,6 +9,7 @@ final class Demo {
     private long started;
     private long penaltyUntil;
     private int champion,ban,hover,skin,queue=400,pageId=1;
+    private final java.util.Set<Integer> simulatedBans=new java.util.LinkedHashSet<>();
     private long banStarted;
     private final int[] bench={103,22,64};
     private static final int[] ARAM_CHOICES={30,103,22};
@@ -96,6 +97,7 @@ final class Demo {
     }
     private void resetDraft(){
         java.util.Arrays.fill(draftPicks,0);
+        simulatedBans.clear();
         draftStep=0;turn="ban";champion=ban=hover=skin=0;banStarted=0;
         int[] initial={5,1,2,3,4};
         System.arraycopy(initial,0,pickOrders,0,initial.length);
@@ -298,7 +300,14 @@ final class Demo {
                     swaps[target]="AVAILABLE";
                 }
                 break;
-            case "hover":hover=(Integer)a;break;
+            case "hover":
+                if(simulatedBans.contains(a))return new JSONObject().put("error","Campeón vetado");
+                hover=(Integer)a;break;
+            case "demoBanHover":
+                if(phase.equals("ChampSelect") && hover>0 && (turn.equals("intent") || turn.equals("pick"))){
+                    simulatedBans.add(hover);hover=0;
+                }
+                break;
             case "bench":
                 if(System.nanoTime()/1000000L<benchCooldownUntil)break;
                 for(int i=0;i<bench.length;i++)if(bench[i]==(Integer)a){
@@ -308,8 +317,11 @@ final class Demo {
                 skin=champion*1000;break;
             case "trade":
                 int oldChampion=champion;champion=allyChampion;allyChampion=oldChampion;skin=champion*1000;break;
-            case "ban":ban=(Integer)a;turn="intent";hover=0;started=banStarted=clock.getAsLong();break;
+            case "ban":
+                if(simulatedBans.contains(a))return new JSONObject().put("error","Campeón vetado");
+                ban=(Integer)a;turn="intent";hover=0;started=banStarted=clock.getAsLong();break;
             case "pick":
+                if(simulatedBans.contains(a))return new JSONObject().put("error","Campeón vetado");
                 if(queue==2400 || queue==450){
                     boolean offered=false;
                     for(int choice:ARAM_CHOICES)if(Integer.valueOf(choice).equals(a))offered=true;
@@ -411,13 +423,17 @@ final class Demo {
                 state.put("enemy",enemies);
                 JSONArray allyBans=new JSONArray(),enemyBans=new JSONArray();
                 if(ban>0)allyBans.put(new JSONObject().put("cellId",0).put("championId",ban));
+                for(int id:simulatedBans)if(enemyBans.length()<5)
+                    enemyBans.put(new JSONObject().put("cellId",5+enemyBans.length()).put("championId",id));
                 if(ban>0 && !aram && draftNow-banStarted>=1500){
                     int[] samples={22,64,86,40,103,157,122,99,11};
                     for(int i=0;i<samples.length;i++){
                         if(samples[i]==ban)continue;
                         int cell=i+1;
                         JSONObject entry=new JSONObject().put("cellId",cell).put("championId",samples[i]);
-                        (cell<5?allyBans:enemyBans).put(entry);
+                        if(cell<5)allyBans.put(entry);
+                        else if(enemyBans.length()<5)enemyBans.put(new JSONObject()
+                            .put("cellId",5+enemyBans.length()).put("championId",samples[i]));
                     }
                 }
                 state.put("banTeams",new JSONObject().put("ally",allyBans).put("enemy",enemyBans));

@@ -2171,6 +2171,9 @@ public class MainActivity extends Activity {
             if(hover>0){
                 ImageView portrait=Rift.image(this,"champion",hover%60000);
                 portrait.setContentDescription(Picker.name(champs,hover));
+                if(demo!=null && !ban)portrait.setOnLongClickListener(v->{
+                    request("demoBanHover",null,null);return true;
+                });
                 buttons.addView(portrait,dp(38),dp(38));
             }
             buttons.addView(open,new LinearLayout.LayoutParams(0,dp(38),1));

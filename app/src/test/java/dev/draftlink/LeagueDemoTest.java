@@ -6,6 +6,19 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LeagueDemoTest {
+    @Test public void simulatedBanClearsHover()throws Exception{
+        long[] time={1000};
+        Demo demo=new Demo("{}","{}","{}",()->time[0]);
+        demo.send("practice",null,null);
+        demo.send("ban",30,1);
+        demo.send("hover",103,-1);
+        assertEquals(103,demo.send("state",null,null).getInt("hover"));
+        demo.send("demoBanHover",null,null);
+        JSONObject state=demo.send("state",null,null);
+        assertEquals(0,state.getInt("hover"));
+        assertEquals(103,state.getJSONObject("banTeams").getJSONArray("enemy").getJSONObject(0).getInt("championId"));
+        assertTrue(demo.send("hover",103,-1).has("error"));
+    }
     @Test public void draftChatDemoUsesPlayerAlias()throws Exception{
         long[] time={1000};
         Demo demo=new Demo("{}","{}","{}",()->time[0]);
