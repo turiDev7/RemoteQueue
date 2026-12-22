@@ -153,8 +153,12 @@ final class ValorantDemo {
                 phase="lobby";transition=0;return ok();
             case "valFriends":
                 return new JSONObject().put("friends",new JSONArray()
-                    .put(new JSONObject().put("id","friend1").put("name","Luna#EUW").put("online",true))
-                    .put(new JSONObject().put("id","friend2").put("name","Nova#EUW").put("online",true)));
+                    .put(new JSONObject().put("id","friend1").put("name","Luna#EUW").put("online",true)
+                        .put("inGame",true).put("mode","competitive").put("allyScore",11).put("enemyScore",12)
+                        .put("cardImage","valorant/card-1.png").put("cardIcon","valorant/card-1.png"))
+                    .put(new JSONObject().put("id","friend2").put("name","Nova#EUW").put("online",true)
+                        .put("cardImage","valorant/card-2.png").put("cardIcon","valorant/card-2.png"))
+                    .put(new JSONObject().put("id","friend3").put("name","Draco#MID").put("online",false)));
             case "valInvite":
                 if(!value.equals("friend1") && !value.equals("friend2"))return error("Amigo no disponible");
                 invited=value.equals("friend1")?"Luna#EUW":"Nova#EUW";return ok();
