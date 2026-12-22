@@ -22,7 +22,7 @@ public final class RemoteQueueApp extends Application implements Application.Act
         started=Math.max(0,started-1);
         if(started!=0)return;
         visible=false;
-        if(QueueAlerts.connection!=null && (QueueAlerts.backgroundEnabled(this) || QueueAlerts.autoAccept(this) || ValorantAlerts.watching()))
+        if(QueueAlerts.connection!=null && (QueueAlerts.backgroundEnabled(this) || ValorantAlerts.watching()))
             ConnectionMonitor.start(QueueAlerts.connection);
         if(QueueAlerts.connection!=null && QueueAlerts.backgroundEnabled(this))QueueAlerts.startBackground(this);
         if(ValorantAlerts.watching())ValorantAlerts.start(this);

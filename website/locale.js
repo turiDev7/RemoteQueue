@@ -44,7 +44,7 @@ const english = {
   "Chat durante la Selección de campeón e intercambios de posición, orden o campeón cuando estén disponibles.": "Champ Select chat and available position, pick-order, or champion swaps.",
   "Runas, páginas editables, hechizos, aspectos y chromas disponibles.": "Runes, editable pages, spells, skins, and available chromas.",
   "Swiftplay y Classic con sus opciones de sala. ARAM y ARAM Mayhem con reserva e intercambios.": "Swiftplay and Classic lobby options. ARAM and ARAM Mayhem with bench and swaps.",
-  "Avisos por fase, autoaceptación opcional y Dodge con confirmación. La demo permite saltar su penalización simulada.": "Phase alerts, optional auto-accept, and confirmed Dodge. The demo can skip its simulated penalty.",
+  "Avisos por fase y Dodge con confirmación. La demo permite saltar su penalización simulada.": "Phase alerts and confirmed Dodge. The demo can skip its simulated penalty.",
   "Elige la cola, prepara tu equipo y personaliza tu colección.": "Choose a queue, prepare your team, and customize your collection.",
   "Explora modos de núcleo, tiempo limitado, calentamiento y arcade según la disponibilidad del cliente.": "Explore core, limited-time, warmup, and arcade modes as available in the client.",
   "Invita amigos, inicia o cancela la búsqueda y consulta el estado de partida.": "Invite friends, start or cancel matchmaking, and check match status.",

@@ -67,7 +67,7 @@ Las capturas de Android proceden de las demos locales en el emulador. Windows mu
 - **League** — Crea salas, invita amigos, busca partidas y responde a confirmaciones. Busca campeones, preselecciona, veta y fija cuando la fase lo permita. Consulta turnos, chat e intercambios disponibles de rol y orden.
 - **Modos de League** — Swiftplay configura campeones y hechizos en la sala. Classic utiliza su catálogo y preferencias de posición. ARAM y ARAM Mayhem muestran las elecciones y la reserva para intercambiar campeones, sin filtros de rol ni equipo rival.
 - **Configuración de League** — Cambia hechizos, consulta la página de runas equipada, crea o edita páginas y selecciona aspectos disponibles. Los favoritos del cliente se marcan cuando hay datos disponibles.
-- **Avisos** — Activa los avisos de League para recibir notificaciones al encontrar partida y durante la Selección de campeón. Se retiran al salir de cada fase. La autoaceptación opcional espera un intervalo aleatorio de 1 a 2 segundos. Android puede limitar la actividad en segundo plano.
+- **Avisos** — Activa los avisos de League para recibir notificaciones al encontrar partida y durante la Selección de campeón. Se retiran al salir de cada fase. Puedes aceptar o rechazar manualmente. Android puede limitar la actividad en segundo plano.
 - **VALORANT** — Elige una cola disponible, invita amigos, busca o cancela y selecciona y fija agentes manualmente. Consulta los agentes elegidos por tus aliados y equipa variantes de armas que poseas cuando el cliente lo permita.
 - **Windows** — Consulta el estado de conexión, desconecta dispositivos, cambia el idioma y gestiona las actualizaciones. Minimizar a la bandeja al cerrar está activado por defecto y se puede desactivar.
 - **Idioma** — Android y Windows recuerdan por separado la elección entre español e inglés.
@@ -92,7 +92,7 @@ Para una instalación de League personalizada, configura `LEAGUE_LOCKFILE` con l
 
 1. Abre League en el PC, vincula Android y elige **League of Legends**.
 2. Selecciona modo y posiciones. Invita amigos o responde a invitaciones. El rombo azul indica una posición prioritaria comunicada por el cliente.
-3. Activa la autoaceptación si quieres y pulsa **Buscar partida**. Puedes cancelar la búsqueda o responder manualmente.
+3. Pulsa **Buscar partida**. Puedes cancelar la búsqueda o responder manualmente.
 4. En la Selección de campeón, elige un campeón y confirma el veto o la elección. El reloj muestra la fase y los jugadores activos. Los picks rivales aparecen en rojo, incluso cuando eligen dos a la vez.
 5. Usa los controles para cambiar hechizos y runas. Tras fijar un campeón, elige un aspecto o chroma disponible. Abre el chat o solicita un intercambio cuando el cliente lo permita.
 

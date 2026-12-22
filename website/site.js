@@ -8,7 +8,7 @@ const games = {
       "Chat durante la Selección de campeón e intercambios de posición, orden o campeón cuando estén disponibles.",
       "Runas, páginas editables, hechizos, aspectos y chromas disponibles.",
       "Swiftplay y Classic con sus opciones de sala. ARAM y ARAM Mayhem con reserva e intercambios.",
-      "Avisos por fase, autoaceptación opcional y Dodge con confirmación. La demo permite saltar su penalización simulada."
+      "Avisos por fase y Dodge con confirmación. La demo permite saltar su penalización simulada."
     ]
   },
   valorant: {

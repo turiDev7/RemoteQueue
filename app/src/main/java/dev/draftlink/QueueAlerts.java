@@ -35,14 +35,6 @@ public final class QueueAlerts extends Service {
 
     @Override public IBinder onBind(Intent intent){return new Binder();}
 
-    static boolean autoAccept(Context context){
-        return context.getSharedPreferences("league",0).getBoolean("autoAccept",false);
-    }
-
-    static void setAutoAccept(Context context,boolean enabled){
-        context.getSharedPreferences("league",0).edit().putBoolean("autoAccept",enabled).apply();
-    }
-
     static boolean backgroundEnabled(Context context){
         return context.getSharedPreferences("league",0).getBoolean("backgroundAlerts",false);
     }
@@ -131,75 +123,6 @@ public final class QueueAlerts extends Service {
             service.timer.removeCallbacks(service.tick);
             service.timer.post(service.tick);
         }
-    }
-
-    private static final Handler autoTimer=new Handler(Looper.getMainLooper());
-    private static final java.util.concurrent.ExecutorService autoWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
-    private static volatile Bridge modeClient;
-    private static volatile boolean modeEnabled;
-    private static final java.util.concurrent.atomic.AtomicInteger modeGeneration=new java.util.concurrent.atomic.AtomicInteger();
-    private static boolean autoRunning;
-    private static int autoAttempts;
-    static volatile boolean autoFailed;
-
-    static void syncAutoAccept(boolean enabled){
-        int generation=modeGeneration.incrementAndGet();
-        Bridge client=connection;
-        if(client==null)return;
-        syncMode(client,enabled,generation);
-    }
-
-    private static void syncMode(Bridge client,boolean enabled,int generation){
-        autoWorker.execute(()->{
-            if(connection!=client || modeGeneration.get()!=generation || (modeClient==client && modeEnabled==enabled))return;
-            try{
-                if(client.send("autoAcceptMode",enabled,null).optBoolean("ok")){
-                    modeClient=client;modeEnabled=enabled;
-                    return;
-                }
-            }catch(Exception ignored){}
-            autoTimer.postDelayed(()->{
-                if(connection==client && modeGeneration.get()==generation)syncMode(client,enabled,generation);
-            },500);
-        });
-    }
-
-    static void kickAutoAccept(Context context){
-        Context app=context.getApplicationContext();
-        autoTimer.post(()->{
-            Bridge client=connection;
-            if(client==null || !autoAccept(app) || autoRunning)return;
-            autoRunning=true;
-            autoAttempt(app,client);
-        });
-    }
-
-    private static void autoAttempt(Context app,Bridge client){
-        if(connection!=client || !autoAccept(app)){
-            autoRunning=false;autoAttempts=0;autoFailed=false;return;
-        }
-        autoWorker.execute(()->{
-            JSONObject reply=null;
-            try{reply=client.send("autoAccept",null,null);}catch(Exception ignored){}
-            JSONObject result=reply;
-            autoTimer.post(()->{
-                if(connection!=client || !autoAccept(app)){
-                    autoRunning=false;autoAttempts=0;autoFailed=false;return;
-                }
-                if(result!=null && !result.has("error")){
-                    if(result.optBoolean("accepted")){
-                        autoRunning=false;autoAttempts=0;autoFailed=false;notifyAccepted(app);return;
-                    }
-                    if(!"ReadyCheck".equals(result.optString("phase")) ||
-                        (!result.optBoolean("pending") && !result.optBoolean("sent"))){
-                        autoRunning=false;autoAttempts=0;autoFailed=false;return;
-                    }
-                }
-                autoAttempts++;
-                if(autoAttempts>=6)autoFailed=true;
-                autoTimer.postDelayed(()->autoAttempt(app,client),autoFailed?2000:400);
-            });
-        });
     }
 
     @Override public void onCreate(){
@@ -306,7 +229,6 @@ public final class QueueAlerts extends Service {
                         GamePhaseAlerts.update(this,false,false,phase);
                     }
                     ConnectionWidget.publish(this,ConnectionWidget.LOL,phase,0);
-                    if(result.optBoolean("pending") && autoAccept(this))kickAutoAccept(this);
                     if(!phase.equals("ReadyCheck")){found=false;matchAccepted=false;}
                     if(result.optBoolean("pending") && !found){found=true;}
                     if(sent || result.optBoolean("accepted"))notifyAccepted(this);
@@ -314,7 +236,7 @@ public final class QueueAlerts extends Service {
                     if(kind!=LeagueAlertPhase.Kind.CHAMP_SELECT){notifications.cancel(43);champShown=false;}
                     if(!result.optBoolean("pending") && !result.optBoolean("accepted") && !sent)handled=false;
                     if(kind==LeagueAlertPhase.Kind.MATCH && !RemoteQueueApp.visible()){
-                        boolean actions=result.optBoolean("pending") && !autoAccept(this) && !responding && !handled;
+                        boolean actions=result.optBoolean("pending") && !responding && !handled;
                         if(offer==0)showOffer(actions);
                         else if(offerActions!=actions){offerActions=actions;postOffer();}
                     }else clearOffer();

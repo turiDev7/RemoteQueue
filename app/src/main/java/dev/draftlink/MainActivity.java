@@ -23,7 +23,6 @@ public class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler timer = new Handler(Looper.getMainLooper());
     private LinearLayout panel,dock,root;
-    private CheckBox autoAccept;
     private final java.util.ArrayDeque<Runnable> waiting=new java.util.ArrayDeque<>();
     private TextView status, info;
     private AppHeader headerRow;
@@ -182,24 +181,6 @@ public class MainActivity extends Activity {
         root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Rift.INK);
-        autoAccept=new CheckBox(this);
-        autoAccept.setText(Language.t("Autoaceptar partidas"));
-        autoAccept.setTextColor(Rift.IVORY);
-        autoAccept.setPadding(dp(16),0,dp(16),0);
-        autoAccept.setChecked(QueueAlerts.autoAccept(this));
-        autoAccept.setVisibility(View.GONE);
-        autoAccept.setOnCheckedChangeListener((button,checked)->{
-            if(demo!=null)demo.setAutoAccept(checked);
-            else {
-                QueueAlerts.setAutoAccept(this,checked);
-                QueueAlerts.syncAutoAccept(checked);
-                if(checked)QueueAlerts.kickAutoAccept(this);
-            }
-            if(currentPhase.equals("ReadyCheck")){
-                previous="";if(latest!=null)render(latest);
-            }
-        });
-        root.addView(autoAccept,-1,-2);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         dock=new LinearLayout(this);
         dock.setOrientation(LinearLayout.VERTICAL);
@@ -330,7 +311,6 @@ public class MainActivity extends Activity {
         caption.setPadding(dp(8),dp(8),dp(8),dp(8));
     }
     private void clear() {
-        placeAutoAccept(false);
         if(lobbyDisconnect!=null)lobbyDisconnect.setAvailable(false);
         headerRow.setCompact(false);
         panel.setPadding(dp(16),dp(20),dp(16),dp(14));
@@ -347,20 +327,8 @@ public class MainActivity extends Activity {
         View scroll=(View)panel.getParent();
         if(!(scroll.getBackground() instanceof Rift))scroll.setBackground(new Rift(this));
     }
-    private void placeAutoAccept(boolean aboveMode){
-        ViewGroup parent=(ViewGroup)autoAccept.getParent();
-        ViewGroup destination=aboveMode?panel:(ViewGroup)headerRow.getParent();
-        if(parent==destination)return;
-        if(parent!=null)parent.removeView(autoAccept);
-        autoAccept.setPadding(aboveMode?0:dp(16),0,aboveMode?0:dp(16),0);
-        if(aboveMode){
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-            lp.bottomMargin=dp(12);panel.addView(autoAccept,Math.min(2,panel.getChildCount()),lp);
-        }else destination.addView(autoAccept,2,new LinearLayout.LayoutParams(-1,-2));
-    }
     private void refreshLanguage(){
         inGameHistory=null;
-        autoAccept.setText(Language.t("Autoaceptar partidas"));
         if(demo!=null && latest!=null){render(latest);return;}
         if(bridge==null){pairing();return;}
         if(game.equals("lol") && latest!=null){previous="";render(latest);return;}
@@ -371,7 +339,6 @@ public class MainActivity extends Activity {
         ConnectionMonitor.demo(false);
         demoSuspended=false;
         demoMenu=false;
-        autoAccept.setVisibility(View.GONE);
         if(bridge!=null){
             manualReconnectOnly=true;
             getPreferences(MODE_PRIVATE).edit().putBoolean("appDisconnected",true).apply();
@@ -478,8 +445,6 @@ public class MainActivity extends Activity {
                     demo=new Demo(reader.readLine(),artwork.toString(),assetLine("classic-roster.json"));
                     WidgetDemo.attach(this,demo);
                     ConnectionMonitor.demo(true);
-                    autoAccept.setChecked(false);
-                    autoAccept.setVisibility(View.VISIBLE);
                     poll.run();
                 }catch(Exception e){info.setText(Language.t("No se pudo cargar la demo."));}
             }).setNegativeButton(Language.t("Cancelar"),null).create();
@@ -619,11 +584,10 @@ public class MainActivity extends Activity {
                     game="valorant";
                     startActivityForResult(new android.content.Intent(this,ValorantActivity.class),14);return;
                 }
-                if((QueueAlerts.autoAccept(this) || QueueAlerts.backgroundEnabled(this)) && getPreferences(MODE_PRIVATE).getBoolean("resumeLeague",false))
+                if(QueueAlerts.backgroundEnabled(this) && getPreferences(MODE_PRIVATE).getBoolean("resumeLeague",false))
                     openLeague();
     }
     private void leaveLeague(){
-        QueueAlerts.syncAutoAccept(false);
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",false).apply();
         chooseGame();
     }
@@ -636,7 +600,7 @@ public class MainActivity extends Activity {
         if(demo!=null){
             WidgetDemo.detach(demo);
             demoSuspended=true;generation++;busy=false;waiting.clear();timer.removeCallbacks(poll);ConnectionMonitor.demo(false);
-            autoAccept.setVisibility(View.GONE);clear();status.setText(Language.t("App desconectada"));
+            clear();status.setText(Language.t("App desconectada"));
             section("La sala se conserva.");
             button("Reconectar app",()->{
                 demoSuspended=false;WidgetDemo.attach(this,demo);ConnectionMonitor.demo(true);previous="";poll.run();
@@ -658,10 +622,6 @@ public class MainActivity extends Activity {
         else WidgetDemo.attach(this,demo);
         getPreferences(MODE_PRIVATE).edit().putBoolean("resumeLeague",true).apply();
         game="lol";
-        autoAccept.setChecked(QueueAlerts.autoAccept(this));
-        QueueAlerts.syncAutoAccept(QueueAlerts.autoAccept(this));
-        autoAccept.setText(Language.t("Autoaceptar partidas"));
-        autoAccept.setVisibility(View.VISIBLE);
         startAlerts();
         clear();status.setText(Language.t("PC conectado"));
         previous="";poll.run();
@@ -669,7 +629,6 @@ public class MainActivity extends Activity {
     private void chooseGame(){
         if(unread!=null)selectChat("");
         game="";
-        autoAccept.setVisibility(View.GONE);
         timer.removeCallbacks(poll);
         stopAlerts();
         clear();status.setText(Language.t("Elige un juego"));info.setText(Language.t(""));
@@ -819,11 +778,6 @@ public class MainActivity extends Activity {
             JSONObject result;
             try {
                 result = preview==null?client.send(action,a,b):preview.send(action,a,b);
-                if(preview==null && read && "ReadyCheck".equals(result.optString("phase")) &&
-                    QueueAlerts.autoAccept(this)){
-                    QueueAlerts.syncAutoAccept(true);
-                    QueueAlerts.kickAutoAccept(this);
-                }
             }
             catch (Exception e) {
                 result = null;
@@ -957,8 +911,7 @@ public class MainActivity extends Activity {
                     }
                     if(!data.optString("phase").equals("ChampSelect") && chatDialog!=null)chatDialog.dismiss();
                     String signature=data.toString()+(phase.equals("Matchmaking") && queueStart>0?":queueClock":"")+(draftDeadline>0?":timed":"")+
-                        (penaltyRemaining()>0?":penalty:"+penaltyDodge:"")+
-                        (QueueAlerts.autoFailed?":autoRetry":"");
+                        (penaltyRemaining()>0?":penalty:"+penaltyDodge:"");
                     if (!previous.equals(signature)) {
                         previous = signature;
                         info.setText(Language.t(""));
@@ -1001,7 +954,6 @@ public class MainActivity extends Activity {
                 if(result!=null){
                     client.adoptAddress(result);
                     if(visible)Bridge.startHeartbeat(client);
-                    if(game.equals("lol"))QueueAlerts.syncAutoAccept(QueueAlerts.autoAccept(this));
                     new PairStore(this).save(client.savedCode());
                 }
                 if(!waiting.isEmpty()){waiting.remove().run();return;}
@@ -1089,7 +1041,6 @@ public class MainActivity extends Activity {
     }
     private void modes(boolean back){
         clear();status.setText(Language.t("Crear sala"));
-        autoAccept.setVisibility(View.GONE);
         if(!back && latest!=null)invitations(latest);
         LinearLayout tabs=new LinearLayout(this);
         for(int i=0;i<4;i++){
@@ -1196,6 +1147,8 @@ public class MainActivity extends Activity {
         String target=p.optString("manage");
         String profile=p.optString("profile");
         if(!target.isEmpty() || !profile.isEmpty()){
+            name.setOnClickListener(v->manageMember(v,p.optString("name"),target,profile));
+            name.setContentDescription(Language.t("Gestionar a ")+p.optString("name"));
             TextView actions=Rift.text(this,"⋮",22,Rift.GOLD);
             actions.setGravity(Gravity.CENTER);
             actions.setContentDescription(Language.t("Gestionar a ")+p.optString("name"));
@@ -1461,12 +1414,13 @@ public class MainActivity extends Activity {
             chip.setBackground(Rift.lobbyPill(this));
             chip.addView(LeagueRolePicker.badge(this,role,true,priorityRole(state,role)),dp(34),dp(34));
             TextView label=Rift.text(this,role<0?"Sin elegir":positions[role],13,Rift.IVORY);
+            label.setPadding(dp(6),0,0,0);
             chip.addView(label);
             chip.setContentDescription(Language.t(slot==0?"Posición principal":"Posición secundaria")+
                 ": "+Language.t(role<0?"Sin elegir":positions[role]));
             chip.setOnClickListener(v->positions(state,selectedSlot,v));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(38),1);
-            lp.rightMargin=dp(5);row.addView(chip,lp);
+            lp.leftMargin=dp(3);lp.rightMargin=dp(3);row.addView(chip,lp);
         }
         row.setPadding(0,dp(6),0,0);
         group.addView(row);add(group);
@@ -1586,7 +1540,6 @@ public class MainActivity extends Activity {
         selectChat(chatPhase.equals("Lobby") || chatPhase.equals("Matchmaking")?"lobby":
             chatPhase.equals("ChampSelect")?"draft":"");
         if(demo==null)ConnectionWidget.publish(this,ConnectionWidget.LOL,state.optString("phase"),state.optInt("queue",0));
-        autoAccept.setVisibility(View.VISIBLE);
         penaltyNotice=null;
         draftClock=null;
         draftProgressBar=null;
@@ -1607,7 +1560,6 @@ public class MainActivity extends Activity {
         headerRow.setVisibility(View.VISIBLE);
         headerRow.setCompact(selecting);
         if(selecting){
-            autoAccept.setVisibility(View.GONE);
             panel.setPadding(dp(8),dp(4),dp(8),dp(4));
             info.setVisibility(View.GONE);
         }
@@ -1624,7 +1576,6 @@ public class MainActivity extends Activity {
                 status.setVisibility(View.GONE);
                 queueStart=0;
                 for(int i=0;i<queues.length;i++)if(queues[i]==state.optInt("queue"))mode=i;
-                placeAutoAccept(true);
                 backgroundAlertControl();
                 lobbyModeCard();
                 if(state.has("quickSlots"))quickLobby(state,state.optJSONArray("quickSlots"));
@@ -1679,9 +1630,7 @@ public class MainActivity extends Activity {
                 }
                 spacer();
                 if(phase.equals("ReadyCheck")){
-                    if(demo==null && QueueAlerts.autoAccept(this) && !QueueAlerts.autoFailed){
-                        status.setText(Language.t("Autoaceptando partida…"));
-                    }else showReady();
+                    showReady();
                 }
                 else {
                     button("Cancelar búsqueda",()->request("cancel",null,null));

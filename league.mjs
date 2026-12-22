@@ -1,7 +1,6 @@
 import {catalog,loadPages,savePage,createPage,friends} from './loadout.mjs'
 import https from 'node:https'
 import {readFileSync} from 'node:fs'
-import {randomInt} from 'node:crypto'
 
 export function league(method, path, body, binary=false) {
   const file = process.env.LEAGUE_LOCKFILE || 'C:/Riot Games/League of Legends/lockfile'
@@ -265,36 +264,6 @@ async function unavailableModes(get){
   return unavailable
 }
 let benchSwapTime=0,benchSwapGame=''
-let autoAcceptRequest=null
-let autoAcceptGeneration=0
-const waitForAccept=()=>new Promise(resolve=>setTimeout(resolve,randomInt(1000,2001)))
-// Keep checking on the PC while the paired device has enabled auto-accept.
-export function createAutoAccept(api,{schedule=setTimeout,cancel=clearTimeout,wait=waitForAccept}={}){
-  let enabled=false,timer=null,running=false
-  const tick=async()=>{
-    timer=null
-    if(!enabled || running)return
-    running=true
-    let delay=350
-    try{
-      const result=await execute(api,{action:'autoAccept'},{wait})
-      if(result.phase==='ReadyCheck' && !result.accepted)delay=250
-    }catch{delay=300}
-    finally{
-      running=false
-      if(enabled && timer===null)timer=schedule(tick,delay)
-      timer?.unref?.()
-    }
-  }
-  return {
-    setEnabled(value){
-      enabled=value===true
-      if(!enabled)autoAcceptGeneration++
-      if(timer!==null){cancel(timer);timer=null}
-      if(enabled && !running)void tick()
-    }
-  }
-}
 let chatCache={path:'',sent:[]}
 function chatPlayer(message,players){
   const pairs=[['fromPuuid','puuid'],['fromObfuscatedPuuid','obfuscatedPuuid'],
@@ -427,7 +396,7 @@ export function leagueScoreboard(game,localId,names=new Map()){
         (stats.totalMinionsKilled || 0)+(stats.neutralMinionsKilled || 0)}
   })
 }
-export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
+export async function execute(api,{action,a,b}) {
   if(action==='profileRank' || action==='profileHistory'){
     const room=await api('GET',lobby)
     const member=room?.members?.find(p=>typeof p.puuid==='string' && p.puuid===a && !p.isLocalPlayer &&
@@ -475,7 +444,6 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
     }).filter(Boolean)
     return {matches,next:start+games.length,hasMore:games.length===10}
   }
-  const generation=autoAcceptGeneration
   const get=path=>api('GET',path)
   const post=(path,data)=>api('POST',path,data)
 
@@ -522,34 +490,12 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
       return {id:m.id || '',time:m.timestamp || '',self:local,name:name || (local?'Tú':'Jugador'),body:m.body}
     }))}
   }
-  if(action==='readyStatus' || action==='autoAccept'){
-    // The ready-check endpoint can update before gameflow leaves matchmaking.
-    const early=action==='autoAccept' && ['Lobby','Matchmaking'].includes(phase)
-    if(phase!=='ReadyCheck' && !early)return {phase,pending:false}
-    const checkStatus=async()=>{
-      let check
-      try{check=await get('/lol-matchmaking/v1/ready-check')}
-      catch(error){if(early)return {phase,pending:false};throw error}
-      if(!check)return {phase,pending:false}
-      const pending=check.state==='InProgress' && (!check.playerResponse || ['None','Pending'].includes(check.playerResponse))
-      const readyPhase=pending?'ReadyCheck':phase
-      if(action==='autoAccept' && pending){
-        await wait()
-        if(generation!==autoAcceptGeneration)return {phase:readyPhase,pending:false}
-        const currentPhase=await get('/lol-gameflow/v1/gameflow-phase')
-        if(!['ReadyCheck','Lobby','Matchmaking'].includes(currentPhase))return {phase:currentPhase,pending:false}
-        const current=await get('/lol-matchmaking/v1/ready-check')
-        if(generation!==autoAcceptGeneration || current?.state!=='InProgress' ||
-          (current.playerResponse && !['None','Pending'].includes(current.playerResponse)))
-          return {phase:currentPhase,pending:false,...(current?.playerResponse==='Accepted'?{accepted:true}:{})}
-        await post('/lol-matchmaking/v1/ready-check/accept')
-        return {phase:readyPhase,pending:false,sent:true}
-      }
-      return {phase:readyPhase,pending,...(check.playerResponse==='Accepted'?{accepted:true}:{})}
-    }
-    if(action==='readyStatus')return checkStatus()
-    if(!autoAcceptRequest)autoAcceptRequest=checkStatus().finally(()=>{autoAcceptRequest=null})
-    return autoAcceptRequest
+  if(action==='readyStatus'){
+    if(phase!=='ReadyCheck')return {phase,pending:false}
+    const check=await get('/lol-matchmaking/v1/ready-check')
+    if(!check)return {phase,pending:false}
+    const pending=check.state==='InProgress' && (!check.playerResponse || ['None','Pending'].includes(check.playerResponse))
+    return {phase:pending?'ReadyCheck':phase,pending,...(check.playerResponse==='Accepted'?{accepted:true}:{})}
   }
   let session=null
   if(phase==='ChampSelect'){
@@ -632,6 +578,8 @@ export async function execute(api,{action,a,b},{wait=waitForAccept}={}) {
         return {
         name:name || (isSelf(p)?'Tú':'Invocador'),
         self:isSelf(p),leader:!!p.isLeader,
+        manage:phase==='Lobby' && memberAction(room,String(p.puuid || p.summonerId))
+          ?String(p.puuid || p.summonerId):undefined,
         first:p.firstPositionPreference || (isSelf(p)?room?.localMember?.firstPositionPreference:'') || '',
         second:p.secondPositionPreference || (isSelf(p)?room?.localMember?.secondPositionPreference:'') || ''
         }

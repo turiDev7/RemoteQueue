@@ -5,7 +5,7 @@ import {createInterface} from 'node:readline'
 import {createReadStream,readFileSync,statSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {pipeline} from 'node:stream/promises'
-import {league,execute,createAutoAccept} from './league.mjs'
+import {league,execute} from './league.mjs'
 import {connectionSession,connectionDenial,pairing,pairingLimiter} from './pairing.mjs'
 import {executeValorant} from './valorant.mjs'
 
@@ -34,7 +34,6 @@ input.once('line',line=>{
   const pin=String(randomInt(100000000)).padStart(8,'0')
   const qr=secret()
   let busy=false,lastHeartbeat=0
-  const autoAccept=createAutoAccept(league)
   const session=connectionSession()
   const lease=setInterval(()=>{
     if(session.expire()){
@@ -102,12 +101,10 @@ input.once('line',line=>{
       }
       if(!matches(auth,token)) return denied(true)
       if(command.action==='suspend'){
-        autoAccept.setEnabled(false)
         if(session.suspend())console.log('suspended')
         return send(200,{ok:true})
       }
       if(command.action==='disconnect'){
-        autoAccept.setEnabled(false)
         session.disconnect()
         let notified=false
         const notify=()=>{
@@ -133,18 +130,13 @@ input.once('line',line=>{
         return send(200,{ok:true,explicitAttach:true,attached:session.attached})
       }
       if(command.action==='updateInfo')return send(200,updateInfo() || {})
-      if(command.action==='autoAcceptMode'){
-        if(typeof command.a!=='boolean')return send(400,{error:'Acción no válida'})
-        autoAccept.setEnabled(command.a)
-        return send(200,{ok:true})
-      }
       // Ready checks must remain responsive while a slower state or catalog request runs.
-      const priority=['readyStatus','autoAccept','chat','lobbyChat','lobbyChatSend','valPartyChat','valPartyChatSend'].includes(command.action)
+      const priority=['readyStatus','chat','lobbyChat','lobbyChatSend','valPartyChat','valPartyChatSend'].includes(command.action)
       if(busy && !priority) return send(409,{error:'Ocupado'})
       if(!priority)busy=locked=true
       const valorant=typeof command.action==='string' && command.action.startsWith('val')
       const result=valorant?await executeValorant(command):await execute(league,command)
-      send(200,valorant || ['state','widgetDraft','rank','rankBadge','history','profileRank','profileHistory','readyStatus','autoAccept','catalog','championFavorites','friends','pages','skins','chromaImage','chat','lobbyChat','quickChampions'].includes(command.action)?result:{ok:true})
+      send(200,valorant || ['state','widgetDraft','rank','rankBadge','history','profileRank','profileHistory','readyStatus','catalog','championFavorites','friends','pages','skins','chromaImage','chat','lobbyChat','quickChampions'].includes(command.action)?result:{ok:true})
     } catch(e) {
       send(400,{error:/^(Acción|League HTTP|Valorant HTTP|Página)/.test(e.message)?e.message:'Comprueba el cliente del juego en el PC'})
     } finally {if(locked) busy=false}

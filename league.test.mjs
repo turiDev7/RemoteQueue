@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {execute,createAutoAccept,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot,draftPickOrder,leagueScoreboard,clearBannedHover} from './league.mjs'
+import {execute,championFavorites,updateQuickSlot,equippedPage,wardrobe,widgetDraftSnapshot,draftPickOrder,leagueScoreboard,clearBannedHover} from './league.mjs'
 
 test('a completed ban clears local hover and pending preselection',async()=>{
   const session={gameId:99001,localPlayerCellId:0,timer:{phase:'BAN_PICK'},
@@ -288,50 +288,6 @@ test('uses each player-selected position for any champion',()=>{
   ]),{64:['BOTTOM','UTILITY'],99:['BOTTOM','MIDDLE']})
 })
 
-test('accept a ready check before gameflow changes and retry transient client failures',async()=>{
-  let posts=0,scheduled
-  const api=async(method,path)=>{
-    if(path.endsWith('gameflow-phase'))return 'Matchmaking'
-    if(method==='GET')return {state:'InProgress',playerResponse:'Pending'}
-    if(++posts===1)throw Error('League HTTP 503')
-    return null
-  }
-  const monitor=createAutoAccept(api,{wait:async()=>{},schedule:cb=>{scheduled=cb;return 1},cancel:()=>{scheduled=null}})
-  monitor.setEnabled(true)
-  await new Promise(resolve=>setImmediate(resolve))
-  assert.equal(posts,1)
-  await scheduled()
-  assert.equal(posts,2)
-  monitor.setEnabled(false)
-})
-
-test('PC auto-accept retries blocked requests until the client confirms, and stops when disabled',async()=>{
-  let response='None',posts=0,fail=true,scheduled=null
-  const api=async(method,path)=>{
-    if(path.endsWith('gameflow-phase'))return 'ReadyCheck'
-    if(method==='GET')return {state:'InProgress',playerResponse:response}
-    posts++
-    if(fail)throw Error('League HTTP 503')
-    response='Accepted'
-    return null
-  }
-  const monitor=createAutoAccept(api,{
-    wait:async()=>{},
-    schedule:callback=>{scheduled=callback;return 1},
-    cancel:()=>{scheduled=null}
-  })
-  monitor.setEnabled(true)
-  await new Promise(resolve=>setImmediate(resolve))
-  assert.equal(posts,1)
-  assert.ok(scheduled)
-  fail=false
-  await scheduled()
-  assert.equal(posts,2)
-  await scheduled()
-  assert.equal(posts,2)
-  monitor.setEnabled(false)
-  assert.equal(scheduled,null)
-})
 test('group completed bans by team and actor cell, and report active penalties',async()=>{
   const session={localPlayerCellId:5,myTeam:[{cellId:5,gameName:'Luna'},{cellId:6}],
     theirTeam:[{cellId:0},{cellId:1}],actions:[[
@@ -439,60 +395,15 @@ test('report phase and only offer unanswered ready checks to the monitor',async(
     assert.deepEqual(requests.at(-1),['POST','/lol-matchmaking/v1/ready-check/'+action])
   }
 })
-test('auto-accepts a pending ready check once across concurrent requests and retries failures',async()=>{
-  let response='None',fail=true,posts=0
+test('ready status never accepts a match without a manual action',async()=>{
+  const calls=[]
   const api=async(method,path)=>{
-    if(path.endsWith('gameflow-phase'))return 'ReadyCheck'
-    if(method==='GET')return {state:'InProgress',playerResponse:response}
-    posts++
-    if(fail)throw Error('League HTTP 500')
-    await new Promise(resolve=>setTimeout(resolve,10))
-    response='Accepted'
-    return null
+    calls.push([method,path])
+    return path.endsWith('gameflow-phase')?'ReadyCheck':{state:'InProgress',playerResponse:'Pending'}
   }
-  const options={wait:async()=>{}}
-  await assert.rejects(execute(api,{action:'autoAccept'},options))
-  fail=false
-  const results=await Promise.all([execute(api,{action:'autoAccept'},options),execute(api,{action:'autoAccept'},options)])
-  assert.ok(results.every(r=>r.sent))
-  assert.equal(posts,2)
-  assert.equal((await execute(api,{action:'autoAccept'})).accepted,true)
-  assert.equal(posts,2)
-  assert.deepEqual(await execute(async()=> 'Lobby',{action:'autoAccept'}),{phase:'Lobby',pending:false})
-})
-
-test('auto-accept waits and rechecks the ready check before sending',async()=>{
-  let release,started,check={state:'InProgress',playerResponse:'Pending'},posts=0
-  const waiting=new Promise(resolve=>{started=resolve})
-  const wait=()=>new Promise(resolve=>{release=resolve;started()})
-  const api=async(method,path)=>{
-    if(path.endsWith('gameflow-phase'))return 'ReadyCheck'
-    if(method==='GET')return check
-    posts++
-  }
-  const result=execute(api,{action:'autoAccept'},{wait})
-  await waiting
-  assert.equal(posts,0)
-  check={state:'InProgress',playerResponse:'Accepted'}
-  release()
-  assert.equal((await result).accepted,true)
-  assert.equal(posts,0)
-})
-
-test('disabling auto-accept cancels a pending delay',async()=>{
-  let release,started,posts=0
-  const waiting=new Promise(resolve=>{started=resolve})
-  const monitor=createAutoAccept(async(method,path)=>{
-    if(path.endsWith('gameflow-phase'))return 'ReadyCheck'
-    if(method==='GET')return {state:'InProgress',playerResponse:'Pending'}
-    posts++
-  },{wait:()=>new Promise(resolve=>{release=resolve;started()})})
-  monitor.setEnabled(true)
-  await waiting
-  monitor.setEnabled(false)
-  release()
-  await new Promise(resolve=>setImmediate(resolve))
-  assert.equal(posts,0)
+  assert.equal((await execute(api,{action:'readyStatus'})).pending,true)
+  assert.ok(calls.every(([method])=>method==='GET'))
+  await assert.rejects(execute(api,{action:'autoAccept'}))
 })
 
 test('only expose display fields for lobby members',async()=>{
@@ -762,10 +673,14 @@ test('resolve lobby names and restrict management to the local leader',async()=>
   }
   const {members}=await execute(api,{action:'state'})
   assert.equal(members[1].name,'Luna')
+  const widget=await execute(api,{action:'widgetDraft'})
+  assert.equal(widget.members[0].manage,undefined)
+  assert.equal(widget.members[1].manage,'guest')
   assert.equal(await execute(api,{action:'kick',a:members[1].manage}),'/lol-lobby/v3/lobby/members/guest/kick')
   assert.equal(await execute(api,{action:'promote',a:members[1].manage}),'/lol-lobby/v3/lobby/members/guest/promote')
   await assert.rejects(execute(api,{action:'kick',a:'local'}))
   localMember.isLeader=false
+  assert.equal((await execute(api,{action:'widgetDraft'})).members[1].manage,undefined)
   await assert.rejects(execute(api,{action:'kick',a:'guest'}))
 })
 

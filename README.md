@@ -67,7 +67,7 @@ Android screenshots come from the local demos in the emulator. Windows shows the
 - **League** — Create lobbies, invite friends, search and respond to ready checks. Hover, ban and lock champions when the phase permits. View turns, chat and available role or pick-order swaps.
 - **League modes** — Swiftplay configures champions and spells in the lobby. Classic uses its own catalog and position preferences. ARAM and ARAM Mayhem show initial choices and the bench for champion swaps, without role filters or the enemy team.
 - **League loadout** — Change spells, see the equipped rune page, create or edit pages and select available skins. Client favorites are marked when data is available.
-- **Alerts** — Enable League alerts for notifications during ready checks and Champ Select. Notifications disappear when each phase ends. Optional auto-accept waits a random 1 to 2 seconds. Android may limit background activity.
+- **Alerts** — Enable League alerts for notifications during ready checks and Champ Select. Notifications disappear when each phase ends. Accept or decline matches manually. Android may limit background activity.
 - **VALORANT** — Choose an available queue, invite friends, search or cancel, and manually select and lock agents. View allies’ chosen agents and equip owned weapon variants when the client allows it.
 - **Windows** — View connection status, disconnect devices, change language and manage updates. Minimize to tray on close is enabled by default and can be turned off.
 - **Language** — Android and Windows independently remember the choice of English or Spanish.

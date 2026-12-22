@@ -31,8 +31,6 @@ final class Demo {
     private static final int DEMO_PICK_MS=2500;
     private int draftStep;
     private final java.util.function.LongSupplier clock;
-    private boolean autoAccept;
-    private long autoAcceptAt;
     private final JSONObject classic;
     private final JSONArray quickSlots=new JSONArray();
     private final java.util.List<Integer> lobbyGuests=new java.util.ArrayList<>(java.util.Arrays.asList(0,1,2,3));
@@ -86,10 +84,6 @@ final class Demo {
             for(int j=0;j<variants.length();j++)if(variants.getJSONObject(j).optInt("id")==skin)return true;
         }
         return false;
-    }
-    synchronized void setAutoAccept(boolean enabled){
-        if(autoAccept!=enabled)autoAcceptAt=0;
-        autoAccept=enabled;
     }
     private void swap(boolean role,int target){
         if(role){String old=positions[0];positions[0]=positions[target];positions[target]=old;}
@@ -372,12 +366,7 @@ final class Demo {
                 }
                 long now=System.nanoTime()/1000000L;
                 if(queue==480 && phase.equals("InProgress") && now-started>12000)phase="EndOfGame";
-                if(phase.equals("Matchmaking") && now-started>15000){phase="ReadyCheck";started=now;autoAcceptAt=0;}
-                if(phase.equals("ReadyCheck") && autoAccept){
-                    if(autoAcceptAt==0)autoAcceptAt=now+java.util.concurrent.ThreadLocalRandom.current().nextLong(1000,2001);
-                    if(now>=autoAcceptAt){phase=queue==480?"InProgress":"ChampSelect";resetDraft();started=clock.getAsLong();autoAcceptAt=0;
-                        if(queue==2400 || queue==450){turn="pick";allyChampion=64;bench[0]=30;bench[1]=103;bench[2]=22;benchCooldownUntil=0;}}
-                }else autoAcceptAt=0;
+                if(phase.equals("Matchmaking") && now-started>15000){phase="ReadyCheck";started=now;}
                 long draftNow=clock.getAsLong();
                 if(phase.equals("ChampSelect") && queue!=2400 && queue!=450)advanceDraft(draftNow);
                 if(phase.equals("ChampSelect") && turn.isEmpty() && draftNow-started>=2500){
