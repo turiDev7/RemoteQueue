@@ -140,6 +140,14 @@ El script de recursos obtiene retratos de Data Dragon y CommunityDragon. El repo
 
 El APK de depuración se guarda en `app/build/outputs/apk/debug/app-debug.apk` y el paquete de Windows en `build/DraftLink-Windows.zip`. Estas compilaciones locales sirven para probar la aplicación cuando no hay una release publicada.
 
+### Canal privado para otros PC
+
+Al finalizar una tarea Dev se prepara `outputs/RemoteQueue-Private-Setup.zip`. Compártelo por un medio privado con tu hermano junto con `outputs/RemoteQueue-Dev.apk`. Debe extraer el ZIP, cerrar otras instancias de RemoteQueue y ejecutar `Instalar.cmd`. Después puede vincular su móvil al PC desde la bandeja.
+
+Ambos PC deben estar en la misma red privada y el PC de origen debe estar encendido. Windows comprueba cambios cada cinco minutos y Android los recibe desde su PC vinculado. Android solicita confirmar la instalación. Permite TCP 18791 y UDP 18792 en el firewall privado si es necesario.
+
+El ZIP contiene una credencial de lectura. Para revocarla ejecuta `scripts/revoke-dev-feed.ps1`. Para generar una nueva, ejecuta `scripts/publish-dev-feed.ps1 -Enable` y comparte la nueva invitación. El canal funciona sin publicar releases en GitHub.
+
 ### Actualización local durante el desarrollo
 
 El conector de producción también puede entregar un APK más reciente por la conexión local vinculada y con certificado verificado. Android comprueba el hash, el paquete, la versión y la firma antes de abrir el instalador del sistema. Ambos dispositivos deben estar en la misma red y el conector debe estar abierto. Android solicita permiso y confirmación para instalar.

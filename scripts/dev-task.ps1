@@ -19,5 +19,7 @@ $process = Start-Process -FilePath "$env:WINDIR/System32/WindowsPowerShell/v1.0/
 $null = $process.Handle
 $process.WaitForExit()
 if ($process.ExitCode -ne 0) { throw "Falló la publicación Dev. Consulta $errors y $log." }
+& "$env:WINDIR/System32/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'publish-dev-feed.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Falló la publicación del canal privado.' }
 if ($Action -eq 'Finish' -and (Test-Path $active)) { Remove-Item -LiteralPath $active }
 Write-Host 'Publicación Dev completada.'

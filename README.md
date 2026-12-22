@@ -154,6 +154,14 @@ For local Windows update testing, add `-StageLocalUpdate`. This stages the ZIP i
 
 Android release signing can be configured through the environment variables `DRAFTLINK_KEYSTORE`, `DRAFTLINK_KEY_ALIAS`, `DRAFTLINK_STORE_PASSWORD` and `DRAFTLINK_KEY_PASSWORD`. Keep the keystore and passwords private.
 
+### Private updates for other PCs
+
+After a Dev task, `outputs/RemoteQueue-Private-Setup.zip` contains a read-only invitation. Share it privately with `outputs/RemoteQueue-Dev.apk`. On the receiving PC, close other RemoteQueue instances, extract the ZIP and run `Instalar.cmd`. Then pair Android with that PC using its QR code or PIN.
+
+Both PCs need to be on the same private network, with the source PC online. Windows checks every five minutes. Android receives updates from its paired PC and asks for installation confirmation. Allow TCP 18791 and UDP 18792 on the private network if needed.
+
+The invitation contains a read-only credential. Run `scripts/revoke-dev-feed.ps1` to revoke it and `scripts/publish-dev-feed.ps1 -Enable` to create a new invitation. No GitHub release is required.
+
 ### Development watcher
 
 Run `./scripts/dev.ps1` from PowerShell in the repository root. It watches source changes, rebuilds and restarts Windows Dev, and installs Android Dev through ADB when an authorized USB or wireless debugging device is connected. Pair the two Dev apps once using QR or PIN.

@@ -63,8 +63,12 @@ final class Bridge {
 
     // The update endpoint never attaches a game session or changes the saved PC.
     static Bridge findUpdate(String code)throws Exception{
+        try{return findUpdate(code,18789,18790);}
+        catch(IOException unavailable){return findUpdate(code,BRIDGE_PORT,DISCOVERY_PORT);}
+    }
+    private static Bridge findUpdate(String code,int port,int discoveryPort)throws Exception{
         String[] parts=code.trim().split("\\s+");
-        Bridge direct=new Bridge(code,18789);
+        Bridge direct=new Bridge(code,port);
         try{if(direct.send("ping",null,null).optBoolean("ok"))return direct;}catch(Exception ignored){}
         java.util.Set<InetAddress> destinations=new java.util.LinkedHashSet<>();
         destinations.add(InetAddress.getByName("255.255.255.255"));
@@ -80,7 +84,7 @@ final class Bridge {
             byte[] hello="DRAFTLINK/3".getBytes("UTF-8");
             for(int i=0;i<2;i++){
                 for(InetAddress address:destinations)
-                    try{socket.send(new DatagramPacket(hello,hello.length,address,18790));}catch(IOException ignored){}
+                    try{socket.send(new DatagramPacket(hello,hello.length,address,discoveryPort));}catch(IOException ignored){}
                 long deadline=android.os.SystemClock.elapsedRealtime()+700;
                 while(android.os.SystemClock.elapsedRealtime()<deadline){
                     try{
@@ -88,7 +92,7 @@ final class Bridge {
                         DatagramPacket packet=new DatagramPacket(new byte[180],180);socket.receive(packet);
                         String[] reply=new String(packet.getData(),0,packet.getLength(),"UTF-8").split(" ");
                         if(reply.length!=3 || !reply[0].equals("DL3") || !reply[2].equals(parts[1]))continue;
-                        Bridge candidate=new Bridge(packet.getAddress().getHostAddress()+" "+parts[1]+" "+parts[2],18789);
+                        Bridge candidate=new Bridge(packet.getAddress().getHostAddress()+" "+parts[1]+" "+parts[2],port);
                         if(candidate.send("ping",null,null).optBoolean("ok"))return candidate;
                     }catch(SocketTimeoutException e){break;}catch(Exception ignored){}
                 }
