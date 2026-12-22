@@ -116,6 +116,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widget_root,PendingIntent.getActivity(c,id,open,
             PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
     }
+    private static void openDraftBackground(RemoteViews view,PendingIntent open){
+        view.setOnClickPendingIntent(R.id.widget_root,open);
+    }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
         if(action.equals("roles") || action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") || action.equals("skins") ||
@@ -126,7 +129,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
             return PendingIntent.getActivity(c,0,controls,flags);
         }
         if(action.equals("open")){
-            Intent open=new Intent(c,WidgetActionActivity.class).setAction(OPEN_GAME).putExtra("game",game)
+            Intent open=(game.equals(VAL) && WidgetDemo.active(game)
+                ?new Intent(c,ValorantActivity.class).putExtra("demo",true)
+                :new Intent(c,MainActivity.class).setAction(OPEN_GAME).putExtra("game",game))
                 .setData(Uri.parse("remotequeue-widget://"+game+"/open"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
             return PendingIntent.getActivity(c,0,open,flags);
@@ -327,10 +332,12 @@ public final class ConnectionWidget extends AppWidgetProvider {
         android.graphics.Bitmap board=LeagueWidgetDraft.board();
         if(board!=null)view.setImageViewBitmap(R.id.widget_draft_board,board);
         view.setContentDescription(R.id.widget_draft_board,LeagueWidgetDraft.description());
-        view.setOnClickPendingIntent(R.id.widget_draft_board,action(c,LOL,"draftBoard"));
+        PendingIntent openDraft=action(c,LOL,"open");
+        view.setOnClickPendingIntent(R.id.widget_draft_board,openDraft);
+        view.setOnClickPendingIntent(R.id.widget_status,openDraft);
         boolean choose=turn.equals("ban") || turn.equals("pick") || turn.equals("intent");
         view.setTextViewText(R.id.widget_primary,Language.t(turn.equals("ban")?"Elegir veto":"Elegir campeón"));
-        view.setOnClickPendingIntent(R.id.widget_primary,choose?action(c,LOL,"draftChoose"):null);
+        view.setOnClickPendingIntent(R.id.widget_primary,choose?openDraft:null);
         view.setViewVisibility(R.id.widget_primary,choose?View.VISIBLE:View.GONE);
         boolean lock=(turn.equals("ban") || turn.equals("pick")) && LeagueWidgetDraft.hover()>0;
         view.setTextViewText(R.id.widget_decline,Language.t(turn.equals("ban")?"Banear":"Fijar")+
@@ -338,13 +345,13 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setViewVisibility(R.id.widget_decline,lock?View.VISIBLE:View.GONE);
         view.setOnClickPendingIntent(R.id.widget_decline,lock?action(c,LOL,"draftLock_"+turn+"_"+
             LeagueWidgetDraft.actionId()+"_"+LeagueWidgetDraft.hover()):null);
-        Intent toggle=new Intent(c,ConnectionWidget.class).setAction(TOGGLE);
-        view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(c,id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        openAppOnBackground(c,view,id);
+        view.setOnClickPendingIntent(R.id.widget_game,openDraft);
+        openDraftBackground(view,openDraft);
         manager.updateAppWidget(id,view);
     }
     private static void renderValorantDraft(Context c,AppWidgetManager manager,int id){
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
+        PendingIntent openDraft=action(c,VAL,"open");
         soundControl(c,view,VAL);WidgetRank.render(c,view,VAL);
         view.setViewVisibility(R.id.widget_more,View.VISIBLE);
         view.setOnClickPendingIntent(R.id.widget_more,action(c,VAL,"more"));
@@ -364,7 +371,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         android.graphics.Bitmap board=ValorantWidgetDraft.board();
         if(board!=null)view.setImageViewBitmap(R.id.widget_draft_board,board);
         view.setContentDescription(R.id.widget_draft_board,ValorantWidgetDraft.description());
-        view.setOnClickPendingIntent(R.id.widget_draft_board,action(c,VAL,"valBoard"));
+        view.setOnClickPendingIntent(R.id.widget_draft_board,openDraft);
+        view.setOnClickPendingIntent(R.id.widget_status,openDraft);
         JSONObject self=WidgetSummary.valorantSelf(ValorantWidgetDraft.state());
         boolean locked=self!=null && self.optString("state").equalsIgnoreCase("locked");
         String agent=self==null?"":self.optString("agent");
@@ -373,14 +381,12 @@ public final class ConnectionWidget extends AppWidgetProvider {
         boolean confirm=!locked && !agent.isEmpty();
         view.setTextViewText(R.id.widget_primary,Language.t("Elegir agente"));
         view.setViewVisibility(R.id.widget_primary,locked?View.GONE:View.VISIBLE);
-        view.setOnClickPendingIntent(R.id.widget_primary,action(c,VAL,"valChoose"));
+        view.setOnClickPendingIntent(R.id.widget_primary,openDraft);
         view.setTextViewText(R.id.widget_decline,Language.t("Fijar agente"));
         view.setViewVisibility(R.id.widget_decline,confirm?View.VISIBLE:View.GONE);
         view.setOnClickPendingIntent(R.id.widget_decline,confirm?action(c,VAL,"valLock_"+match+"_"+agent):null);
-        Intent toggle=new Intent(c,ConnectionWidget.class).setAction(TOGGLE);
-        view.setOnClickPendingIntent(R.id.widget_game,PendingIntent.getBroadcast(c,id,toggle,
-            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        openAppOnBackground(c,view,id);
+        view.setOnClickPendingIntent(R.id.widget_game,openDraft);
+        openDraftBackground(view,openDraft);
         manager.updateAppWidget(id,view);
     }
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids){

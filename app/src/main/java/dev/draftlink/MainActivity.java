@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(android.content.Intent intent){
         super.onNewIntent(intent);
         readWidgetIntent(intent);
-        if(bridge!=null && !widgetGame.isEmpty())timer.post(this::openWidgetGame);
+        if((bridge!=null || demo!=null) && !widgetGame.isEmpty())timer.post(this::openWidgetGame);
         if(updates!=null && Updates.UPDATE.equals(intent.getAction()))updates.start(intent);
     }
     private void readWidgetIntent(android.content.Intent intent){
