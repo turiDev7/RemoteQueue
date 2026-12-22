@@ -740,11 +740,10 @@ public class MainActivity extends Activity {
     private void backgroundAlertSettings(){
         boolean enabled=backgroundAlertsEnabled();
         AlertDialog.Builder dialog=new AlertDialog.Builder(this)
-            .setTitle(Language.t("Avisos en segundo plano"))
+            .setIcon(enabled?R.drawable.notification_on:R.drawable.notification_off)
             .setMessage(Language.t("Recibe avisos de partida y selección de campeón mientras Android mantenga la app activa. El sistema puede suspender los avisos en segundo plano.")+
                 (demo!=null?"\n\n"+Language.t("Demo · Acción simulada"):""))
-            .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->toggleBackgroundAlerts())
-            .setNegativeButton(Language.t("Cancelar"),null);
+            .setPositiveButton(Language.t("Cerrar"),null);
         if(demo==null)dialog.setNeutralButton(Language.t("Ajustes de batería"),(d,w)->{
             try{startActivity(new android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
             catch(android.content.ActivityNotFoundException ignored){}

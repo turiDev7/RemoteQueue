@@ -6,14 +6,12 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import java.util.function.BooleanSupplier;
 
 /** Compact notification and sound controls shared by both games. */
 final class AlertControls extends LinearLayout {
     private final BooleanSupplier notifications;
     private final ImageView bell,speaker;
-    private final TextView label;
     private final boolean valorant;
     private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
     AlertControls(Context c,boolean valorant,BooleanSupplier notifications,Runnable toggle,Runnable sound,Runnable settings){
@@ -22,12 +20,10 @@ final class AlertControls extends LinearLayout {
         setGravity(Gravity.CENTER);setOrientation(HORIZONTAL);
         LinearLayout notice=new LinearLayout(c);notice.setGravity(Gravity.CENTER);
         notice.setPadding(dp(9),0,dp(9),0);
-        bell=new ImageView(c);notice.addView(bell,dp(20),dp(20));
-        label=new TextView(c);label.setTextSize(13);label.setPadding(dp(5),0,0,0);
-        notice.addView(label);
+        bell=new ImageView(c);notice.addView(bell,dp(21),dp(21));
         notice.setOnClickListener(v->{toggle.run();refresh();});
         if(settings!=null)notice.setOnLongClickListener(v->{settings.run();return true;});
-        addView(notice,-2,dp(36));
+        addView(notice,dp(40),dp(36));
         speaker=new ImageView(c);
         LinearLayout soundButton=new LinearLayout(c);soundButton.setGravity(Gravity.CENTER);
         soundButton.addView(speaker,dp(21),dp(21));
@@ -42,8 +38,6 @@ final class AlertControls extends LinearLayout {
         int active=valorant?ValorantStyle.WHITE:Rift.GOLD,muted=0xff9aaeb8;
         bell.setImageResource(on?R.drawable.notification_on:R.drawable.notification_off);
         bell.setImageTintList(ColorStateList.valueOf(on?active:muted));
-        label.setText(Language.t("Notificaciones")+(on?" ✓":" ×"));
-        label.setTextColor(on?active:muted);
         View notice=(View)bell.getTag();
         notice.setContentDescription(Language.t("Notificaciones")+" · "+Language.t(on?"Activados":"Desactivados"));
         notice.setSelected(on);

@@ -16,6 +16,8 @@
     </LinearLayout>
     <ImageView android:id="@+id/widget_local_first" android:layout_width="18dp" android:layout_height="18dp" android:scaleType="fitCenter" android:visibility="gone"/>
     <ImageView android:id="@+id/widget_local_second" android:layout_width="18dp" android:layout_height="18dp" android:scaleType="fitCenter" android:visibility="gone"/>
+    <ImageView android:id="@+id/widget_alerts" android:layout_width="22dp" android:layout_height="22dp"
+        android:src="@drawable/notification_off" android:scaleType="fitCenter"/>
     <ImageView android:id="@+id/widget_sound" android:layout_width="24dp" android:layout_height="24dp"
         android:src="@drawable/widget_sound_on" android:scaleType="fitCenter"/>
     <TextView android:id="@+id/widget_more" android:layout_width="22dp" android:layout_height="match_parent"

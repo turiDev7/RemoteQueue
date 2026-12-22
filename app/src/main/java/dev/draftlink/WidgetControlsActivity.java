@@ -179,7 +179,7 @@ public final class WidgetControlsActivity extends Activity {
     private void valorantMenu(){
         java.util.ArrayList<String> labels=new java.util.ArrayList<>(),actions=new java.util.ArrayList<>();
         for(String[] item:new String[][]{{"Colección de aspectos","collection"},{"Historial y rango","statsDialog"},
-            {"Perfiles del equipo","profiles"},{"Notificaciones","alerts"},{"Ajustar aviso permanente","settings"},
+            {"Perfiles del equipo","profiles"},{"Ajustar aviso permanente","settings"},
             {"Abrir app","open"},{"Desconectar app","disconnect"}}){
             if(item[1].equals("settings") && WidgetDemo.active(game))continue;
             labels.add(Language.t(item[0]));actions.add(item[1]);
@@ -197,7 +197,6 @@ public final class WidgetControlsActivity extends Activity {
                 switch(actions.get(i)){
                     case "collection":loadValorantCollection();break;
                     case "statsDialog":HistoryActivity.open(this,true,WidgetDemo.active(game));finish();break;
-                    case "alerts":execute(()->WidgetSummary.toggleAlerts(this,game));break;
                     case "profiles":loadValorantProfiles();break;
                     case "mode":case "invite":load(actions.get(i));break;
                     case "settings":ValorantAlerts.watchNotificationSettings(this);finish();break;

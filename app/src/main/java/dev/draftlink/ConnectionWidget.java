@@ -100,7 +100,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
             case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");
             case "reconnect":return Language.t("Reconectar");default:return Language.t("Abrir");}
     }
-    private static void soundControl(Context c,RemoteViews view){
+    private static void soundControl(Context c,RemoteViews view,String game){
+        alertControl(view,WidgetSummary.alerts(c,game));
+        view.setOnClickPendingIntent(R.id.widget_alerts,action(c,game,"alerts"));
         boolean enabled=MatchSound.enabled(c);
         view.setImageViewResource(R.id.widget_sound,enabled?R.drawable.widget_sound_on:R.drawable.widget_sound_off);
         view.setContentDescription(R.id.widget_sound,Language.t(enabled?"Silenciar sonido":"Activar sonido"));
@@ -180,7 +182,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
             queueBase<=android.os.SystemClock.elapsedRealtime();
         view.setViewVisibility(R.id.widget_queue_clock,queueClock?View.VISIBLE:View.GONE);
         if(queueClock)view.setChronometer(R.id.widget_queue_clock,queueBase,null,true);
-        soundControl(context,view);
+        soundControl(context,view,game);
         view.setViewVisibility(R.id.widget_more,game.equals(VAL)?View.VISIBLE:View.GONE);
         if(game.equals(VAL))view.setOnClickPendingIntent(R.id.widget_more,action(context,game,"more"));
         WidgetRank.render(context,view,game);
@@ -297,7 +299,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static void renderLeagueDraft(Context c,AppWidgetManager manager,int id,int level){
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
-        soundControl(c,view);
+        soundControl(c,view,LOL);
         WidgetRank.render(c,view,LOL);
         view.setTextViewText(R.id.widget_game,"League of Legends  ⇄");
         view.setViewVisibility(R.id.widget_draft_tools,View.VISIBLE);
@@ -343,7 +345,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static void renderValorantDraft(Context c,AppWidgetManager manager,int id){
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
-        soundControl(c,view);WidgetRank.render(c,view,VAL);
+        soundControl(c,view,VAL);WidgetRank.render(c,view,VAL);
         view.setViewVisibility(R.id.widget_more,View.VISIBLE);
         view.setOnClickPendingIntent(R.id.widget_more,action(c,VAL,"more"));
         view.setTextViewText(R.id.widget_game,"VALORANT  ⇄");

@@ -224,11 +224,10 @@ public final class ValorantActivity extends Activity {
     }
     private void backgroundAlertSettings(){
         boolean enabled=backgroundAlertsEnabled();
-        new AlertDialog.Builder(this).setTitle(Language.t("Avisos en segundo plano"))
+        new AlertDialog.Builder(this).setIcon(enabled?R.drawable.notification_on:R.drawable.notification_off)
             .setMessage(Language.t("Recibe avisos de partida cuando la app esté en segundo plano.")+
                 (demo!=null?"\n\n"+Language.t("Demo · Acción simulada"):""))
-            .setPositiveButton(Language.t(enabled?"Detener avisos":"Activar avisos"),(d,w)->toggleBackgroundAlerts())
-            .setNegativeButton(Language.t("Cancelar"),null).show();
+            .setPositiveButton(Language.t("Cerrar"),null).show();
     }
     private void toggleBackgroundAlerts(){
         boolean enabled=backgroundAlertsEnabled();
