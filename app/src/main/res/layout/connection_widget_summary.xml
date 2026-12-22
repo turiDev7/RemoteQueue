@@ -22,18 +22,17 @@
     </LinearLayout>
     <ImageView android:id="@+id/widget_rank_strip" android:layout_width="match_parent" android:layout_height="22dp"
         android:scaleType="fitStart" android:visibility="gone"/>
-    <LinearLayout android:id="@+id/widget_members" android:layout_width="match_parent" android:layout_height="44dp" android:layout_weight="1.5"
+    <LinearLayout android:id="@+id/widget_members" android:layout_width="match_parent" android:layout_height="52dp" android:layout_weight="1.5"
         android:layout_marginTop="2dp" android:orientation="horizontal" android:visibility="gone">
-        <TextView android:id="@+id/widget_member_space_left_one" android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:visibility="gone"/>
-        <TextView android:id="@+id/widget_member_space_left_two" android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:visibility="gone"/>
+        <TextView android:id="@+id/widget_member_space_left_one" android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="0.5" android:visibility="gone"/>
         <LinearLayout android:id="@+id/widget_member_one" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:layout_marginEnd="2dp" android:orientation="vertical" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:visibility="gone">
             <TextView android:id="@+id/widget_member_one_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+                android:includeFontPadding="false" android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-                    <ImageView android:id="@+id/widget_member_one_icon" android:layout_width="20dp" android:layout_height="20dp" android:scaleType="fitCenter" android:visibility="gone"/>
+                    <ImageView android:id="@+id/widget_member_one_icon" android:layout_width="24dp" android:layout_height="24dp" android:scaleType="fitCenter" android:visibility="gone"/>
                     <TextView android:id="@+id/widget_member_one_level" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:gravity="center" android:textColor="#E6C681" android:textSize="9sp" android:visibility="gone"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
@@ -46,10 +45,10 @@
             android:layout_weight="1" android:layout_marginEnd="2dp" android:orientation="vertical" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:visibility="gone">
             <TextView android:id="@+id/widget_member_two_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+                android:includeFontPadding="false" android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-                    <ImageView android:id="@+id/widget_member_two_icon" android:layout_width="20dp" android:layout_height="20dp" android:scaleType="fitCenter" android:visibility="gone"/>
+                    <ImageView android:id="@+id/widget_member_two_icon" android:layout_width="24dp" android:layout_height="24dp" android:scaleType="fitCenter" android:visibility="gone"/>
                     <TextView android:id="@+id/widget_member_two_level" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:gravity="center" android:textColor="#E6C681" android:textSize="9sp" android:visibility="gone"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
@@ -62,10 +61,10 @@
             android:layout_weight="1" android:layout_marginEnd="2dp" android:orientation="vertical" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:visibility="gone">
             <TextView android:id="@+id/widget_member_three_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+                android:includeFontPadding="false" android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-                    <ImageView android:id="@+id/widget_member_three_icon" android:layout_width="20dp" android:layout_height="20dp" android:scaleType="fitCenter" android:visibility="gone"/>
+                    <ImageView android:id="@+id/widget_member_three_icon" android:layout_width="24dp" android:layout_height="24dp" android:scaleType="fitCenter" android:visibility="gone"/>
                     <TextView android:id="@+id/widget_member_three_level" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:gravity="center" android:textColor="#E6C681" android:textSize="9sp" android:visibility="gone"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
@@ -78,10 +77,10 @@
             android:layout_weight="1" android:layout_marginEnd="2dp" android:orientation="vertical" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:visibility="gone">
             <TextView android:id="@+id/widget_member_four_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+                android:includeFontPadding="false" android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-                    <ImageView android:id="@+id/widget_member_four_icon" android:layout_width="20dp" android:layout_height="20dp" android:scaleType="fitCenter" android:visibility="gone"/>
+                    <ImageView android:id="@+id/widget_member_four_icon" android:layout_width="24dp" android:layout_height="24dp" android:scaleType="fitCenter" android:visibility="gone"/>
                     <TextView android:id="@+id/widget_member_four_level" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:gravity="center" android:textColor="#E6C681" android:textSize="9sp" android:visibility="gone"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
@@ -94,10 +93,10 @@
             android:layout_weight="1" android:layout_marginEnd="2dp" android:orientation="vertical" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:visibility="gone">
             <TextView android:id="@+id/widget_member_five_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+                android:includeFontPadding="false" android:gravity="center" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-                    <ImageView android:id="@+id/widget_member_five_icon" android:layout_width="20dp" android:layout_height="20dp" android:scaleType="fitCenter" android:visibility="gone"/>
+                    <ImageView android:id="@+id/widget_member_five_icon" android:layout_width="24dp" android:layout_height="24dp" android:scaleType="fitCenter" android:visibility="gone"/>
                     <TextView android:id="@+id/widget_member_five_level" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:gravity="center" android:textColor="#E6C681" android:textSize="9sp" android:visibility="gone"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
@@ -106,8 +105,7 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-        <TextView android:id="@+id/widget_member_space_right_one" android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:visibility="gone"/>
-        <TextView android:id="@+id/widget_member_space_right_two" android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:visibility="gone"/>
+        <TextView android:id="@+id/widget_member_space_right_one" android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="0.5" android:visibility="gone"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/widget_actions_row" android:layout_width="match_parent" android:layout_height="28dp" android:layout_weight="1"
         android:layout_marginTop="2dp" android:orientation="horizontal">
