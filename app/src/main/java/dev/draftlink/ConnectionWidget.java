@@ -29,23 +29,17 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(width>=190 && height>=175)return base+1;
         return base;
     }
-    static String alertsLabel(Context context,int width,int height,boolean enabled){
-        android.util.DisplayMetrics metrics=context.getResources().getDisplayMetrics();
-        android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
-            textSize(11,width,height),metrics));
-        float available=Math.max(0,(width-26)/4f)*metrics.density;
-        String full=Language.t("Notificaciones"),shortLabel=Language.t("Avisos");
-        String dot=enabled?" ✓":" ×";
-        if(paint.measureText(full+dot)<=available)return full+dot;
-        return shortLabel+dot;
+    static void alertControl(RemoteViews view,boolean enabled){
+        view.setImageViewResource(R.id.widget_alerts,enabled?R.drawable.notification_on:R.drawable.notification_off);
+        view.setContentDescription(R.id.widget_alerts,Language.t("Notificaciones")+" · "+
+            Language.t(enabled?"Activados":"Desactivados"));
     }
     private static void sizeSummaryText(RemoteViews view,int width,int height){
         int unit=android.util.TypedValue.COMPLEX_UNIT_SP;
         view.setTextViewTextSize(R.id.widget_game,unit,textSize(14,width,height));
         view.setTextViewTextSize(R.id.widget_status,unit,textSize(10,width,height));
         view.setTextViewTextSize(R.id.widget_primary,unit,textSize(12,width,height));
-        for(int item:new int[]{R.id.widget_stats,R.id.widget_alerts,R.id.widget_change_mode,R.id.widget_invite,R.id.widget_mode})
+        for(int item:new int[]{R.id.widget_stats,R.id.widget_change_mode,R.id.widget_invite,R.id.widget_mode})
             view.setTextViewTextSize(item,unit,textSize(11,width,height));
         int memberSize=width>=320 && height>=220?12:width>=240 && height>=190?11:10;
         for(int item:WidgetLobby.nameIds())
@@ -222,9 +216,6 @@ public final class ConnectionWidget extends AppWidgetProvider {
                 view.setViewVisibility(R.id.widget_match_two,View.GONE);
             }
             if(height<115)view.setViewVisibility(R.id.widget_mode,View.GONE);
-            view.setTextViewText(R.id.widget_alerts,alertsLabel(context,width,height,WidgetSummary.alerts(context,game)));
-            view.setContentDescription(R.id.widget_alerts,Language.t("Notificaciones")+" · "+
-                Language.t(WidgetSummary.alerts(context,game)?"Activados":"Desactivados"));
             view.setTextViewText(R.id.widget_change_mode,Language.t("Modo")+" ▾");
             view.setTextViewText(R.id.widget_invite,"＋ "+Language.t("Invitar"));
             view.setViewVisibility(R.id.widget_lobby_actions,!disconnected?View.VISIBLE:View.GONE);

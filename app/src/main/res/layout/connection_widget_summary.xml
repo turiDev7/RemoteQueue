@@ -84,9 +84,10 @@
         <TextView android:id="@+id/widget_stats" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:layout_marginStart="3dp" android:gravity="center"
             android:background="@drawable/widget_secondary_background" android:textColor="#E6C681" android:textSize="11sp" android:maxLines="1"/>
-        <TextView android:id="@+id/widget_alerts" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:layout_marginStart="3dp" android:gravity="center"
-            android:background="@drawable/widget_secondary_background" android:textColor="#E6C681" android:textSize="11sp" android:maxLines="1"/>
+        <ImageView android:id="@+id/widget_alerts" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:layout_marginStart="3dp" android:padding="3dp"
+            android:background="@drawable/widget_secondary_background" android:src="@drawable/notification_off"
+            android:scaleType="centerInside"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/widget_lobby_actions" android:layout_width="match_parent" android:layout_height="25dp" android:layout_weight="1"
         android:layout_marginTop="3dp" android:orientation="horizontal">

@@ -245,7 +245,7 @@ final class WidgetSummary {
         String mode=val?ValorantActivity.modeName(prefs(c).getString("valorantMode","unrated")):leagueMode(ConnectionWidget.queue(c));
         boolean lobby=phase.isEmpty() || phase.equals("None") || phase.equals("Lobby") || phase.equals("lobby");
         view.setTextViewText(R.id.widget_mode,Language.t("Modo de juego")+" · "+mode+(lobby?"  ⇄":""));
-        view.setTextViewText(R.id.widget_alerts,Language.t("Notificaciones")+(alerts(c,game)?" ✓":" ×"));
+        ConnectionWidget.alertControl(view,alerts(c,game));
         view.setTextViewText(R.id.widget_stats,Language.t("Historial y rango")+(open?"  ▴":"  ▾"));
         for(int id:new int[]{R.id.widget_rank,R.id.widget_match_one,R.id.widget_match_two})view.setViewVisibility(id,open?View.VISIBLE:View.GONE);
         if(!open)return;
