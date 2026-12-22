@@ -637,7 +637,8 @@ public final class WidgetControlsActivity extends Activity {
             if(!val && phase.equals("None"))WidgetSummary.read(this,game,"lobby",ConnectionWidget.queue(this));
             WidgetSummary.read(this,game,val?"valInvite":"invite",f.optString("id"));
         });
-        if(val)Picker.show(this,Language.t("Invitar a la sala"),friends,false,choose);
+        if(val)ValorantFriendsPicker.show(this,data,
+            callback->ValorantFriendsPicker.refresh(()->WidgetSummary.read(this,game,"valFriends",null),callback),choose);
         else FriendsPicker.show(this,friends,data.optJSONArray("folders"),choose);
         // The pickers dismiss themselves on selection. Closing them returns to the launcher.
         // Finish on window focus return after a cancelled picker.
