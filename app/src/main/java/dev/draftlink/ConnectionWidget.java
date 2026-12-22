@@ -119,6 +119,10 @@ public final class ConnectionWidget extends AppWidgetProvider {
     private static void openDraftBackground(RemoteViews view,PendingIntent open){
         view.setOnClickPendingIntent(R.id.widget_root,open);
     }
+    private static void openAppControl(Context c,RemoteViews view,String game){
+        view.setContentDescription(R.id.widget_open_app,Language.t("Abrir app"));
+        view.setOnClickPendingIntent(R.id.widget_open_app,action(c,game,"open"));
+    }
     static PendingIntent memberAction(Context c,String game,String target){
         Intent intent=new Intent(c,WidgetControlsActivity.class)
             .setData(new Uri.Builder().scheme("remotequeue-widget").authority(game).appendPath("member").appendPath(target).build())
@@ -189,6 +193,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
             renderValorantDraft(context,manager,id);return;
         }
         RemoteViews view=new RemoteViews(context.getPackageName(),summary?R.layout.connection_widget_summary:R.layout.connection_widget_compact);
+        openAppControl(context,view,game);
         long queueBase=prefs(context).getLong(game+"QueueBase",0);
         boolean queueClock=!disconnected && searching(phase) && queueBase>0 &&
             queueBase<=android.os.SystemClock.elapsedRealtime();
@@ -311,6 +316,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static void renderLeagueDraft(Context c,AppWidgetManager manager,int id,int level){
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
+        openAppControl(c,view,LOL);
         soundControl(c,view,LOL);
         WidgetRank.render(c,view,LOL);
         view.setTextViewText(R.id.widget_game,"League of Legends  ⇄");
@@ -359,6 +365,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     private static void renderValorantDraft(Context c,AppWidgetManager manager,int id){
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.connection_widget_draft);
+        openAppControl(c,view,VAL);
         PendingIntent openDraft=action(c,VAL,"open");
         soundControl(c,view,VAL);WidgetRank.render(c,view,VAL);
         view.setViewVisibility(R.id.widget_more,View.VISIBLE);

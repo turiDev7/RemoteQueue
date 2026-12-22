@@ -14,6 +14,8 @@
                 android:layout_marginStart="3dp" android:textColor="#E6C681" android:textSize="11sp" android:visibility="gone"/>
         </LinearLayout>
     </LinearLayout>
+    <ImageView android:id="@+id/widget_open_app" android:layout_width="28dp" android:layout_height="match_parent"
+        android:padding="3dp" android:src="@drawable/widget_open_app" android:scaleType="fitCenter"/>
     <ImageView android:id="@+id/widget_local_first" android:layout_width="18dp" android:layout_height="18dp" android:scaleType="fitCenter" android:visibility="gone"/>
     <ImageView android:id="@+id/widget_local_second" android:layout_width="18dp" android:layout_height="18dp" android:scaleType="fitCenter" android:visibility="gone"/>
     <ImageView android:id="@+id/widget_alerts" android:layout_width="22dp" android:layout_height="22dp"
