@@ -326,7 +326,9 @@ public final class ValorantActivity extends Activity {
         send("valFriends",null,null,r->{
             if(r.has("error")){Toast.makeText(this,r.optString("error"),Toast.LENGTH_LONG).show();return;}
             JSONArray friends=r.optJSONArray("friends");
-            if(friends!=null)Picker.show(this,"Invitar a la sala",friends,false,f->send("valInvite",f.optString("id"),null,null));
+            if(friends!=null)ValorantFriendsPicker.show(this,r,
+                callback->send("valFriends",null,null,callback),
+                f->send("valInvite",f.optString("id"),null,null));
         });
     }
     private void collection(){
