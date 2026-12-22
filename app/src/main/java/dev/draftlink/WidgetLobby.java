@@ -17,6 +17,10 @@ final class WidgetLobby {
         R.id.widget_member_four_first,R.id.widget_member_five_first};
     private static final int[] SECOND={R.id.widget_member_one_second,R.id.widget_member_two_second,R.id.widget_member_three_second,
         R.id.widget_member_four_second,R.id.widget_member_five_second};
+    private static final int[] ICONS={R.id.widget_member_one_icon,R.id.widget_member_two_icon,R.id.widget_member_three_icon,
+        R.id.widget_member_four_icon,R.id.widget_member_five_icon};
+    private static final int[] LEVELS={R.id.widget_member_one_level,R.id.widget_member_two_level,R.id.widget_member_three_level,
+        R.id.widget_member_four_level,R.id.widget_member_five_level};
     static int[] nameIds(){return NAMES;}
 
     static JSONObject localMember(String selected){
@@ -48,6 +52,8 @@ final class WidgetLobby {
             out.put(new JSONObject().put("name",p.optString("name",self?"Tú":"Aliado"))
                 .put("self",self).put("leader",p.optBoolean("leader"))
                 .put("first",p.optString("first")).put("second",p.optString("second"))
+                .put("level",p.optInt("level")).put("profileImage",p.optString("profileImage"))
+                .put("profileAsset",p.optString("profileAsset")).put("cardIcon",p.optString("cardIcon"))
                 .put("manage",!self && phase.equals("Lobby")?p.optString("manage"):""));
         }
         return out;
@@ -82,6 +88,14 @@ final class WidgetLobby {
         JSONArray list=members;
         boolean show=visible && selected.equals(game) && list.length()>0;
         view.setViewVisibility(R.id.widget_members,show?View.VISIBLE:View.GONE);
+        int empty=show?5-list.length():0;
+        int left=empty/2,right=empty-left;
+        int[] leftSpaces={R.id.widget_member_space_left_one,R.id.widget_member_space_left_two};
+        int[] rightSpaces={R.id.widget_member_space_right_one,R.id.widget_member_space_right_two};
+        for(int i=0;i<2;i++){
+            view.setViewVisibility(leftSpaces[i],i<left?View.VISIBLE:View.GONE);
+            view.setViewVisibility(rightSpaces[i],i<right?View.VISIBLE:View.GONE);
+        }
         for(int i=0;i<SLOTS.length;i++){
             JSONObject p=show?list.optJSONObject(i):null;
             view.setOnClickPendingIntent(SLOTS[i],p!=null && p.optBoolean("self")?editRoles:null);
@@ -94,6 +108,10 @@ final class WidgetLobby {
             String first=p.optString("first"),second=p.optString("second");
             view.setTextViewText(NAMES[i],(self?"★ ":"")+name+(self && editRoles!=null?" ✎":""));
             view.setTextColor(NAMES[i],self?0xff89e4cf:0xffe6c681);
+            WidgetMemberIcons.render(c,view,ICONS[i],p);
+            int level=p.optInt("level");
+            view.setViewVisibility(LEVELS[i],level>0?View.VISIBLE:View.GONE);
+            if(level>0)view.setTextViewText(LEVELS[i],String.valueOf(level));
             WidgetRoleIcons.render(c,view,FIRST[i],first,true);
             WidgetRoleIcons.render(c,view,SECOND[i],second,false);
             view.setContentDescription(SLOTS[i],p.optString("name")+", "+preferences(p)+

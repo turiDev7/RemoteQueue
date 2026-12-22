@@ -41,7 +41,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setTextViewTextSize(R.id.widget_primary,unit,textSize(12,width,height));
         for(int item:new int[]{R.id.widget_stats,R.id.widget_change_mode,R.id.widget_invite,R.id.widget_mode})
             view.setTextViewTextSize(item,unit,textSize(11,width,height));
-        int memberSize=width>=320 && height>=220?12:width>=240 && height>=190?11:10;
+        int memberSize=width>=320?10:9;
         for(int item:WidgetLobby.nameIds())
             view.setTextViewTextSize(item,unit,memberSize);
     }
@@ -78,13 +78,13 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     static void publish(Context c,String game,String phase,int queue){
         SharedPreferences p=prefs(c);
-        if(phase.isEmpty() || (phase.equals(p.getString(game+"Phase","")) && (queue<=0 || queue==p.getInt("lolQueue",420))))return;
+        if(phase.isEmpty() || (phase.equals(p.getString(game+"Phase","")) && (queue==0 || queue==p.getInt("lolQueue",420))))return;
         SharedPreferences.Editor edit=p.edit().putString(game+"Phase",phase);
         if(!searching(phase))edit.remove(game+"QueueBase");
         else if(p.getLong(game+"QueueBase",0)<=0)
             edit.putLong(game+"QueueBase",android.os.SystemClock.elapsedRealtime());
         if(!phase.equals("ChampSelect") && !phase.equals("select"))WidgetSummary.clearChoice(c,game);
-        if(game.equals(LOL) && (queue==400 || queue==420 || queue==440 || queue==450 || queue==480 || queue==2400 || queue==1700 || queue==1750 || queue==4310))edit.putInt("lolQueue",queue);
+        if(game.equals(LOL) && queue!=0)edit.putInt("lolQueue",queue);
         edit.apply();updateAll(c);
     }
     static String primary(String game,String phase){
@@ -227,14 +227,20 @@ public final class ConnectionWidget extends AppWidgetProvider {
             WidgetSummary.render(context,view,game,phase);
             if(rosterVisible && height>=145 && height<185){
                 view.setViewVisibility(R.id.widget_rank_strip,View.GONE);
-                view.setViewVisibility(R.id.widget_mode,View.GONE);
+                String rank=WidgetRank.label(context,game);
+                view.setViewVisibility(R.id.widget_mode,rank.isEmpty()?View.GONE:View.VISIBLE);
+                if(!rank.isEmpty())view.setTextViewText(R.id.widget_mode,rank);
             }
             if(height<115)view.setViewVisibility(R.id.widget_rank_strip,View.GONE);
             if(height<210){
                 view.setViewVisibility(R.id.widget_match_one,View.GONE);
                 view.setViewVisibility(R.id.widget_match_two,View.GONE);
             }
-            if(height<115)view.setViewVisibility(R.id.widget_mode,View.GONE);
+            if(height<115){
+                String rank=rosterVisible?WidgetRank.label(context,game):"";
+                view.setViewVisibility(R.id.widget_mode,rank.isEmpty()?View.GONE:View.VISIBLE);
+                if(!rank.isEmpty())view.setTextViewText(R.id.widget_mode,rank);
+            }
             view.setTextViewText(R.id.widget_change_mode,Language.t("Modo")+" ▾");
             view.setTextViewText(R.id.widget_invite,"＋ "+Language.t("Invitar"));
             view.setViewVisibility(R.id.widget_lobby_actions,!disconnected?View.VISIBLE:View.GONE);
@@ -266,6 +272,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
             view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
         }
         if(!summary && queueClock)view.setTextViewText(R.id.widget_status,Language.t("En cola"));
+        if(!summary && !disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"))){
+            if(WidgetRank.label(context,game).isEmpty())view.setViewVisibility(R.id.widget_rank_strip,View.GONE);
+        }
         if(!disconnected && inGame(game,phase)){
             view.setTextViewText(R.id.widget_status,Language.t("En partida"));
             view.setTextColor(R.id.widget_status,0xff78d7bc);

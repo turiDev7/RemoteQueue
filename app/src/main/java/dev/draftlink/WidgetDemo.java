@@ -44,6 +44,7 @@ final class WidgetDemo {
                     if(watching)DemoAlertsService.start(c);else DemoAlertsService.stop(c);
                     String game=league!=null?ConnectionWidget.LOL:ConnectionWidget.VAL;
                     boolean clockChanged=ConnectionWidget.observeQueue(c,game,state);
+                    if(valorant!=null)clockChanged|=WidgetSummary.rememberMode(c,state.optString("queue"));
                     ConnectionWidget.publish(c,game,state.optString("phase"),0);
                     if(clockChanged)ConnectionWidget.updateAll(c);
                     if(!RemoteQueueApp.visible()){

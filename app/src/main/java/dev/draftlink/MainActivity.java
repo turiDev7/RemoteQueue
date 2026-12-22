@@ -1130,7 +1130,15 @@ public class MainActivity extends Activity {
         avatar.setOutlineProvider(new ViewOutlineProvider(){
             public void getOutline(View view,android.graphics.Outline out){out.setRoundRect(0,0,view.getWidth(),view.getHeight(),dp(3));}
         });
-        row.addView(avatar,dp(40),dp(40));
+        LinearLayout portrait=new LinearLayout(this);
+        portrait.setOrientation(LinearLayout.VERTICAL);portrait.setGravity(Gravity.CENTER);
+        portrait.addView(avatar,dp(40),dp(40));
+        int level=p.optInt("level");
+        if(level>0){
+            TextView badge=Rift.text(this,String.valueOf(level),10,Rift.GOLD);
+            badge.setGravity(Gravity.CENTER);portrait.addView(badge);
+        }
+        row.addView(portrait,dp(40),-2);
         View divider=new View(this);divider.setBackgroundColor(0xff806e47);
         LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(dp(1),dp(34));
         line.leftMargin=dp(8);row.addView(divider,line);
@@ -1578,6 +1586,8 @@ public class MainActivity extends Activity {
                 for(int i=0;i<queues.length;i++)if(queues[i]==state.optInt("queue"))mode=i;
                 backgroundAlertControl();
                 lobbyModeCard();
+                if(state.optInt("queue")==420 || state.optInt("queue")==440)
+                    add(new QueueRankCard(this,false,demo!=null,bridge,state.optInt("queue"),true));
                 if(state.has("quickSlots"))quickLobby(state,state.optJSONArray("quickSlots"));
                 else if(group[mode]==0 && queues[mode]!=480)lobbyPositions(state);
                 else if(queues[mode]==480)section("Configura los campeones en el cliente de League.");

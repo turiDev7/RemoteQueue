@@ -352,7 +352,14 @@ public final class ValorantActivity extends Activity {
         card.addView(row,new FrameLayout.LayoutParams(-1,-1));
         ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
         icon.setBackground(ValorantStyle.frame(ValorantStyle.BASE,ValorantStyle.LINE,dp(5)));icon.setClipToOutline(true);
-        row.addView(icon,dp(38),dp(42));
+        LinearLayout portrait=new LinearLayout(this);
+        portrait.setOrientation(LinearLayout.VERTICAL);portrait.setGravity(Gravity.CENTER);
+        portrait.addView(icon,dp(38),dp(42));
+        if(p!=null && agent==null && p.optInt("level")>0){
+            TextView badge=Rift.text(this,String.valueOf(p.optInt("level")),10,ValorantStyle.WHITE);
+            badge.setGravity(Gravity.CENTER);portrait.addView(badge);
+        }
+        row.addView(portrait,dp(38),-2);
         if(p!=null){
             if(agent!=null)load(icon,agent.optString("image"));
             else if(!p.optString("cardIcon").isEmpty())load(icon,p.optString("cardIcon"));
@@ -435,7 +442,7 @@ public final class ValorantActivity extends Activity {
             radar.addView(new ValorantStyle.Radar(this),new FrameLayout.LayoutParams(-1,-1));
             clockText=tileText("00:00",38,ValorantStyle.WHITE);clockText.setGravity(Gravity.CENTER);
             radar.addView(clockText,new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER));
-            panel.addView(new QueueRankCard(this,true,demo!=null,bridge,0),-1,-2);
+            if("competitive".equals(data.optString("queue")))panel.addView(new QueueRankCard(this,true,demo!=null,bridge,0),-1,-2);
             action("Cancelar búsqueda",false,()->send("valCancel",null,null,null));
             lobbyChatControl();
             alertControls();
@@ -451,6 +458,7 @@ public final class ValorantActivity extends Activity {
             mode.setBackground(ValorantStyle.frame(ValorantStyle.PANEL,ValorantStyle.LINE,dp(8)));
             panel.addView(mode,-1,dp(54));
             if(queues!=null && data.optBoolean("owner"))mode.setOnClickListener(v->showModes(queues,data.optString("queue")));
+            if("competitive".equals(data.optString("queue")))panel.addView(new QueueRankCard(this,true,demo!=null,bridge,0,true),-1,-2);
             JSONArray members=data.optJSONArray("members");
             heading(Language.t("Tu equipo")+"  ("+(members==null?0:members.length())+"/5)",18,ValorantStyle.WHITE);
             roster(members,data.optString("self"),null);

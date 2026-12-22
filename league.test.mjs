@@ -433,6 +433,26 @@ test('widget roster includes local and preferred roles in lobby and matchmaking'
   }
 })
 
+test('widget profiles include levels and icons only for visible members',async()=>{
+  const calls=[]
+  const api=async(method,path,body,binary)=>{
+    calls.push(path)
+    if(path.endsWith('gameflow-phase'))return 'Lobby'
+    if(path==='/lol-lobby/v2/lobby')return {gameConfig:{queueId:440},members:[
+      {puuid:'widget-visible-test',nameVisibilityType:'VISIBLE'},
+      {puuid:'widget-hidden-test',nameVisibilityType:'HIDDEN'}]}
+    if(path.endsWith('/puuid/widget-visible-test'))return {summonerLevel:123,profileIconId:901}
+    if(path.endsWith('/profile-icons/901.jpg') && binary)return {image:'aW1hZ2U='}
+    throw Error('Unexpected request')
+  }
+  const state=await execute(api,{action:'widgetDraft'})
+  assert.equal(state.queue,440)
+  assert.equal(state.members[0].level,123)
+  assert.equal(state.members[0].profileImage,'aW1hZ2U=')
+  assert.equal(state.members[1].level,undefined)
+  assert.ok(!calls.some(path=>path.includes('/puuid/widget-hidden-test')))
+})
+
 test('changes distinct lobby positions before matchmaking only',async()=>{
   const calls=[]
   const api=async(method,path,body)=>{

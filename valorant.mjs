@@ -122,7 +122,7 @@ export function valorantMember(player,names={}){
     identity.GameName+(identity.TagLine?'#'+identity.TagLine:''):'')
   const card=hidden?'':identity.PlayerCardID
   return {id,profile:hidden?'':id,agent:player.CharacterID || '',state:player.CharacterSelectionState || '',
-    ready:!!player.IsReady,name,cardImage:typeof card==='string' && uuid.test(card)?
+    ready:!!player.IsReady,name,level:!hidden && !identity.HideAccountLevel && Number.isSafeInteger(identity.AccountLevel)?identity.AccountLevel:0,cardImage:typeof card==='string' && uuid.test(card)?
       'https://media.valorant-api.com/playercards/'+card+'/wideart.png':'',
     cardIcon:typeof card==='string' && uuid.test(card)?
       'https://media.valorant-api.com/playercards/'+card+'/smallart.png':''}

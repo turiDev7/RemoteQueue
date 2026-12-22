@@ -20,10 +20,13 @@ final class QueueRankCard extends LinearLayout {
     private static String cachedKey="";
     private static JSONObject cached;
     private static long cachedAt;
-    private final boolean val;
+    private final boolean val,compact;
 
     QueueRankCard(Context c,boolean valorant,boolean demo,Bridge bridge,int queue){
-        super(c);val=valorant;setOrientation(VERTICAL);setGravity(Gravity.CENTER);
+        this(c,valorant,demo,bridge,queue,false);
+    }
+    QueueRankCard(Context c,boolean valorant,boolean demo,Bridge bridge,int queue,boolean compact){
+        super(c);val=valorant;this.compact=compact;setOrientation(VERTICAL);setGravity(Gravity.CENTER);
         Object owner=demo?QueueRankCard.class:bridge;
         String key=valorant+":"+queue;
         if(owner==null){setVisibility(View.GONE);return;}
@@ -62,6 +65,10 @@ final class QueueRankCard extends LinearLayout {
         JSONObject rank=WidgetRank.select(data,val,queue);
         if(rank==null || RankDisplay.icon(val,rank.optString("tier"))==null){setVisibility(View.GONE);return;}
         removeAllViews();
+        if(compact){
+            addView(label(HistoryActivity.rankName(val,rank)+(rank.isNull("points")?"":" · "+rank.optInt("points")+(val?" RR":Language.t(" PL"))),16,Rift.GOLD));
+            return;
+        }
         Crest crest=new Crest(getContext(),val,rank.optString("tier"),rank.optString("division"),data.optInt("level"),profile);
         addView(crest,dp(190),dp(148));
         String name=data.optString("name","");

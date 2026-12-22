@@ -97,7 +97,7 @@ final class ValorantDemo {
                 for(int i=0;i<players.length;i++)members.put(new JSONObject()
                     .put("id",i==0?"self":"ally"+(i-1)).put("name",players[i])
                     .put("profile",i==0?"":"ally"+(i-1))
-                    .put("cardImage","valorant/card-"+(i+1)+".png").put("ready",true));
+                    .put("cardImage","valorant/card-"+(i+1)+".png").put("cardIcon","valorant/card-"+(i+1)+".png").put("level",new int[]{87,124,56}[i]).put("ready",true));
                 state.put("members",members);
                 if(phase.equals("queue"))state.put("queueElapsedMs",Math.max(0,clock.getAsLong()-queueStarted));
                 if(phase.equals("select")){

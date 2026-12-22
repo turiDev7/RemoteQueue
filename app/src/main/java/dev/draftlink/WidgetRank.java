@@ -57,6 +57,7 @@ final class WidgetRank {
         }catch(Exception ignored){/* Keep the last known rank and retry later. */}
     }
     static JSONObject select(JSONObject data,boolean valorant,int queue){
+        if(!valorant && queue!=420 && queue!=440)return null;
         JSONArray ranks=data==null?null:data.optJSONArray("ranks");
         if(ranks==null)return null;
         String wanted=valorant?"competitive":queue==440?"RANKED_FLEX_SR":"RANKED_SOLO_5x5";
@@ -66,6 +67,19 @@ final class WidgetRank {
         }
         return null;
     }
+    static JSONObject current(Context c,String game){
+        boolean val=game.equals(ConnectionWidget.VAL);
+        if(val && !WidgetSummary.valorantMode(c).equals("competitive"))return null;
+        try{return select(new JSONObject(prefs(c).getString(key(game,WidgetDemo.active(game)),"{}")),
+            val,ConnectionWidget.queue(c));}
+        catch(JSONException ignored){return null;}
+    }
+    static String label(Context c,String game){
+        boolean val=game.equals(ConnectionWidget.VAL);
+        JSONObject rank=current(c,game);
+        if(rank==null || RankDisplay.icon(val,rank.optString("tier"))==null)return "";
+        return HistoryActivity.rankName(val,rank)+(rank.isNull("points")?"":" · "+rank.optInt("points")+(val?" RR":Language.t(" PL")));
+    }
     static String winRate(JSONObject r){
         if(r==null || r.isNull("wins") || r.isNull("losses"))return "";
         int wins=r.optInt("wins"),losses=r.optInt("losses");
@@ -74,10 +88,7 @@ final class WidgetRank {
     }
     static void render(Context c,RemoteViews view,String game){
         boolean val=game.equals(ConnectionWidget.VAL);
-        String cacheKey=key(game,WidgetDemo.active(game));
-        JSONObject rank=null;
-        try{rank=select(new JSONObject(prefs(c).getString(cacheKey,"{}")),val,ConnectionWidget.queue(c));}
-        catch(JSONException ignored){}
+        JSONObject rank=current(c,game);
         if(rank==null || RankDisplay.icon(val,rank.optString("tier"))==null){
             view.setViewVisibility(R.id.widget_rank_strip,View.GONE);return;
         }

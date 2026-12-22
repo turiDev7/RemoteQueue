@@ -382,13 +382,14 @@ final class Demo {
                 int penalty=(int)Math.max(0,(penaltyUntil-System.nanoTime()/1000000L+999)/1000);
                 state.put("penaltySeconds",penalty).put("dodgePenaltySeconds",penalty);
                 JSONArray members=new JSONArray().put(new JSONObject().put("name",Language.t("Tú")).put("self",true)
-                    .put("leader",guestLeader==-1).put("first",first).put("second",second).put("icon",29));
+                    .put("leader",guestLeader==-1).put("first",first).put("second",second).put("icon",29).put("level",87).put("profileAsset","profile-icons/29.png"));
                 String[] names={"Luna#EUW","Draco#MID","Raptor","Scuttle Crab"};
                 String[] roles={"JUNGLE","TOP","BOTTOM","UTILITY"};
                 for(int i:lobbyGuests){
                     if(!(queue==400 || queue==420 || queue==440) && i>0)continue;
                     members.put(new JSONObject().put("name",names[i]).put("first",roles[i])
                         .put("second","FILL").put("icon",new int[]{7,12,16,29}[i])
+                        .put("level",new int[]{124,56,231,98}[i]).put("profileAsset","profile-icons/"+new int[]{7,12,16,29}[i]+".png")
                         .put("profile","demo-"+i)
                         .put("leader",guestLeader==i).put("manage",guestLeader==-1?"demo-"+i:""));
                 }

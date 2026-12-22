@@ -264,6 +264,41 @@ async function unavailableModes(get){
   return unavailable
 }
 let benchSwapTime=0,benchSwapGame=''
+const widgetProfiles=new Map(),widgetIcons=new Map()
+async function widgetProfile(api,p){
+  const key=p.puuid || (p.summonerId>0?'id:'+p.summonerId:'')
+  let profile=p
+  if(key && !(p.summonerLevel>0)){
+    const saved=widgetProfiles.get(key)
+    if(saved && Date.now()-saved.at<300000)profile={...p,...saved.data}
+    else{
+      const path=p.puuid?'/lol-summoner/v2/summoners/puuid/'+encodeURIComponent(p.puuid):
+        '/lol-summoner/v1/summoners/'+p.summonerId
+      const data=await api('GET',path).catch(()=>null)
+      if(data && typeof data==='object'){
+        profile={...p,...data}
+        if(widgetProfiles.size>=100)widgetProfiles.clear()
+        widgetProfiles.set(key,{at:Date.now(),data:{summonerLevel:data.summonerLevel,profileIconId:data.profileIconId}})
+      }
+    }
+  }
+  return profile
+}
+async function widgetAppearance(api,p,hidden){
+  if(hidden)return {}
+  const profile=await widgetProfile(api,p)
+  const icon=profile.profileIconId ?? p.summonerIconId
+  let image=''
+  if(Number.isSafeInteger(icon) && icon>=0){
+    image=widgetIcons.get(icon) || ''
+    if(!image){
+      const result=await api('GET','/lol-game-data/assets/v1/profile-icons/'+icon+'.jpg',undefined,true).catch(()=>null)
+      image=result?.image || ''
+      if(image){if(widgetIcons.size>=150)widgetIcons.clear();widgetIcons.set(icon,image)}
+    }
+  }
+  return {icon,level:profile.summonerLevel || 0,profileImage:image}
+}
 let chatCache={path:'',sent:[]}
 function chatPlayer(message,players){
   const pairs=[['fromPuuid','puuid'],['fromObfuscatedPuuid','obfuscatedPuuid'],
@@ -566,6 +601,7 @@ export async function execute(api,{action,a,b}) {
     }
     if(['Lobby','Matchmaking'].includes(phase)){
       const room=await get(lobby).catch(()=>null)
+      snapshot.queue=room?.gameConfig ? (room.gameConfig.queueId || -1) : 0
       const isSelf=await lobbySelf(get,room)
       snapshot.members=await Promise.all((room?.members || []).map(async p=>{
         const hidden=p.nameVisibilityType && !['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase())
@@ -577,6 +613,7 @@ export async function execute(api,{action,a,b}) {
         }
         return {
         name:name || (isSelf(p)?'Tú':'Invocador'),
+        ...await widgetAppearance(api,p,hidden && !isSelf(p)),
         self:isSelf(p),leader:!!p.isLeader,
         manage:phase==='Lobby' && memberAction(room,String(p.puuid || p.summonerId))
           ?String(p.puuid || p.summonerId):undefined,
@@ -656,7 +693,8 @@ export async function execute(api,{action,a,b}) {
         manage:memberAction(room,String(p.puuid || p.summonerId))?String(p.puuid || p.summonerId):undefined,
         profile:!isSelf(p) && p.puuid && (!p.nameVisibilityType ||
           ['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))?p.puuid:undefined,
-        icon:p.summonerIconId,leader:!!p.isLeader,self:isSelf(p),
+        icon:p.summonerIconId,level:(!p.nameVisibilityType || ['VISIBLE','UNHIDDEN'].includes(String(p.nameVisibilityType).toUpperCase()))
+          ?(await widgetProfile(api,p)).summonerLevel || 0:0,leader:!!p.isLeader,self:isSelf(p),
         first:p.firstPositionPreference || (isSelf(p)?localMember?.firstPositionPreference:undefined),
         second:p.secondPositionPreference || (isSelf(p)?localMember?.secondPositionPreference:undefined)
       })))

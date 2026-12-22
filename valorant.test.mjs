@@ -74,12 +74,15 @@ test('profile requests reject hidden or non-party players',async()=>{
   await assert.rejects(executeValorant({action:'valProfileRank',a:guest},session))
 })
 test('shows available player cards and map metadata without exposing incognito identities',()=>{
-  const member=valorantMember({Subject:id,PlayerIdentity:{PlayerCardID:partyId}},{[id]:'Luna#EUW'})
+  const member=valorantMember({Subject:id,PlayerIdentity:{PlayerCardID:partyId,AccountLevel:123}},{[id]:'Luna#EUW'})
   assert.equal(member.name,'Luna#EUW')
+  assert.equal(member.level,123)
   assert.match(member.cardImage,/wideart\.png$/)
   assert.match(member.cardIcon,/smallart\.png$/)
-  const hidden=valorantMember({Subject:id,PlayerIdentity:{Incognito:true,PlayerCardID:partyId}},{[id]:'Luna'})
+  const hidden=valorantMember({Subject:id,PlayerIdentity:{Incognito:true,PlayerCardID:partyId,AccountLevel:123}},{[id]:'Luna'})
   assert.equal(hidden.name,'')
+  assert.equal(hidden.level,0)
+  assert.equal(valorantMember({Subject:id,PlayerIdentity:{AccountLevel:123,HideAccountLevel:true}}).level,0)
   assert.equal(hidden.cardImage,'')
   assert.deepEqual(valorantMap([{uuid:partyId,mapUrl:'/Game/Maps/Ascent/Ascent',
     displayName:'Ascent',splash:'image'}],'/game/maps/ascent/ascent'),{name:'Ascent',image:'image'})

@@ -13,9 +13,11 @@ final class WidgetSummary {
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget-summary",0);}
     static void clearChoice(Context c,String game){prefs(c).edit().remove(game+"Choice").apply();}
     static String choice(Context c,String game){return prefs(c).getString(game+"Choice",Language.t(game.equals(ConnectionWidget.LOL)?"Selección de campeón":"Elección de agente"));}
-    static void rememberMode(Context c,String mode){
-        if(mode!=null && !mode.isEmpty())prefs(c).edit().putString("valorantMode",mode).apply();
+    static boolean rememberMode(Context c,String mode){
+        if(mode==null || mode.isEmpty() || mode.equals(valorantMode(c)))return false;
+        prefs(c).edit().putString("valorantMode",mode).apply();return true;
     }
+    static String valorantMode(Context c){return prefs(c).getString("valorantMode","");}
     static String leagueMode(int id){
         for(int i=0;i<QUEUES.length;i++)if(QUEUES[i]==id)return Language.t(NAMES[i]);
         return Language.t("Sin elegir");
