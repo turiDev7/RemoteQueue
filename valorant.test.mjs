@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation,valorantScoreboard} from './valorant.mjs'
+import {valorantFriends,executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation,valorantScoreboard} from './valorant.mjs'
 
 const id='11111111-1111-1111-1111-111111111111'
 const partyId='22222222-2222-2222-2222-222222222222'
@@ -234,4 +234,26 @@ test('scoreboard preserves hidden names and separates teams',()=>{
   assert.equal(rows[0].name,'Luna');assert.equal(rows[0].ally,true)
   assert.equal(rows[1].name,'Sage');assert.equal(rows[1].ally,false)
   assert.deepEqual(valorantScoreboard(null,[],id),[])
+})
+
+test('friends use current presence, preserve scores and sort online first',()=>{
+  const friends=[
+    {puuid:'old',game_name:'Old',game_tag:'EU',last_online_ts:123},
+    {puuid:'live',game_name:'Live',game_tag:'EU'},
+    {puuid:'menu',game_name:'Menu',game_tag:'EU'}
+  ]
+  const detail={sessionLoopState:'INGAME',queueId:'competitive',partyOwnerMatchScoreAllyTeam:11,
+    partyOwnerMatchScoreEnemyTeam:12,playerCardId:'11111111-1111-1111-1111-111111111111'}
+  const result=valorantFriends(friends,[
+    {puuid:'live',product:'valorant',basic:'online',private:Buffer.from(JSON.stringify(detail)).toString('base64')},
+    {puuid:'menu',product:'valorant',basic:'online',private:'invalid'},
+    {puuid:'old',product:'valorant',basic:'offline'}
+  ])
+  assert.deepEqual(result.map(f=>f.id),['live','menu','old'])
+  assert.equal(result[0].inGame,true)
+  assert.equal(result[0].allyScore,11)
+  assert.equal(result[0].enemyScore,12)
+  assert.match(result[0].cardIcon,/smallart[.]png$/)
+  assert.equal(result[1].inGame,false)
+  assert.equal(result[2].online,false)
 })

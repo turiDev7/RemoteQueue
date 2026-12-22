@@ -127,6 +127,37 @@ export function valorantMember(player,names={}){
     cardIcon:typeof card==='string' && uuid.test(card)?
       'https://media.valorant-api.com/playercards/'+card+'/smallart.png':''}
 }
+// Riot Client presence is a current snapshot. last_online_ts only records past activity.
+export function valorantFriends(friends,presences){
+  const byId=new Map()
+  for(const p of Array.isArray(presences)?presences:[]){
+    if(!p?.puuid)continue
+    const entries=byId.get(p.puuid) || []
+    entries.push(p);byId.set(p.puuid,entries)
+  }
+  return (Array.isArray(friends)?friends:[]).filter(f=>f?.puuid && f.game_name && f.game_tag).map(f=>{
+    const entries=(byId.get(f.puuid) || []).filter(p=>!['offline','invisible'].includes(String(p.basic || '').toLowerCase()))
+    const online=entries.length>0
+    const val=entries.find(p=>String(p.product || '').toLowerCase()==='valorant' || String(p.productName || '').toLowerCase()==='valorant')
+    let details={}
+    if(val?.private){
+      try{
+        const raw=String(val.private)
+        details=JSON.parse(raw.startsWith('{')?raw:Buffer.from(raw,'base64').toString('utf8')) || {}
+      }catch{}
+    }
+    const inGame=online && String(details.sessionLoopState || '').toUpperCase()==='INGAME'
+    const score=n=>n!==null && n!==undefined && n!=='' && /^\d+$/.test(String(n))?Number(n):null
+    const card=details.playerCardId || details.playerCardID || ''
+    const validCard=typeof card==='string' && uuid.test(card)
+    return {id:f.puuid,name:f.game_name+'#'+f.game_tag,online,inGame,
+      mode:inGame?String(details.queueId || ''):'',
+      allyScore:inGame?score(details.partyOwnerMatchScoreAllyTeam):null,
+      enemyScore:inGame?score(details.partyOwnerMatchScoreEnemyTeam):null,
+      cardImage:validCard?'https://media.valorant-api.com/playercards/'+card+'/wideart.png':'',
+      cardIcon:validCard?'https://media.valorant-api.com/playercards/'+card+'/smallart.png':''}
+  }).sort((a,b)=>Number(b.online)-Number(a.online) || a.name.localeCompare(b.name))
+}
 export function valorantMap(maps,id){
   const key=String(id || '').toLowerCase()
   const map=(maps || []).find(m=>[m.uuid,m.mapUrl].some(v=>typeof v==='string' && v.toLowerCase()===key))
@@ -348,9 +379,8 @@ export async function executeValorant(command,sessionFactory=riotSession){
     return {ok:true}
   }
   if(action==='valFriends'){
-    const data=await local('/chat/v4/friends')
-    return {friends:(data.friends || []).filter(f=>f.game_name && f.game_tag)
-      .map(f=>({id:f.puuid,name:f.game_name+'#'+f.game_tag,online:!!f.last_online_ts,folder:'Amigos'}))}
+    const [friends,presences]=await Promise.all([local('/chat/v4/friends'),local('/chat/v4/presences')])
+    return {friends:valorantFriends(friends?.friends,presences?.presences)}
   }
   if(action==='valInvite'){
     if(!safeId(a))fail('Amigo inválido')

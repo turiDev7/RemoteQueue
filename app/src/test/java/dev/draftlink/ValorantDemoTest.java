@@ -84,7 +84,11 @@ public class ValorantDemoTest {
         assertEquals(0,WidgetSummary.valorantChoices(state).length());
     }
     @Test public void simulatesInvitesAndEquippingOwnedSkins()throws Exception{
-        assertEquals(2,demo.send("valFriends",null,null).getJSONArray("friends").length());
+        JSONArray friends=demo.send("valFriends",null,null).getJSONArray("friends");
+        assertEquals(3,friends.length());
+        assertTrue(friends.getJSONObject(0).getBoolean("inGame"));
+        assertEquals(11,friends.getJSONObject(0).getInt("allyScore"));
+        assertFalse(friends.getJSONObject(2).getBoolean("online"));
         demo.send("valInvite","friend1",null);
         assertEquals("Luna#EUW",demo.send("valState",null,null).getString("invited"));
         assertTrue(demo.send("valEquip","vandal","locked").has("error"));
