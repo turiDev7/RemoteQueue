@@ -119,6 +119,13 @@ public final class ConnectionWidget extends AppWidgetProvider {
     private static void openDraftBackground(RemoteViews view,PendingIntent open){
         view.setOnClickPendingIntent(R.id.widget_root,open);
     }
+    static PendingIntent memberAction(Context c,String game,String target){
+        Intent intent=new Intent(c,WidgetControlsActivity.class)
+            .setData(new Uri.Builder().scheme("remotequeue-widget").authority(game).appendPath("member").appendPath(target).build())
+            .putExtra("game",game).putExtra("control","member").putExtra("target",target)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        return PendingIntent.getActivity(c,0,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
     private static PendingIntent action(Context c,String game,String action){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
         if(action.equals("roles") || action.equals("roster") || action.equals("mode") || action.equals("invite") || action.equals("statsDialog") || action.equals("draftChoose") || action.equals("draftBoard") || action.equals("skins") ||

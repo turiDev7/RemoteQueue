@@ -41,6 +41,7 @@ public final class WidgetControlsActivity extends Activity {
             HistoryActivity.open(this,val,WidgetDemo.active(game));finish();return;
         }
         if("roster".equals(control)){showLobbyRoster();return;}
+        if("member".equals(control)){showMemberActions(getIntent().getStringExtra("target"));return;}
         if("roles".equals(control) && !val){loadRoles();return;}
         if("draftChoose".equals(control) && !val){loadChampions();return;}
         if("draftBoard".equals(control) && !val){showDraftBoard();return;}
@@ -107,6 +108,27 @@ public final class WidgetControlsActivity extends Activity {
     private void closeOnCancel(AlertDialog dialog){
         dialog.setOnCancelListener(d->finish());dialog.show();Rift.skin(dialog);
     }
+    private void showMemberActions(String target){
+        data("state",null,state->{
+            if(target==null || target.isEmpty() || !state.optString("phase").equals("Lobby")){failure();return;}
+            JSONArray members=state.optJSONArray("members");
+            JSONObject member=null;
+            for(int i=0;members!=null && i<members.length();i++){
+                JSONObject p=members.optJSONObject(i);
+                if(p!=null && !p.optBoolean("self") && !p.optBoolean("leader") && target.equals(p.optString("manage")))member=p;
+            }
+            if(member==null){failure();return;}
+            String name=member.optString("name",Language.t("Aliado"));
+            String[] labels={Language.t("Expulsar"),Language.t("Dar liderazgo")};
+            closeOnCancel(new AlertDialog.Builder(this).setTitle(name).setItems(labels,(d,i)->{
+                boolean kick=i==0;
+                String message=String.format(java.util.Locale.ROOT,Language.t(kick?"¿Expulsar a %s de la sala?":"¿Dar el liderazgo a %s?"),name);
+                closeOnCancel(new AlertDialog.Builder(this).setTitle(labels[i]).setMessage(message)
+                    .setPositiveButton(Language.t("Confirmar"),(dialog,w)->execute(()->WidgetSummary.read(this,game,kick?"kick":"promote",target)))
+                    .setNegativeButton(Language.t("Cancelar"),(dialog,w)->finish()).create());
+            }).setNegativeButton(Language.t("Cerrar"),(d,w)->finish()).create());
+        });
+    }
     private void showLobbyRoster(){
         data(val?"valState":"widgetDraft",null,state->{
             try{
@@ -128,14 +150,21 @@ public final class WidgetControlsActivity extends Activity {
                     .setMessage(message.toString()).setPositiveButton(Language.t("Cerrar"),(d,w)->finish());
                 if(!val && list.length()>0){
                     LinearLayout roster=new LinearLayout(this);
+                    AlertDialog[] shown=new AlertDialog[1];
                     roster.setOrientation(LinearLayout.VERTICAL);
                     roster.setPadding(dp(16),dp(8),dp(16),dp(8));
                     for(int i=0;i<list.length();i++){
                         JSONObject p=list.getJSONObject(i);
                         LinearLayout row=new LinearLayout(this);
                         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                        row.addView(Rift.text(this,(p.optBoolean("self")?"★ ":"")+p.optString("name")+
-                            (p.optBoolean("leader")?" ♛":""),15,Rift.GOLD),new LinearLayout.LayoutParams(0,-2,1));
+                        android.widget.TextView name=Rift.text(this,(p.optBoolean("self")?"★ ":"")+p.optString("name")+
+                            (p.optBoolean("leader")?" ♛":""),15,Rift.GOLD);
+                        String target=p.optString("manage");
+                        if(!target.isEmpty())name.setOnClickListener(v->{
+                            if(shown[0]!=null)shown[0].dismiss();
+                            showMemberActions(target);
+                        });
+                        row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
                         for(int slot=0;slot<2;slot++){
                             String role=p.optString(slot==0?"first":"second");
                             int index=WidgetRoleIcons.index(role);
@@ -148,6 +177,9 @@ public final class WidgetControlsActivity extends Activity {
                         roster.addView(row,-1,dp(40));
                     }
                     dialog.setMessage(null).setView(roster);
+                    if(state.optString("phase").equals("Lobby") && LeagueRolePreferences.supported(ConnectionWidget.queue(this)))
+                        dialog.setNeutralButton(Language.t("Cambiar posiciones"),(d,w)->loadRoles());
+                    shown[0]=dialog.create();closeOnCancel(shown[0]);return;
                 }
                 if(!val && state.optString("phase").equals("Lobby") &&
                     LeagueRolePreferences.supported(ConnectionWidget.queue(this)))

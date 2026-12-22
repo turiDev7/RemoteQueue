@@ -47,7 +47,8 @@ final class WidgetLobby {
                 state.optString("self").equals(p.optString("id")));
             out.put(new JSONObject().put("name",p.optString("name",self?"Tú":"Aliado"))
                 .put("self",self).put("leader",p.optBoolean("leader"))
-                .put("first",p.optString("first")).put("second",p.optString("second")));
+                .put("first",p.optString("first")).put("second",p.optString("second"))
+                .put("manage",!self && phase.equals("Lobby")?p.optString("manage"):""));
         }
         return out;
     }
@@ -84,6 +85,8 @@ final class WidgetLobby {
         for(int i=0;i<SLOTS.length;i++){
             JSONObject p=show?list.optJSONObject(i):null;
             view.setOnClickPendingIntent(SLOTS[i],p!=null && p.optBoolean("self")?editRoles:null);
+            view.setOnClickPendingIntent(NAMES[i],p!=null && !p.optBoolean("self") && !p.optString("manage").isEmpty()
+                ?ConnectionWidget.memberAction(c,selected,p.optString("manage")):null);
             view.setViewVisibility(SLOTS[i],p==null?View.GONE:View.VISIBLE);
             if(p==null)continue;
             boolean self=p.optBoolean("self");

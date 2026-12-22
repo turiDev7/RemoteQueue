@@ -4,6 +4,12 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ConnectionWidgetTest {
+    @Test public void leagueSoloRankAppearsFirstWithoutChangingValorant()throws Exception{
+        org.json.JSONArray ranks=new org.json.JSONArray("[{queue:'RANKED_FLEX_SR'},{queue:'RANKED_SOLO_5x5'}]");
+        assertEquals("RANKED_SOLO_5x5",HistoryActivity.orderedRanks(ranks,false).getJSONObject(0).getString("queue"));
+        assertEquals("RANKED_FLEX_SR",HistoryActivity.orderedRanks(ranks,false).getJSONObject(1).getString("queue"));
+        assertSame(ranks,HistoryActivity.orderedRanks(ranks,true));
+    }
     @Test public void widgetIconsRecognizeAllPreferencesAndUnknownRoles(){
         String[] roles={"top","JUNGLE","middle","BOTTOM","utility","fill"};
         for(int i=0;i<roles.length;i++)assertEquals(i,WidgetRoleIcons.index(roles[i]));
@@ -54,6 +60,15 @@ public class ConnectionWidgetTest {
         assertTrue(roster.getJSONObject(0).getBoolean("self"));
         assertFalse(roster.getJSONObject(1).getBoolean("self"));
         assertEquals("",roster.getJSONObject(0).getString("first"));
+    }
+    @Test public void memberManagementIsAvailableOnlyForOtherMembersInLobby()throws Exception{
+        org.json.JSONObject state=new org.json.JSONObject("{phase:'Lobby',members:[{name:'Local',self:true,manage:'self'},{name:'Ally',manage:'guest'},{name:'Other'}]}");
+        org.json.JSONArray roster=WidgetLobby.roster("lol",state);
+        assertEquals("",roster.getJSONObject(0).getString("manage"));
+        assertEquals("guest",roster.getJSONObject(1).getString("manage"));
+        assertEquals("",roster.getJSONObject(2).getString("manage"));
+        state.put("phase","Matchmaking");
+        assertEquals("",WidgetLobby.roster("lol",state).getJSONObject(1).getString("manage"));
     }
     @Test public void leagueWidgetFiltersBansAndModeChoices()throws Exception{
         org.json.JSONObject state=new org.json.JSONObject("{turn:'pick',choices:[1,2],banTeams:{ally:[{championId:2}]}}");
