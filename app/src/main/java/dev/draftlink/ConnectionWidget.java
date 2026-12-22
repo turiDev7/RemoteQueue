@@ -336,15 +336,16 @@ public final class ConnectionWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widget_draft_board,openDraft);
         view.setOnClickPendingIntent(R.id.widget_status,openDraft);
         boolean choose=turn.equals("ban") || turn.equals("pick") || turn.equals("intent");
-        view.setTextViewText(R.id.widget_primary,Language.t(turn.equals("ban")?"Elegir veto":"Elegir campeón"));
-        view.setOnClickPendingIntent(R.id.widget_primary,choose?openDraft:null);
+        view.setTextViewText(R.id.widget_primary,Language.t(turn.equals("ban")?"Banear":"Elegir campeón"));
+        PendingIntent chooseChampion=action(c,LOL,"draftChoose");
+        view.setOnClickPendingIntent(R.id.widget_primary,choose?chooseChampion:null);
         view.setViewVisibility(R.id.widget_primary,choose?View.VISIBLE:View.GONE);
         boolean lock=(turn.equals("ban") || turn.equals("pick")) && LeagueWidgetDraft.hover()>0;
         view.setTextViewText(R.id.widget_decline,Language.t(turn.equals("ban")?"Banear":"Fijar")+
             (lock?" · "+LeagueWidgetDraft.selectedName():""));
         view.setViewVisibility(R.id.widget_decline,lock?View.VISIBLE:View.GONE);
-        view.setOnClickPendingIntent(R.id.widget_decline,lock?action(c,LOL,"draftLock_"+turn+"_"+
-            LeagueWidgetDraft.actionId()+"_"+LeagueWidgetDraft.hover()):null);
+        view.setOnClickPendingIntent(R.id.widget_decline,lock?(turn.equals("ban")?chooseChampion:
+            action(c,LOL,"draftLock_"+turn+"_"+LeagueWidgetDraft.actionId()+"_"+LeagueWidgetDraft.hover())):null);
         view.setOnClickPendingIntent(R.id.widget_game,openDraft);
         openDraftBackground(view,openDraft);
         manager.updateAppWidget(id,view);
@@ -381,7 +382,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         boolean confirm=!locked && !agent.isEmpty();
         view.setTextViewText(R.id.widget_primary,Language.t("Elegir agente"));
         view.setViewVisibility(R.id.widget_primary,locked?View.GONE:View.VISIBLE);
-        view.setOnClickPendingIntent(R.id.widget_primary,openDraft);
+        view.setOnClickPendingIntent(R.id.widget_primary,action(c,VAL,"valChoose"));
         view.setTextViewText(R.id.widget_decline,Language.t("Fijar agente"));
         view.setViewVisibility(R.id.widget_decline,confirm?View.VISIBLE:View.GONE);
         view.setOnClickPendingIntent(R.id.widget_decline,confirm?action(c,VAL,"valLock_"+match+"_"+agent):null);
