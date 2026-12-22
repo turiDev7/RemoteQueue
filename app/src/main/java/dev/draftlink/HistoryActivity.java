@@ -209,6 +209,15 @@ public final class HistoryActivity extends Activity {
         Rift.skin(dialog);
     }
     private static String statValue(JSONObject p,String key){return p.isNull(key)?"–":String.valueOf(p.optInt(key));}
+    static JSONArray orderedRanks(JSONArray source,boolean valorant){
+        if(valorant)return source;
+        JSONArray ordered=new JSONArray();
+        for(boolean solo:new boolean[]{true,false})for(int i=0;i<source.length();i++){
+            JSONObject rank=source.optJSONObject(i);
+            if(rank!=null && rank.optString("queue").equals("RANKED_SOLO_5x5")==solo)ordered.put(rank);
+        }
+        return ordered;
+    }
     private void render(){
         content.removeAllViews();
         content.addView(text(Language.t("Historial y rango")+(demo?" · "+Language.t("Demo local"):""),26,Rift.GOLD));
@@ -216,8 +225,9 @@ public final class HistoryActivity extends Activity {
         if(!profileName.isEmpty())content.addView(text(profileName,20,Rift.GOLD));
         content.addView(text(Language.t("Rango competitivo"),19,Rift.GOLD));
         LinearLayout rankRow=null;
-        for(int i=0;i<ranks.length();i++){
-            JSONObject r=ranks.optJSONObject(i);if(r==null)continue;
+        JSONArray displayRanks=orderedRanks(ranks,valorant);
+        for(int i=0;i<displayRanks.length();i++){
+            JSONObject r=displayRanks.optJSONObject(i);if(r==null)continue;
             if(!wide || i%2==0){rankRow=new LinearLayout(this);content.addView(rankRow);}
             LinearLayout card=card();
             String queue=r.optString("queue");
