@@ -11,6 +11,7 @@ final class ValorantDemo {
     private long transition,selectedAt;
     private long queueStarted;
     private final JSONArray partyChat=new JSONArray().put(new JSONObject().put("name","Luna#EUW").put("body","¡Hola!"));
+    private final JSONArray pregameChat=new JSONArray().put(new JSONObject().put("name","Sova#EUW").put("body","¿Qué agente elegimos?"));
     private final DemoChatReplies chatReplies;
     private boolean locked;
     private int matchNumber;
