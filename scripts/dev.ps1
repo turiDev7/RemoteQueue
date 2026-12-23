@@ -55,24 +55,25 @@ function Stop-DevTray {
 }
 
 function Stop-DevUpdateServer {
-    $scriptPath = Join-Path $PSScriptRoot 'serve-dev-update.ps1'
-    $servers = @(Get-CimInstance Win32_Process | Where-Object {
-        $_.Name -eq 'powershell.exe' -and $_.CommandLine -and
-        $_.CommandLine.IndexOf($scriptPath,[StringComparison]::OrdinalIgnoreCase) -ge 0
-    })
-    foreach ($server in $servers) {
-        try {
-            $signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\RemoteQueueDevUpdateStop')
-            try { $signal.Set() | Out-Null } finally { $signal.Dispose() }
-        } catch {
-            # Older update servers do not have a stop signal.
-            Stop-Process -Id $server.ProcessId -ErrorAction SilentlyContinue
-        }
-        try { Wait-Process -Id $server.ProcessId -Timeout 5 -ErrorAction Stop } catch {
-            if (Get-Process -Id $server.ProcessId -ErrorAction SilentlyContinue) { throw 'El servidor Dev no se cerró.' }
-        }
-    }
-    return $servers.Count -gt 0
+    $signal = $null
+    try { $signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\RemoteQueueDevUpdateStop') }
+    catch [System.Threading.WaitHandleCannotBeOpenedException] { return $false }
+    try { $signal.Set() | Out-Null } finally { $signal.Dispose() }
+
+    $mutex = $null
+    try { $mutex = [System.Threading.Mutex]::OpenExisting('Local\RemoteQueueDevUpdateServer') }
+    catch [System.Threading.WaitHandleCannotBeOpenedException] { return $true }
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds(5)
+        do {
+            $owned = $false
+            try { $owned = $mutex.WaitOne(0) }
+            catch [System.Threading.AbandonedMutexException] { $owned = $true }
+            if ($owned) { $mutex.ReleaseMutex(); return $true }
+            Start-Sleep -Milliseconds 100
+        } while ([DateTime]::UtcNow -lt $deadline)
+        throw 'El servidor Dev no se cerró.'
+    } finally { $mutex.Dispose() }
 }
 
 function Publish-DevWindows {

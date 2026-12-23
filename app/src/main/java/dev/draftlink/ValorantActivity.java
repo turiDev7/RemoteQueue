@@ -28,21 +28,37 @@ public final class ValorantActivity extends Activity {
     private PartyChatDialog partyChat;
     private ChatUnreadMonitor unread;
     private TextView lobbyChatButton;
-    private void updateChatBadge(){ChatBadge.bind(lobbyChatButton,"Chat de la sala",unread.count("valorant"));}
+    private String chatTarget="valorant",openChatTarget="";
+    private void updateChatBadge(){ChatBadge.bind(lobbyChatButton,
+        chatTarget.equals("valorant-pregame")?"Chat de la elección de agente":"Chat de la sala",unread.count(chatTarget));}
     private void lobbyChatControl(){
+        chatTarget="valorant";
         lobbyChatButton=ChatBadge.button(this,true,this::showPartyChat);
+        ChatBadge.addToLobby(panel,lobbyChatButton);updateChatBadge();
+    }
+    private void pregameChatControl(){
+        chatTarget="valorant-pregame";
+        lobbyChatButton=ChatBadge.button(this,true,this::showPregameChat);
         ChatBadge.addToLobby(panel,lobbyChatButton);updateChatBadge();
     }
     @Override public void onStart(){super.onStart();if(unread!=null)unread.resume();}
     @Override public void onStop(){if(unread!=null)unread.pause();if(partyChat!=null){partyChat.close();partyChat=null;}super.onStop();}
     private void showPartyChat(){
+        showValorantChat("valorant","Chat de la sala","valPartyChat","valPartyChatSend");
+    }
+    private void showPregameChat(){
+        showValorantChat("valorant-pregame","Chat de la elección de agente","valPregameChat","valPregameChatSend");
+    }
+    private void showValorantChat(String target,String title,String read,String write){
         if(partyChat!=null)partyChat.close();
         Bridge client=bridge;
         ValorantDemo preview=demo;
         if(client==null && preview==null)return;
-        unread.opened("valorant");
+        openChatTarget=target;unread.opened(target);
         partyChat=new PartyChatDialog(this,(action,a,b)->preview!=null?
-            preview.send(action,a,b):client.send(action,a,b),true,()->unread.dismissed("valorant"));
+            preview.send(action,a,b):client.send(action,a,b),title,read,write,()->{
+                unread.dismissed(target);if(openChatTarget.equals(target))openChatTarget="";
+            });
     }
     private InGameHistory inGameHistory;
     private boolean active,busy;
@@ -409,8 +425,12 @@ public final class ValorantActivity extends Activity {
     private void render(JSONObject data){
         lobbyChatButton=null;
         String chatPhase=data.optString("phase");
-        unread.select(chatPhase.equals("lobby") || chatPhase.equals("queue")?"valorant":"",(action,a,b)->{
+        String selectedChat=chatPhase.equals("lobby") || chatPhase.equals("queue")?"valorant":
+            chatPhase.equals("select")?"valorant-pregame":"";
+        unread.select(selectedChat,(action,a,b)->{
             ValorantDemo preview=demo;Bridge client=bridge;
+            if(selectedChat.equals("valorant-pregame"))action="valPregameChat";
+            else if(selectedChat.equals("valorant"))action="valPartyChat";
             if(preview!=null)return preview.send(action,a,b);
             return client==null?null:client.send(action,a,b);
         });
@@ -419,12 +439,12 @@ public final class ValorantActivity extends Activity {
         last=data;panel.removeAllViews();clockText=null;
         if(lockFooter!=null){lockFooter.setVisibility(View.GONE);lockFooter.setOnClickListener(null);}
         String phase=data.optString("phase");
-        if(!phase.equals("lobby") && !phase.equals("queue") && partyChat!=null){
-            partyChat.close();partyChat=null;
+        if(partyChat!=null && !chatPhase.equals(openChatTarget)){
+            partyChat.close();partyChat=null;openChatTarget="";
         }
         lobbyDisconnect.setAvailable(phase.equals("lobby"));
         if(!phase.equals("game"))inGameHistory=null;
-        status=heading(phase.equals("game")?"En partida":phase.equals("select")?"Selección de agente":
+        status=heading(phase.equals("game")?"En partida":phase.equals("select")?"Elección de agente":
             phase.equals("queue")?"En cola":"Sala",28,ValorantStyle.WHITE);
         View accent=new View(this);accent.setBackgroundColor(ValorantStyle.RED);panel.addView(accent,dp(42),dp(3));
         gap(8);info=heading("",14,ValorantStyle.MUTED);
@@ -492,6 +512,7 @@ public final class ValorantActivity extends Activity {
         JSONArray team=data.optJSONArray("team"),agents=data.optJSONArray("agents");
         heading("Tu equipo",18,ValorantStyle.WHITE);
         compactRoster(team,data.optString("self"),agents);
+        pregameChatControl();
         heading("Filtrar por rol",16,ValorantStyle.MUTED);
         LinearLayout tabs=new LinearLayout(this);panel.addView(tabs);
         for(String role:ValorantAgents.ROLES){

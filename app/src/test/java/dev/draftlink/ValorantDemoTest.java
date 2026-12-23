@@ -73,6 +73,20 @@ public class ValorantDemoTest {
         time.addAndGet(1000);
         assertEquals(remaining-1000000000L,demo.send("valState",null,null).getLong("remaining"));
     }
+    @Test public void agentSelectChatIsLocalAndClosesOutsideSelection()throws Exception{
+        assertTrue(demo.send("valPregameChat",null,null).has("error"));
+        demo.send("valQueue",null,null);time.addAndGet(15000);
+        JSONObject chat=demo.send("valPregameChat",null,null);
+        assertEquals("demo-valorant-select-1",chat.getString("conversationId"));
+        assertEquals("Sova#EUW",chat.getJSONArray("messages").getJSONObject(0).getString("name"));
+        assertTrue(demo.send("valPregameChatSend","  Hola equipo  ",null).getBoolean("ok"));
+        assertEquals("Hola equipo",demo.send("valPregameChat",null,null).getJSONArray("messages")
+            .getJSONObject(1).getString("body"));
+        assertTrue(demo.send("valSelect","jett",null).getBoolean("ok"));
+        assertTrue(demo.send("valLock","jett",null).getBoolean("ok"));
+        time.addAndGet(2000);
+        assertTrue(demo.send("valPregameChat",null,null).has("error"));
+    }
     @Test public void widgetChoicesRespectTheCurrentSelectionAndMatch()throws Exception{
         assertEquals(0,WidgetSummary.valorantChoices(demo.send("valState",null,null)).length());
         demo.send("valQueue",null,null);time.addAndGet(15000);

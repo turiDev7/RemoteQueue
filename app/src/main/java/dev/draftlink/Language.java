@@ -20,6 +20,7 @@ final class Language {
         words.put("¡Recibido!","Got it!");
         words.put("mensajes sin leer","unread messages");
         words.put("Chat de la sala","Lobby chat");
+        words.put("Chat de la elección de agente","Agent Select chat");
         words.put("Chat aún no disponible.","Chat is not available yet.");
         words.put("Cambiar posiciones","Change positions");
         words.put("Guardar","Save");

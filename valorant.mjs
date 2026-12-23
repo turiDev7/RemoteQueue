@@ -11,15 +11,17 @@ export function valorantQueueElapsed(party,now=Date.now()){
   const started=Date.parse(party.QueueEntryTime)
   return Number.isFinite(started) && started<=now?now-started:undefined
 }
-export function valorantPartyConversation(party,rooms){
+export function valorantConversationByMuc(context,rooms){
   const groups=(Array.isArray(rooms)?rooms:[]).filter(c=>c?.type==='groupchat' && typeof c.cid==='string' && c.cid)
-  if(typeof party?.MUCName==='string' && party.MUCName){
+  if(typeof context?.MUCName==='string' && context.MUCName){
     const bare=id=>id.split('@')[0].toLowerCase()
-    const matches=groups.filter(c=>c.cid===party.MUCName || bare(c.cid)===bare(party.MUCName))
+    const matches=groups.filter(c=>c.cid===context.MUCName || bare(c.cid)===bare(context.MUCName))
     return matches.length===1?matches[0].cid:null
   }
   return groups.length===1?groups[0].cid:null
 }
+export const valorantPartyConversation=(party,rooms)=>valorantConversationByMuc(party,rooms)
+export const valorantPregameConversation=(match,rooms)=>valorantConversationByMuc(match,rooms)
 const agentRoles={
   'dbe8757e-9e92-4ed4-b39f-9dfc589691d4':'Duelist',
   '1b47567f-8f7b-444b-aae3-b0c634622d10':'Initiator',
@@ -308,6 +310,33 @@ export async function executeValorant(command,sessionFactory=riotSession){
     }
     const result=await local('/chat/v6/messages?cid='+encodeURIComponent(cid))
     const members=await memberDetails(Array.isArray(p.Members)?p.Members:[])
+    return {conversationId:cid,messages:(Array.isArray(result?.messages)?result.messages:[])
+      .filter(m=>m.cid===cid && m.type==='groupchat' && typeof m.body==='string' && m.body.trim())
+      .sort((a,b)=>Number(a.time)-Number(b.time)).slice(-50)
+      .map(m=>{
+        const member=members.find(p=>p.id===m.puuid)
+        const hidden=member && !member.profile
+        const name=hidden?'Jugador':member?.name || (m.game_name?(m.game_name+(m.game_tag?'#'+m.game_tag:'')):m.name) || 'Jugador'
+        return {id:m.id || '',time:m.time || '',self:m.puuid===id,name,body:m.body}
+      })}
+  }
+  if(action==='valPregameChat' || action==='valPregameChatSend'){
+    const p=await preg()
+    if(!safeId(p?.MatchID))fail('No hay una elección de agente activa')
+    const match=await glz('/pregame/v1/matches/'+p.MatchID)
+    if(action==='valPregameChatSend' && (typeof a!=='string' || !a.trim() || a.length>400))
+      fail('Mensaje inválido')
+    const info=await local('/chat/v6/conversations/ares-pregame')
+    const rooms=Array.isArray(info?.conversations)?info.conversations:[]
+    const cid=valorantPregameConversation(match,rooms)
+    if(!cid)fail('Chat del equipo aún no disponible')
+    if(action==='valPregameChatSend'){
+      await local('/chat/v6/messages','POST',{cid,message:a.trim(),type:'groupchat'})
+      return {ok:true}
+    }
+    const result=await local('/chat/v6/messages?cid='+encodeURIComponent(cid))
+    const team=match.AllyTeam || match.Teams?.find(t=>t.Players?.some(x=>x.Subject===id))
+    const members=await memberDetails(Array.isArray(team?.Players)?team.Players:[])
     return {conversationId:cid,messages:(Array.isArray(result?.messages)?result.messages:[])
       .filter(m=>m.cid===cid && m.type==='groupchat' && typeof m.body==='string' && m.body.trim())
       .sort((a,b)=>Number(a.time)-Number(b.time)).slice(-50)
