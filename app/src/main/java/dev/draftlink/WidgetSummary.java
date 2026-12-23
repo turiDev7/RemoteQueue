@@ -22,6 +22,29 @@ final class WidgetSummary {
         for(int i=0;i<QUEUES.length;i++)if(QUEUES[i]==id)return Language.t(NAMES[i]);
         return Language.t("Sin elegir");
     }
+    static String modeButtonLabel(String game,int leagueQueue,String valorantQueue,boolean compact){
+        if(game.equals(ConnectionWidget.LOL)){
+            if(!compact)return leagueMode(leagueQueue);
+            switch(leagueQueue){
+                case 480:return "Swiftplay";case 400:return "Draft";case 420:return Language.t("Solo/Dúo");
+                case 440:return Language.t("Flex");case 4310:return "Classic";case 2400:return "Mayhem";
+                case 450:return "ARAM";case 1700:return "Arena";case 1750:return "Arena 3x6";
+                default:return Language.t("Sin elegir");
+            }
+        }
+        String queue=valorantQueue==null || valorantQueue.isEmpty()?"unrated":valorantQueue;
+        String fullName=ValorantActivity.modeName(queue);
+        if(!compact && fullName.length()<=14)return fullName;
+        switch(queue.toLowerCase(java.util.Locale.ROOT)){
+            case "unrated":return Language.t("Sin clasificación").equals("Unrated")?"Unrated":"Sin clasif.";
+            case "competitive":return "Comp.";case "swiftplay":return "Swiftplay";case "spikerush":return "Spike Rush";
+            case "deathmatch":return "DM";case "ggteam":return "Escalada";case "hurm":return "TDM";
+            case "premier":return "Premier";case "skirmish2v2":return "2v2";case "training":return "Práctica";
+            case "custom":return "Custom";case "abilitydraftarena":return "Gauntlet";case "dodgeball":return "Knockout";
+            case "fortcollins":return "Retake";case "valaram":return "One Site";
+            default:return ValorantActivity.modeName(queue);
+        }
+    }
     static boolean alerts(Context c,String game){
         if(WidgetDemo.active(game))return game.equals(ConnectionWidget.LOL)?WidgetDemo.leagueAlerts():WidgetDemo.valorantAlerts();
         return game.equals(ConnectionWidget.LOL)?QueueAlerts.backgroundEnabled(c):ValorantAlerts.enabled(c);

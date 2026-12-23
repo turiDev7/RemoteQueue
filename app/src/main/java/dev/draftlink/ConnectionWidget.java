@@ -245,7 +245,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
                 view.setViewVisibility(R.id.widget_mode,rank.isEmpty()?View.GONE:View.VISIBLE);
                 if(!rank.isEmpty())view.setTextViewText(R.id.widget_mode,rank);
             }
-            view.setTextViewText(R.id.widget_change_mode,Language.t("Modo")+" ▾");
+            view.setTextViewText(R.id.widget_change_mode,WidgetSummary.modeButtonLabel(game,queue(context),
+                WidgetSummary.valorantMode(context),width<230)+" ▾");
             view.setTextViewText(R.id.widget_invite,"＋ "+Language.t("Invitar"));
             view.setViewVisibility(R.id.widget_lobby_actions,!disconnected?View.VISIBLE:View.GONE);
             if(disconnected)view.setTextViewText(R.id.widget_mode,Language.t("Sin conexión activa"));

@@ -1656,3 +1656,9 @@ ode.exe, evitando el bloqueo observado. Si la publicación falla, intenta volver
 - `scripts/dev-task.ps1 -Action Finish` completó la publicación Dev privada. La comprobación Gradle independiente no pudo iniciarse porque Windows no cargó `native-platform.dll`. No se encontró ADB en el entorno, así que no se pudo instalar ni verificar el widget en un emulador o móvil. La comprobación inicial no encontró el servidor privado, que se inició oculto y luego respondió en TCP 18791.
 - Queda pendiente confirmar visualmente la etiqueta en Android y confirmar la notificación de actualización en los dos móviles vinculados.
 
+## 2026-12-23 - Modo actual en el botón del widget
+
+- El botón «Modo» del resumen muestra el modo elegido y conserva la flecha de apertura. Los nombres se acortan para widgets estrechos, y los nombres largos de VALORANT también se reducen cuando su texto excede el ancho estimado. El helper compartido aplica igual a League y VALORANT, conectados y demo.
+- Pasaron las pruebas unitarias Android, `assembleDebug`, Android Lint y `git diff --check` de los archivos del cambio. Se publicó Dev y se instaló `outputs/RemoteQueue-Dev.apk` en el emulador conservando sus datos. `dumpsys package` confirmó la versión 0.8.220220432. El emulador se cerró y el servidor privado respondió en TCP 18791.
+- No se pudieron confirmar por separado las notificaciones ni la descarga en los dos móviles vinculados.
+

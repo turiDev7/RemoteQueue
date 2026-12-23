@@ -23,6 +23,13 @@ public class ConnectionWidgetTest {
         assertEquals(14,ConnectionWidget.textSize(12,260,240));
         assertEquals(12,ConnectionWidget.textSize(12,160,300));
     }
+    @Test public void modeButtonUsesSelectedModeAndShortensItForNarrowWidgets(){
+        assertEquals(WidgetSummary.leagueMode(420),WidgetSummary.modeButtonLabel("lol",420,"",false));
+        assertEquals(Language.t("Solo/Dúo"),WidgetSummary.modeButtonLabel("lol",420,"",true));
+        assertEquals(ValorantActivity.modeName("competitive"),WidgetSummary.modeButtonLabel("valorant",420,"competitive",false));
+        assertEquals("Comp.",WidgetSummary.modeButtonLabel("valorant",420,"competitive",true));
+        assertEquals("TDM",WidgetSummary.modeButtonLabel("valorant",420,"hurm",false));
+    }
     @Test public void widgetRecognizesClientRoleCasingAndBothPreferences()throws Exception{
         String[] roles={"top","jungle","middle","bottom","utility"};
         for(int i=0;i<roles.length;i++){
