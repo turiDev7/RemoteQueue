@@ -128,6 +128,16 @@ final class ValorantDemo {
                 }
                 chatReplies.update(partyChat);
                 return new JSONObject().put("conversationId","demo-valorant-lobby").put("messages",partyChat);
+            case "valPregameChat":case "valPregameChatSend":
+                if(!phase.equals("select"))return error("No hay una elección de agente activa");
+                if(action.equals("valPregameChatSend")){
+                    if(!(a instanceof String) || value.trim().isEmpty() || value.length()>400)return error("Mensaje inválido");
+                    pregameChat.put(new JSONObject().put("self",true).put("name",Language.t("Tú")).put("body",value.trim()));
+                    chatReplies.schedule(pregameChat);
+                    return ok();
+                }
+                chatReplies.update(pregameChat);
+                return new JSONObject().put("conversationId","demo-valorant-select-"+matchNumber).put("messages",pregameChat);
             case "valQueue":
                 if(!phase.equals("lobby"))return error("Ya estás en cola");
                 phase="queue";queueStarted=clock.getAsLong();transition=queueStarted+15000;return ok();

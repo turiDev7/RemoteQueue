@@ -131,7 +131,8 @@ input.once('line',line=>{
       }
       if(command.action==='updateInfo')return send(200,updateInfo() || {})
       // Ready checks must remain responsive while a slower state or catalog request runs.
-      const priority=['readyStatus','chat','lobbyChat','lobbyChatSend','valPartyChat','valPartyChatSend'].includes(command.action)
+      const priority=['readyStatus','chat','lobbyChat','lobbyChatSend','valPartyChat','valPartyChatSend',
+        'valPregameChat','valPregameChatSend'].includes(command.action)
       if(busy && !priority) return send(409,{error:'Ocupado'})
       if(!priority)busy=locked=true
       const valorant=typeof command.action==='string' && command.action.startsWith('val')

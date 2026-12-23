@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {valorantFriends,executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation,valorantScoreboard} from './valorant.mjs'
+import {valorantFriends,executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation,valorantPregameConversation,valorantScoreboard} from './valorant.mjs'
 
 const id='11111111-1111-1111-1111-111111111111'
 const partyId='22222222-2222-2222-2222-222222222222'
@@ -11,6 +11,44 @@ test('party chat matches full MUC names and never selects a different party',()=
   assert.equal(valorantPartyConversation({MUCName:'room'},rooms),'room@domain')
   assert.equal(valorantPartyConversation({MUCName:'missing'},rooms),null)
   assert.equal(valorantPartyConversation({},rooms),null)
+})
+
+test('agent select chat matches the current pregame room only',()=>{
+  const rooms=[{cid:'old-room@domain',type:'groupchat'},{cid:'room@domain',type:'groupchat'},
+    {cid:'whisper',type:'chat'}]
+  assert.equal(valorantPregameConversation({MUCName:'room@domain'},rooms),'room@domain')
+  assert.equal(valorantPregameConversation({MUCName:'room'},rooms),'room@domain')
+  assert.equal(valorantPregameConversation({MUCName:'missing'},rooms),null)
+  assert.equal(valorantPregameConversation({},[{cid:'current',type:'groupchat'}]),'current')
+})
+
+test('agent select chat reads and sends only the current team conversation',async()=>{
+  const matchId='33333333-3333-3333-3333-333333333333'
+  const calls=[]
+  const session=async()=>({id,remote:async(host,path,method,body)=>{
+    if(path==='/pregame/v1/players/'+id)return {MatchID:matchId}
+    if(path==='/pregame/v1/matches/'+matchId)return {ID:matchId,MUCName:'team@domain',AllyTeam:{Players:[
+      {Subject:id},{Subject:partyId,PlayerIdentity:{Incognito:true}}]}}
+    if(path==='/name-service/v2/players')return [{Subject:id,GameName:'Luna',TagLine:'EUW'}]
+    throw Error('Unexpected request '+path)
+  },local:async(path,method='GET',body)=>{
+    calls.push({path,method,body})
+    if(path==='/chat/v6/conversations/ares-pregame')return {conversations:[
+      {cid:'other@domain',type:'groupchat'},{cid:'team@domain',type:'groupchat'}]}
+    if(method==='POST')return {}
+    if(path==='/chat/v6/messages?cid=team%40domain')return {messages:[
+      {cid:'team@domain',type:'groupchat',puuid:id,body:'Hola'},
+      {cid:'team@domain',type:'groupchat',puuid:partyId,game_name:'Hidden',body:'Buenas'},
+      {cid:'other@domain',type:'groupchat',body:'Other team'},
+      {cid:'team@domain',type:'chat',body:'Whisper'}]}
+    throw Error('Unexpected request '+path)
+  }})
+  const result=await executeValorant({action:'valPregameChat'},session)
+  assert.deepEqual(result.messages.map(m=>m.name),['Luna#EUW','Jugador'])
+  await executeValorant({action:'valPregameChatSend',a:' Hola '},session)
+  assert.deepEqual(calls.at(-1),{path:'/chat/v6/messages',method:'POST',
+    body:{cid:'team@domain',message:'Hola',type:'groupchat'}})
+  await assert.rejects(executeValorant({action:'valPregameChatSend',a:' '},session))
 })
 
 test('party chat resolves public names without exposing incognito members',async()=>{

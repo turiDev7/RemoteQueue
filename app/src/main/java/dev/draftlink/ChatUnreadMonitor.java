@@ -63,7 +63,8 @@ final class ChatUnreadMonitor {
         final int request=generation;
         final PartyChatDialog.Client source=client;
         final String target=channel;
-        String action=target.equals("draft")?"chat":target.equals("valorant")?"valPartyChat":"lobbyChat";
+        String action=target.equals("draft")?"chat":target.equals("valorant")?"valPartyChat":
+            target.equals("valorant-pregame")?"valPregameChat":"lobbyChat";
         worker.execute(()->{
             JSONObject result=null;
             try{result=source.send(action,null,null);}catch(Exception ignored){}

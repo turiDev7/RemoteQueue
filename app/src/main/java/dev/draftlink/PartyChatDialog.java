@@ -26,9 +26,12 @@ final class PartyChatDialog {
     private final Runnable poll=()->refresh();
 
     PartyChatDialog(Activity activity,Client client,boolean valorant,Runnable onDismiss){
+        this(activity,client,"Chat de la sala",valorant?"valPartyChat":"lobbyChat",
+            valorant?"valPartyChatSend":"lobbyChatSend",onDismiss);
+    }
+    PartyChatDialog(Activity activity,Client client,String title,String read,String write,Runnable onDismiss){
         this.activity=activity;this.client=client;
-        read=valorant?"valPartyChat":"lobbyChat";
-        write=valorant?"valPartyChatSend":"lobbyChatSend";
+        this.read=read;this.write=write;
         LinearLayout box=new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad=dp(16);box.setPadding(pad,dp(8),pad,0);
@@ -39,7 +42,7 @@ final class PartyChatDialog {
         input.setHint(Language.t("Escribe un mensaje"));
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(400)});
         box.addView(input);
-        dialog=new AlertDialog.Builder(activity).setTitle(Language.t("Chat de la sala")).setView(box)
+        dialog=new AlertDialog.Builder(activity).setTitle(Language.t(title)).setView(box)
             .setNegativeButton(Language.t("Cerrar"),null).setPositiveButton(Language.t("Enviar"),null).create();
         dialog.setOnDismissListener(d->{closed=true;timer.removeCallbacks(poll);worker.shutdownNow();onDismiss.run();});
         dialog.show();Rift.skin(dialog);
