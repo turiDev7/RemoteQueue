@@ -10,14 +10,16 @@ export function connectionDenial(session,privatePeer,authenticated,updateOnly){
 
 export function connectionSession(now=Date.now){
   const expires=now()+180000
-  let paired=false,revoked=false,attached=false,lastContact=0
+  let revoked=false,attached=false,lastContact=0
   return {
-    active:()=>!paired && !revoked && now()<expires,
+    // Keep the pairing code valid for its full lifetime so another phone can
+    // join after the first one has connected.
+    active:()=>!revoked && now()<expires,
     get revoked(){return revoked},
     get attached(){return attached && !revoked},
     attach(){
       if(revoked || attached)return false
-      paired=true;attached=true;lastContact=now()
+      attached=true;lastContact=now()
       return true
     },
     contact(){if(attached && !revoked)lastContact=now()},

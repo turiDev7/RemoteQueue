@@ -35,6 +35,9 @@ Inicio de Windows|Windows startup
 Actualizaciones|Updates
 Desconectar|Disconnect
 Móvil desconectado. Puedes reconectar desde el PC guardado.|Phone disconnected. You can reconnect using the saved PC.
+Móvil conectado. Escanea el QR para vincular otro dispositivo.|Phone connected. Scan the QR code to link another device.
+Vincular otro dispositivo|Link another device
+Los códigos han caducado. Pulsa Vincular otro dispositivo para crear otros códigos.|The codes expired. Select Link another device to create new ones.
 Salir|Exit
 Haz doble clic en el icono para mostrar el QR y el PIN.|Double-click the icon to show the QR and PIN.
 Modo desarrollo · actualización local|Development mode · local update
@@ -282,6 +285,10 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
         startupRetry.Start();
         connectionLease.Interval=2000;
         connectionLease.Tick+=(s,e)=>{
+            if(image.Image!=null && DateTime.UtcNow-codesStarted>=TimeSpan.FromMinutes(3)){
+                ClearCodes();
+                Caption("Los códigos han caducado. Pulsa Vincular otro dispositivo para crear otros códigos.");
+            }
             if(paired && DateTime.UtcNow-lastHeartbeat>TimeSpan.FromSeconds(18)){
                 SetPaired(false);
                 Caption("Móvil desconectado. Puedes reconectar desde el PC guardado.");
@@ -389,10 +396,10 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
         });
     }
 
-    void OpenPanel(bool renew,bool background=false){
+    void OpenPanel(bool renew,bool background=false,bool addDevice=false){
         if(!background){WindowState=FormWindowState.Normal; Show(); Activate();}
         if(!background && !checkedOnce){checkedOnce=true;if(!AutoUpdateEnabled())CheckUpdates(false);}
-        if(child!=null && !renew && (background || paired || DateTime.UtcNow-codesStarted<TimeSpan.FromMinutes(3))) return;
+        if(child!=null && !renew && !addDevice && (background || paired || DateTime.UtcNow-codesStarted<TimeSpan.FromMinutes(3))) return;
         localIp=null;
         int bestScore=Int32.MinValue;
         foreach(var n in NetworkInterface.GetAllNetworkInterfaces()
@@ -540,13 +547,15 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
     void Receive(string line){
         if(line=="heartbeat"){
             lastHeartbeat=DateTime.UtcNow;
-            if(!paired){SetPaired(true);Caption("Móvil conectado. Puedes cerrar esta ventana.");}
+            if(!paired){
+                SetPaired(true);
+                Caption(image.Image!=null?"Móvil conectado. Escanea el QR para vincular otro dispositivo.":"Móvil conectado. Puedes cerrar esta ventana.");
+            }
             return;
         }
-        ClearCodes();
+        if(line=="suspended" || line=="disconnected") ClearCodes();
         if(line=="suspended"){
             SetPaired(false);
-            ClearCodes();
             Caption("Móvil desconectado. Puedes reconectar desde el PC guardado.");
             return;
         }
@@ -558,17 +567,7 @@ Esperando código QR…|Waiting for QR code…".Split(new[]{'\n'},StringSplitOpt
         if(line=="paired"){
             lastHeartbeat=DateTime.UtcNow;
             SetPaired(true);
-            Caption("Móvil conectado. Puedes cerrar esta ventana.");
-            var mark=new Bitmap(260,260);
-            using(var g=Graphics.FromImage(mark))
-            using(var pen=new Pen(Color.Turquoise,8)){
-                g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                g.DrawEllipse(pen,46,46,168,168);
-                g.DrawLines(pen,new Point[]{new Point(86,130),new Point(118,162),new Point(176,100)});
-            }
-            image.SizeMode=PictureBoxSizeMode.Zoom;
-            image.Image=mark;
-            pin.Text=T("Conectado");
+            Caption(image.Image!=null?"Móvil conectado. Escanea el QR para vincular otro dispositivo.":"Móvil conectado. Puedes cerrar esta ventana.");
             RefreshConnectorView();
             return;
         }
