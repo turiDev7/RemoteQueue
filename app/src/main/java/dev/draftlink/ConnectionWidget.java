@@ -58,6 +58,10 @@ public final class ConnectionWidget extends AppWidgetProvider {
     static int queue(Context c){return prefs(c).getInt("lolQueue",420);}
     static String phase(Context c,String game){return prefs(c).getString(game+"Phase","");}
     private static boolean searching(String phase){return "Matchmaking".equals(phase) || "queue".equals(phase);}
+    private static String queueMode(Context c,String game){
+        return game.equals(LOL)?WidgetSummary.leagueMode(queue(c)):
+            ValorantActivity.modeName(WidgetSummary.valorantMode(c).isEmpty()?"unrated":WidgetSummary.valorantMode(c));
+    }
     static synchronized boolean observeQueue(Context c,String game,JSONObject state){
         if(!searching(state.optString("phase")))return false;
         long now=android.os.SystemClock.elapsedRealtime();
@@ -260,7 +264,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
                 for(int item:new int[]{R.id.widget_rank_icon,R.id.widget_rank,R.id.widget_match_one,R.id.widget_match_two})
                     view.setViewVisibility(item,View.GONE);
             }
-            if(!disconnected && (phase.equals("Matchmaking") || phase.equals("queue")))view.setTextViewText(R.id.widget_status,Language.t("Buscando partida"));
+            if(!disconnected && searching(phase))view.setTextViewText(R.id.widget_status,
+                Language.t("En cola")+" · "+queueMode(context,game));
             else if(!disconnected && phase.equals("ReadyCheck"))view.setTextViewText(R.id.widget_status,Language.t("¡Partida encontrada!"));
         }
         if(!summary && !disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"))){
@@ -271,7 +276,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
             }
             view.setOnClickPendingIntent(R.id.widget_status,action(context,game,"roster"));
         }
-        if(!summary && queueClock)view.setTextViewText(R.id.widget_status,Language.t("En cola"));
+        if(!summary && queueClock)view.setTextViewText(R.id.widget_status,
+            Language.t("En cola")+" · "+queueMode(context,game));
         if(!summary && !disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"))){
             if(WidgetRank.label(context,game).isEmpty())view.setViewVisibility(R.id.widget_rank_strip,View.GONE);
         }
