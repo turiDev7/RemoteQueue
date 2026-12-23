@@ -1653,6 +1653,6 @@ ode.exe, evitando el bloqueo observado. Si la publicación falla, intenta volver
 ## 2026-12-23 - Modo visible durante la cola en el widget
 
 - El widget de League of Legends y VALORANT muestra «En cola · [modo]» tanto en formato compacto como en el resumen. La presentación compartida sirve para la versión conectada y la demo; el modo procede del identificador de cola de League o del modo de VALORANT guardado durante el sondeo.
-- `git diff --check` pasó y `scripts/dev-task.ps1 -Action Finish` completó la publicación Dev privada. La comprobación Gradle independiente no pudo iniciarse porque Windows no cargó `native-platform.dll`. No se encontró ADB en el entorno, así que no se pudo instalar ni verificar el widget en un emulador o móvil. La comprobación del servidor privado no encontró un listener en TCP 18791.
+- `scripts/dev-task.ps1 -Action Finish` completó la publicación Dev privada. La comprobación Gradle independiente no pudo iniciarse porque Windows no cargó `native-platform.dll`. No se encontró ADB en el entorno, así que no se pudo instalar ni verificar el widget en un emulador o móvil. La comprobación inicial no encontró el servidor privado, que se inició oculto y luego respondió en TCP 18791.
 - Queda pendiente confirmar visualmente la etiqueta en Android y confirmar la notificación de actualización en los dos móviles vinculados.
 
