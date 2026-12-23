@@ -84,8 +84,21 @@ New-Item -ItemType Directory -Force $setup | Out-Null
 [IO.File]::WriteAllText((Join-Path $setup 'invite.json'),$invite)
 Copy-Item (Join-Path $PSScriptRoot 'feed-install.ps1'),$updater -Destination $setup -Force
 Copy-Item (Join-Path $PSScriptRoot 'feed-README.txt') -Destination $setup -Force
-[IO.File]::WriteAllText((Join-Path $setup 'Instalar.cmd'),
-    "@echo off`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -File `"%~dp0feed-install.ps1`"`r`npause`r`n",[Text.Encoding]::ASCII)
+$installer = @'
+Set shell = CreateObject("WScript.Shell")
+Set files = CreateObject("Scripting.FileSystemObject")
+script = files.BuildPath(files.GetParentFolderName(WScript.ScriptFullName), "feed-install.ps1")
+command = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File " & Chr(34) & script & Chr(34)
+code = shell.Run(command, 0, True)
+If code = 0 Then
+    MsgBox "RemoteQueue Dev is installed. Open it from the notification area to pair Android.", 64, "RemoteQueue Dev"
+Else
+    MsgBox "Installation failed. Please retry on the same private network. Error code " & code, 16, "RemoteQueue Dev"
+End If
+'@
+[IO.File]::WriteAllText((Join-Path $setup 'Instalar.vbs'),$installer,[Text.Encoding]::ASCII)
+$oldInstaller = Join-Path $setup 'Instalar.cmd'
+if (Test-Path -LiteralPath $oldInstaller) { Remove-Item -LiteralPath $oldInstaller -Force }
 $output = Join-Path $root 'outputs/RemoteQueue-Private-Setup.zip'
 New-Item -ItemType Directory -Force (Split-Path $output) | Out-Null
 if (Test-Path ($output + '.tmp')) { Remove-Item -LiteralPath ($output + '.tmp') }

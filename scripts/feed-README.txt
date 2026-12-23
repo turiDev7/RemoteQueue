@@ -2,7 +2,7 @@ RemoteQueue Dev · Actualizaciones privadas
 
 1. Cierra cualquier otra instancia de RemoteQueue en este PC.
 2. Conecta este PC y el PC de origen a la misma red privada.
-3. Extrae el ZIP y ejecuta Instalar.cmd. Se instalará RemoteQueue Dev en tu perfil.
+3. Extrae el ZIP y ejecuta Instalar.vbs. El asistente se ejecuta oculto y no abre una terminal.
 4. Abre RemoteQueue Dev desde la bandeja y vincula tu Android con su QR o PIN.
 5. Instala RemoteQueue-Dev.apk en Android si todavía no lo tienes.
 
