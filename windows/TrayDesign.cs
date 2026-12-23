@@ -274,11 +274,9 @@ partial class Tray {
         pin.TextAlign=ContentAlignment.MiddleLeft;connectionPage.Controls.Add(pin);
         copyPin=MakeButton(connectionPage,"Copiar PIN","copy",312,248,208,42,true);
         copyPin.Click+=(s,e)=>CopyCurrentPin();
-        var renew=MakeButton(connectionPage,"Generar nuevos códigos","refresh",312,306,330,44,false);
+        var renew=MakeButton(connectionPage,"Vincular otro dispositivo","phone",312,306,330,44,false);
         renew.Click+=(s,e)=>{
-            if(paired && MessageBox.Show(this,T("Se desconectará el móvil y se generarán nuevos códigos. ¿Continuar?"),
-                "RemoteQueue",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
-            OpenPanel(true);
+            OpenPanel(false,false,true);
         };
         var disconnect=MakeButton(connectionPage,"Desconectar y generar códigos","disconnect",312,354,330,44,false);
         disconnect.Name="disconnectBridge";
@@ -362,11 +360,11 @@ partial class Tray {
         badge.Text=T(paired?"Móvil conectado":running?"Puente activo":"Puente detenido");
         badge.ForeColor=running?Accent:Muted;badge.Invalidate();
         qrPlaceholder.Visible=!hasCode;image.Visible=hasCode;
-        copyPin.Enabled=hasCode && !paired && pin.Text.Length>0;
+        copyPin.Enabled=hasCode && pin.Text.Length>0;
         if(!hasCode)pin.Text="— — — —";
     }
     void CopyCurrentPin(){
-        if(paired || image.Image==null)return;
+        if(image.Image==null)return;
         string value=pin.Text.Replace(" ","");
         if(value.Length!=8 || !value.All(Char.IsDigit))return;
         try{Clipboard.SetText(value);Caption("PIN copiado");}

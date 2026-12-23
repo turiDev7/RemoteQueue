@@ -2,29 +2,34 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {connectionSession,connectionDenial,pairing,pairingLimiter} from './pairing.mjs'
 
-test('network and update rejections never revoke a saved game pairing',()=>{
+test('network and update restrictions preserve saved game pairings while pairing remains open',()=>{
   const session=connectionSession()
   session.attach()
   assert.equal(connectionDenial(session,false,false,false),'network')
   assert.equal(connectionDenial(session,false,true,false),'network')
   assert.equal(connectionDenial(session,true,false,true),'update')
-  assert.equal(connectionDenial(session,true,false,false),'pairing')
+  assert.equal(connectionDenial(session,true,false,false),null)
   assert.equal(connectionDenial(session,true,true,false),null)
   session.disconnect()
   assert.equal(connectionDenial(session,true,true,false),'pairing')
   assert.equal(connectionDenial(session,false,true,false),'network')
+  let time=0
+  const expired=connectionSession(()=>time)
+  expired.attach()
+  time=180000
+  assert.equal(connectionDenial(expired,true,false,false),'pairing')
 })
 
-test('disconnect revokes the session once and a new session can pair',()=>{
+test('pairing stays available after the first phone connects until its code expires',()=>{
   let time=0
   const session=connectionSession(()=>time)
   assert.equal(session.active(),true)
   assert.equal(session.attach(),true)
   assert.equal(session.attach(),false)
-  assert.equal(session.active(),false)
+  assert.equal(session.active(),true)
   assert.equal(session.suspend(),true)
   assert.equal(session.suspend(),false)
-  assert.equal(session.active(),false)
+  assert.equal(session.active(),true)
   assert.equal(session.attach(),true)
   assert.equal(session.disconnect(),true)
   assert.equal(session.revoked,true)
