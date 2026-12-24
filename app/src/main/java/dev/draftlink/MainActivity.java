@@ -1630,6 +1630,23 @@ public class MainActivity extends Activity {
                 status.setText(Language.t(phase.equals("ReadyCheck")?"Partida encontrada":"Buscando partida"));
                 section(modes[mode]);
                 if(phase.equals("Matchmaking")){
+                    String first=state.optString("first"),second=state.optString("second");
+                    if(LeagueRolePreferences.supported(queues[mode]) && LeagueRolePreferences.valid(first,second)){
+                        LinearLayout roles=new LinearLayout(this);
+                        roles.setGravity(Gravity.CENTER);
+                        roles.setPadding(dp(8),dp(6),dp(8),dp(6));
+                        String[] selected={first,second};
+                        for(int i=0;i<selected.length;i++){
+                            LinearLayout role=new LinearLayout(this);
+                            role.setGravity(Gravity.CENTER_VERTICAL);
+                            role.addView(LeagueRolePicker.badge(this,LeagueRolePreferences.index(selected[i]),i==0,false),dp(34),dp(34));
+                            TextView label=Rift.text(this,WidgetLobby.role(selected[i]),15,i==0?Rift.BLUE:Rift.GOLD);
+                            label.setPadding(dp(7),0,dp(16),0);
+                            role.addView(label,-2,-2);
+                            roles.addView(role,-2,-2);
+                        }
+                        add(roles);
+                    }
                     lobbyChatControl();
                     if(queueStart>0){
                         queueClock=new Chronometer(this);

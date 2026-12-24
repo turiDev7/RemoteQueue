@@ -513,6 +513,16 @@ test('uses the client queue time when attaching during matchmaking',async()=>{
   assert.equal((await execute(api,{action:'state'})).queueElapsedMs,undefined)
 })
 
+test('exposes local position preferences during matchmaking',async()=>{
+  const room={localMember:{summonerId:42,firstPositionPreference:'MIDDLE',secondPositionPreference:'UTILITY'},
+    members:[{summonerId:42}]}
+  const api=async(_,path)=>path.endsWith('gameflow-phase')?'Matchmaking':path.endsWith('/search')?
+    {isCurrentlyInQueue:true,timeInQueue:4}:room
+  const state=await execute(api,{action:'state'})
+  assert.equal(state.first,'MIDDLE')
+  assert.equal(state.second,'UTILITY')
+})
+
 test('converts elapsed ready-check seconds into a remaining countdown',async()=>{
   const ready={state:'InProgress',playerResponse:'None',timer:3.25}
   let phase='ReadyCheck'

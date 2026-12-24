@@ -648,6 +648,16 @@ export async function execute(api,{action,a,b}) {
         state.dodgePenaltySeconds=Math.ceil(dodge)
       }
     }
+    if(phase==='Matchmaking'){
+      const room=await get(lobby).catch(()=>null)
+      if(room){
+        const isSelf=await lobbySelf(get,room)
+        const selfEntry=(room.members||[]).find(isSelf)
+        const localMember=room.localMember || selfEntry
+        state.first=localMember?.firstPositionPreference || selfEntry?.firstPositionPreference || ''
+        state.second=localMember?.secondPositionPreference || selfEntry?.secondPositionPreference || ''
+      }
+    }
     if(phase==='ReadyCheck' || state.phase==='ReadyCheck'){
       const ready=await get('/lol-matchmaking/v1/ready-check').catch(()=>null)
       if(ready?.state==='InProgress'){
