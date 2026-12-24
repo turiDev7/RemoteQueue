@@ -95,6 +95,8 @@ public class ConnectionWidgetTest {
         assertEquals(2,ConnectionWidget.layoutLevel(240,280));
     }
     @Test public void actionsFollowEachGamesPhase(){
+        assertEquals("open",ConnectionWidget.primary("lol","None"));
+        assertEquals("open",ConnectionWidget.primary("lol",""));
         assertEquals("search",ConnectionWidget.primary("lol","Lobby"));
         assertEquals("cancel",ConnectionWidget.primary("lol","Matchmaking"));
         assertEquals("accept",ConnectionWidget.primary("lol","ReadyCheck"));

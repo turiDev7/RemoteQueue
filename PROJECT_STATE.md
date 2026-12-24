@@ -1,3 +1,9 @@
+## 2026-12-24 · Acciones del widget según la sala
+
+- El widget de League oculta buscar e invitar cuando no hay lobby. En ese estado abre la app o muestra «Aceptar invitación» si el monitor detectó una invitación aceptable. Al pulsarlo, confirma que sigue pendiente y la acepta desde el widget. Al entrar en sala se limpia la invitación guardada.
+- Las pruebas unitarias Android, `assembleDebug`, Android Lint y 68 pruebas de League pasaron. Dev `0.8.220244000` se instaló en el emulador conservando sus datos y el emulador se cerró.
+- El canal privado de actualizaciones sigue desactivado por solicitud del usuario. No se distribuyó a móviles ni se recreó el servidor de actualización. Queda pendiente comprobar la aceptación con una invitación real y confirmar notificaciones en móviles si se reactiva la distribución.
+
 ## 2026-12-24 · Posiciones visibles durante la cola
 
 - League muestra las posiciones principal y secundaria bajo el modo mientras busca partida. El puente vuelve a leer las preferencias del jugador local durante `Matchmaking`, y la demo usa sus valores de estado existentes. Se conserva `QueueRankCard`, con el emblema de rango y el icono del jugador.

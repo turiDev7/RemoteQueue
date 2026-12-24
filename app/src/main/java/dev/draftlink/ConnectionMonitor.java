@@ -118,6 +118,11 @@ final class ConnectionMonitor {
             }
             revoked=client.isRevoked();
         }catch(Exception ignored){}
+        if(ok && app!=null && (ConnectionWidget.phase(app,ConnectionWidget.LOL).isEmpty() ||
+            ConnectionWidget.phase(app,ConnectionWidget.LOL).equals("None"))){
+            try{ConnectionWidget.publishInvitations(app,client.send("state",null,null).optJSONArray("invites"));}
+            catch(Exception ignored){}
+        }
         if(!ok && !revoked){
             synchronized(ConnectionMonitor.class){
                 if(version!=generation)return;

@@ -57,6 +57,20 @@ public final class ConnectionWidget extends AppWidgetProvider {
     }
     static int queue(Context c){return prefs(c).getInt("lolQueue",420);}
     static String phase(Context c,String game){return prefs(c).getString(game+"Phase","");}
+    static void publishInvitations(Context c,org.json.JSONArray invites){
+        String id="",name="";
+        for(int i=0;invites!=null && i<invites.length();i++){
+            org.json.JSONObject invite=invites.optJSONObject(i);
+            if(invite!=null && invite.optBoolean("allowed",true) && !invite.optString("id").isEmpty()){
+                id=invite.optString("id");name=invite.optString("name");break;
+            }
+        }
+        android.content.SharedPreferences p=prefs(c);
+        if(id.equals(p.getString("pendingInviteId","")) && name.equals(p.getString("pendingInviteName","")))return;
+        p.edit().putString("pendingInviteId",id).putString("pendingInviteName",name).apply();
+        updateAll(c);
+    }
+    static String pendingInvite(Context c){return prefs(c).getString("pendingInviteId","");}
     private static boolean searching(String phase){return "Matchmaking".equals(phase) || "queue".equals(phase);}
     static synchronized boolean observeQueue(Context c,String game,JSONObject state){
         if(!searching(state.optString("phase")))return false;
@@ -81,6 +95,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(phase.isEmpty() || (phase.equals(p.getString(game+"Phase","")) && (queue==0 || queue==p.getInt("lolQueue",420))))return;
         SharedPreferences.Editor edit=p.edit().putString(game+"Phase",phase);
         if(!searching(phase))edit.remove(game+"QueueBase");
+        if(game.equals(LOL) && (phase.equals("Lobby") || phase.equals("Matchmaking")))
+            edit.remove("pendingInviteId").remove("pendingInviteName");
         else if(p.getLong(game+"QueueBase",0)<=0)
             edit.putLong(game+"QueueBase",android.os.SystemClock.elapsedRealtime());
         if(!phase.equals("ChampSelect") && !phase.equals("select"))WidgetSummary.clearChoice(c,game);
@@ -88,6 +104,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         edit.apply();updateAll(c);
     }
     static String primary(String game,String phase){
+        if(game.equals(LOL) && (phase.isEmpty() || phase.equals("None")))return "open";
         if(game.equals(LOL) && phase.equals("EndOfGame"))return "playAgain";
         if(phase.equals("Matchmaking") || phase.equals("queue"))return "cancel";
         if(game.equals(LOL) && phase.equals("ReadyCheck"))return "accept";
@@ -98,6 +115,7 @@ public final class ConnectionWidget extends AppWidgetProvider {
         switch(action){case "search":return Language.t("Buscar partida");case "cancel":return Language.t("Cancelar búsqueda");
             case "playAgain":return Language.t("Volver a la sala");
             case "accept":return Language.t("Aceptar");case "decline":return Language.t("Rechazar");
+            case "invitationAccept":return Language.t("Aceptar invitación");
             case "reconnect":return Language.t("Reconectar");default:return Language.t("Abrir");}
     }
     private static void soundControl(Context c,RemoteViews view,String game){
@@ -208,6 +226,8 @@ public final class ConnectionWidget extends AppWidgetProvider {
         if(WidgetDemo.active(game(context)))view.setTextViewText(R.id.widget_status,Language.t("Demo local"));
         PairStore saved=new PairStore(context);
         if(disconnected)primary=saved.load()!=null && !saved.revoked()?"reconnect":"open";
+        if(game.equals(LOL) && (phase.isEmpty() || phase.equals("None")) && !disconnected)
+            primary=pendingInvite(context).isEmpty()?"open":"invitationAccept";
         if(summary){
             sizeSummaryText(view,width,height);
             boolean rosterVisible=!disconnected && (phase.equals("Lobby") || phase.equals("Matchmaking") || phase.equals("lobby") || phase.equals("queue"));
@@ -243,10 +263,9 @@ public final class ConnectionWidget extends AppWidgetProvider {
             }
             view.setTextViewText(R.id.widget_change_mode,Language.t("Modo")+" ▾");
             view.setTextViewText(R.id.widget_invite,"＋ "+Language.t("Invitar"));
-            view.setViewVisibility(R.id.widget_lobby_actions,!disconnected?View.VISIBLE:View.GONE);
+            boolean lobby=phase.equals("Lobby") || phase.equals("lobby");
+            view.setViewVisibility(R.id.widget_lobby_actions,!disconnected && lobby?View.VISIBLE:View.GONE);
             if(disconnected)view.setTextViewText(R.id.widget_mode,Language.t("Sin conexión activa"));
-            boolean lobby=phase.isEmpty() || phase.equals("None") || phase.equals("Lobby") || phase.equals("lobby");
-            if(!lobby)view.setViewVisibility(R.id.widget_lobby_actions,View.GONE);
             view.setOnClickPendingIntent(R.id.widget_change_mode,lobby && !disconnected?action(context,game,"mode"):null);
             view.setOnClickPendingIntent(R.id.widget_invite,lobby && !disconnected?action(context,game,"invite"):null);
             view.setOnClickPendingIntent(R.id.widget_alerts,action(context,game,"alerts"));

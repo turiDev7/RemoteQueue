@@ -19,7 +19,7 @@ public final class WidgetActionService extends Service {
     private void runAction(String game,String action,Runnable done){
         boolean draftLock=action.startsWith("draftLock_") || action.startsWith("valLock_");
         if((!ConnectionWidget.LOL.equals(game) && !ConnectionWidget.VAL.equals(game)) ||
-            (!draftLock && !java.util.Arrays.asList("search","cancel","accept","decline","mode","stats","alerts","choose","confirm","reconnect","playAgain").contains(action))){
+            (!draftLock && !java.util.Arrays.asList("search","cancel","accept","decline","invitationAccept","mode","stats","alerts","choose","confirm","reconnect","playAgain").contains(action))){
             done.run();return;
         }
         worker.execute(()->{
@@ -83,7 +83,19 @@ public final class WidgetActionService extends Service {
         boolean val=game.equals(ConnectionWidget.VAL);
         JSONObject state=checked(bridge.send(val?"valAlertState":"readyStatus",null,null));
         String phase=state.optString("phase");
-        if(action.equals("playAgain")){
+        if(action.equals("invitationAccept")){
+            if(val || !phase.equals("None"))throw new IllegalStateException();
+            String invitation=ConnectionWidget.pendingInvite(this);
+            JSONObject invitations=bridge.send("state",null,null);
+            org.json.JSONArray list=invitations.optJSONArray("invites");
+            boolean available=false;
+            for(int i=0;list!=null && i<list.length();i++){
+                JSONObject item=list.optJSONObject(i);
+                if(item!=null && item.optBoolean("allowed",true) && invitation.equals(item.optString("id")))available=true;
+            }
+            if(!available || invitation.isEmpty())throw new IllegalStateException();
+            checked(bridge.send("reply",invitation,"accept"));
+        }else if(action.equals("playAgain")){
             if(val || !phase.equals("EndOfGame"))throw new IllegalStateException();
             checked(bridge.send("playAgain",null,null));
         }else if(action.equals("search")){
