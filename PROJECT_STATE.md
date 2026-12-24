@@ -1662,3 +1662,9 @@ ode.exe, evitando el bloqueo observado. Si la publicación falla, intenta volver
 - Pasaron las pruebas unitarias Android, `assembleDebug`, Android Lint y `git diff --check` de los archivos del cambio. Se publicó Dev y se instaló `outputs/RemoteQueue-Dev.apk` en el emulador conservando sus datos. `dumpsys package` confirmó la versión 0.8.220220432. El emulador se cerró y el servidor privado respondió en TCP 18791.
 - No se pudieron confirmar por separado las notificaciones ni la descarga en los dos móviles vinculados.
 
+## 2026-12-23 - Revisión del modo del botón del widget
+
+- Verificado el recorrido de League: el bridge toma `queueId` de la configuración real de sala en `state` y `widgetDraft`; el sondeo del widget actualiza `lolQueue` si cambia. La demo publica su `queue` simulado por el mismo camino. El botón solo muestra Solo/Dúo para el ID 420; Draft, Flexible, ARAM, Arena y otros IDs usan sus etiquetas mapeadas. El 420 es también el valor inicial antes de recibir estado del cliente.
+- Pasaron todas las pruebas unitarias Android. `scripts/dev-task.ps1 -Action Finish` publicó Dev. El primer intento encontró un `node.exe` huérfano del servidor `dev-feed.mjs` bloqueando la compilación Windows. Se detuvo ese proceso concreto, se repitió la publicación y el servidor quedó disponible en TCP 18791.
+- No se modificó lógica de la app. No se comprobó visualmente el widget en un móvil ni se confirmaron las notificaciones de actualización de los dos móviles.
+
