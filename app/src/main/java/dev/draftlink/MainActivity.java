@@ -1684,6 +1684,7 @@ public class MainActivity extends Activity {
             case "InProgress":
                 status.setText(Language.t("En partida"));
                 section("Partida en curso");
+                button("Buscar actualizaciones",()->{if(updates!=null)updates.check(true);});
                 button("Historial y rango",()->HistoryActivity.open(this,false,demo!=null));
                 if(inGameHistory==null)inGameHistory=new InGameHistory(this,false,demo!=null);
                 add(inGameHistory);

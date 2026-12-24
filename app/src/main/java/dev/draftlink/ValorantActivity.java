@@ -450,6 +450,7 @@ public final class ValorantActivity extends Activity {
         gap(8);info=heading("",14,ValorantStyle.MUTED);
         if(phase.equals("game")){
             played=true;info.setText(Language.t("Partida en curso"));
+            action("Buscar actualizaciones",false,()->{if(updates!=null)updates.check(true);});
             action("Historial y rango",false,()->HistoryActivity.open(this,true,demo!=null));
             if(inGameHistory==null)inGameHistory=new InGameHistory(this,true,demo!=null);
             panel.addView(inGameHistory,-1,-2);

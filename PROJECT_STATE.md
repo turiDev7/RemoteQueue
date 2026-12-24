@@ -1,3 +1,9 @@
+## 2026-12-24 · Comprobación manual de actualizaciones durante la partida
+
+- League y VALORANT muestran «Buscar actualizaciones» durante una partida, también en demo. El botón usa `UpdateUi` y solo consulta versiones disponibles. La instalación sigue requiriendo confirmación.
+- Pasaron las pruebas unitarias Android, `assembleDebug`, Android Lint y `git diff --check`. Queda pendiente instalar y probar el flujo visual en el emulador y comprobar la notificación en móvil.
+- El feed privado continúa desactivado, según la solicitud del usuario. No se envió Dev a los móviles.
+
 ## 2026-12-24 · Acciones del widget según la sala
 
 - El widget de League oculta buscar e invitar cuando no hay lobby. En ese estado abre la app o muestra «Aceptar invitación» si el monitor detectó una invitación aceptable. Al pulsarlo, confirma que sigue pendiente y la acepta desde el widget. Al entrar en sala se limpia la invitación guardada.
