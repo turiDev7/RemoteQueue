@@ -6,6 +6,14 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const platform=Buffer.from(JSON.stringify({platformType:'PC',platformOS:'Windows',
   platformOSVersion:'10.0.19042.1.256.64bit',platformChipset:'Unknown'})).toString('base64')
 const fail=message=>{throw Error('Acción Valorant: '+message)}
+const pickStarts=new Map()
+export function valorantPickReady(match,now=Date.now()){
+  if(!pickStarts.has(match)){
+    if(pickStarts.size>=32)pickStarts.delete(pickStarts.keys().next().value)
+    pickStarts.set(match,now)
+  }
+  return now-pickStarts.get(match)>=5000
+}
 export function valorantQueueElapsed(party,now=Date.now()){
   if(party?.State!=='MATCHMAKING')return undefined
   const started=Date.parse(party.QueueEntryTime)
@@ -385,7 +393,7 @@ export async function executeValorant(command,sessionFactory=riotSession){
       const agents=await agentsWithOwnership()
       let map=null
       try{map=valorantMap(await catalog('maps'),match.MapID)}catch{}
-      return {phase:'select',match:match.ID,agents,self:id,remaining:match.PhaseTimeRemainingNS,map,
+      return {phase:'select',match:p.MatchID,pickReady:valorantPickReady(p.MatchID),agents,self:id,remaining:match.PhaseTimeRemainingNS,map,
         team:await memberDetails(team?.Players || [])}
     }
     const pty=await party()
@@ -397,6 +405,7 @@ export async function executeValorant(command,sessionFactory=riotSession){
     if(!safeId(a))fail('Agente inválido')
     const p=await preg()
     if(!safeId(p?.MatchID))fail('No hay selección activa')
+    if(!valorantPickReady(p.MatchID))fail('Espera unos segundos antes de elegir agente')
     const match=await glz('/pregame/v1/matches/'+p.MatchID)
     const team=match.AllyTeam || match.Teams?.find(t=>t.Players?.some(x=>x.Subject===id))
     const self=team?.Players?.find(x=>x.Subject===id)

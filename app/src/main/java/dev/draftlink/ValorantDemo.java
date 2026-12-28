@@ -103,6 +103,7 @@ final class ValorantDemo {
                 if(phase.equals("queue"))state.put("queueElapsedMs",Math.max(0,clock.getAsLong()-queueStarted));
                 if(phase.equals("select")){
                     state.put("match","demo-"+matchNumber);
+                    state.put("pickReady",clock.getAsLong()-selectedAt>=5000);
                     JSONArray team=new JSONArray();
                     team.put(new JSONObject().put("id","self").put("agent",selected)
                         .put("name","Tú").put("cardImage","valorant/card-1.png")
@@ -149,6 +150,8 @@ final class ValorantDemo {
                 for(int i=0;i<queues.length();i++)if(value.equals(queues.optString(i))){queue=value;return ok();}
                 return error("Cola no disponible");
             case "valSelect":{
+                if(phase.equals("select") && clock.getAsLong()-selectedAt<5000)
+                    return error("Espera unos segundos antes de elegir agente");
                 JSONObject item=find(agents,"id",value);
                 if(!phase.equals("select") || locked || item==null || !item.optBoolean("available"))
                     return error("Agente no disponible");
@@ -157,6 +160,8 @@ final class ValorantDemo {
                 selected=value;return ok();
             }
             case "valLock":
+                if(phase.equals("select") && clock.getAsLong()-selectedAt<5000)
+                    return error("Espera unos segundos antes de elegir agente");
                 if(!phase.equals("select") || selected.isEmpty() || !selected.equals(value))
                     return error("Preselecciona primero el agente");
                 locked=true;transition=clock.getAsLong()+2000;return ok();

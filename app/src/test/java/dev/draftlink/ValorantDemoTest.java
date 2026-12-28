@@ -52,6 +52,8 @@ public class ValorantDemoTest {
         assertEquals("select",demo.send("valState",null,null).getString("phase"));
         assertTrue(demo.send("valSelect","locked",null).has("error"));
         assertTrue(demo.send("valSelect","sage",null).has("error"));
+        assertTrue(demo.send("valSelect","jett",null).has("error"));
+        time.addAndGet(5000);
         assertTrue(demo.send("valSelect","jett",null).getBoolean("ok"));
         assertTrue(demo.send("valLock","jett",null).getBoolean("ok"));
         time.addAndGet(2000);
@@ -82,6 +84,7 @@ public class ValorantDemoTest {
         assertTrue(demo.send("valPregameChatSend","  Hola equipo  ",null).getBoolean("ok"));
         assertEquals("Hola equipo",demo.send("valPregameChat",null,null).getJSONArray("messages")
             .getJSONObject(1).getString("body"));
+        time.addAndGet(5000);
         assertTrue(demo.send("valSelect","jett",null).getBoolean("ok"));
         assertTrue(demo.send("valLock","jett",null).getBoolean("ok"));
         time.addAndGet(2000);
@@ -92,6 +95,9 @@ public class ValorantDemoTest {
         demo.send("valQueue",null,null);time.addAndGet(15000);
         JSONObject state=demo.send("valState",null,null);
         assertFalse(state.getString("match").isEmpty());
+        assertEquals(0,WidgetSummary.valorantChoices(state).length());
+        time.addAndGet(5000);
+        state=demo.send("valState",null,null);
         assertEquals(1,WidgetSummary.valorantChoices(state).length());
         assertEquals("jett",WidgetSummary.valorantChoices(state).getJSONObject(0).getString("id"));
         state.getJSONArray("team").getJSONObject(0).put("state","locked");

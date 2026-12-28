@@ -1,9 +1,17 @@
 import test from 'node:test'
+import {valorantPickReady} from './valorant.mjs'
 import assert from 'node:assert/strict'
 import {valorantFriends,executeValorant,ownedSkinOptions,weaponCollection,agentRole,valorantMember,valorantMap,valorantHistoryView,valorantQueueElapsed,valorantPartyConversation,valorantPregameConversation,valorantScoreboard} from './valorant.mjs'
 
 const id='11111111-1111-1111-1111-111111111111'
 const partyId='22222222-2222-2222-2222-222222222222'
+
+test('agent picks wait five seconds per match',()=>{
+  assert.equal(valorantPickReady('delay-test-1',1000),false)
+  assert.equal(valorantPickReady('delay-test-1',5999),false)
+  assert.equal(valorantPickReady('delay-test-1',6000),true)
+  assert.equal(valorantPickReady('delay-test-2',6000),false)
+})
 
 test('party chat matches full MUC names and never selects a different party',()=>{
   const rooms=[{cid:'other@domain',type:'groupchat'},{cid:'room@domain',type:'groupchat'}]

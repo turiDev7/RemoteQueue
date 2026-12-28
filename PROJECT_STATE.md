@@ -1,3 +1,8 @@
+## 2026-12-27 · Espera inicial de VALORANT
+
+- La selección y fijación de agentes esperan cinco segundos desde la detección de la partida por DraftLink. La app, el widget y la demo respetan la espera.
+- Pasaron las pruebas de VALORANT, las pruebas unitarias Android, assembleDebug, Android Lint y git diff --check. No había dispositivos ADB conectados. Dev se compiló correctamente. El canal privado sigue desactivado según la solicitud anterior; no se enviaron notificaciones a los móviles. Queda pendiente comprobar el cliente real.
+
 ## 2026-12-24 · Comprobación manual de actualizaciones durante la partida
 
 - League y VALORANT muestran «Buscar actualizaciones» durante una partida, también en demo. El botón usa `UpdateUi` y solo consulta versiones disponibles. La instalación sigue requiriendo confirmación.

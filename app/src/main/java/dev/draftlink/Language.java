@@ -14,6 +14,7 @@ final class Language {
     private static org.json.JSONObject runeNames;
     private static final Map<String,String> words=new HashMap<>();
     static {
+        words.put("Espera unos segundos antes de elegir agente","Wait a few seconds before selecting an agent");
         words.put("Primera elección","First pick");
         words.put("Siguiente","Next");
         words.put("Turno","Turn");

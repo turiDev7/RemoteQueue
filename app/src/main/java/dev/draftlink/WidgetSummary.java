@@ -81,7 +81,7 @@ final class WidgetSummary {
     }
     static JSONArray valorantChoices(JSONObject state)throws JSONException{
         JSONArray result=new JSONArray();
-        if(state==null || !state.optString("phase").equals("select"))return result;
+        if(state==null || !state.optString("phase").equals("select") || !state.optBoolean("pickReady",true))return result;
         JSONObject self=valorantSelf(state);
         if(self==null || self.optString("state").equalsIgnoreCase("locked"))return result;
         java.util.Set<String> used=new java.util.HashSet<>();

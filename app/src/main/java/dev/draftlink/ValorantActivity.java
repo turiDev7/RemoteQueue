@@ -494,6 +494,7 @@ public final class ValorantActivity extends Activity {
         if(phase.equals("lobby"))action("Historial y rango",false,()->HistoryActivity.open(this,true,demo!=null));
     }
     private void renderSelection(JSONObject data){
+        if(!data.optBoolean("pickReady",true))info.setText(Language.t("Espera unos segundos antes de elegir agente"));
         JSONObject map=data.optJSONObject("map");
         FrameLayout banner=new FrameLayout(this);
         banner.setBackground(ValorantStyle.frame(ValorantStyle.PANEL,ValorantStyle.LINE,dp(8)));
@@ -565,7 +566,7 @@ public final class ValorantActivity extends Activity {
             name.setGravity(Gravity.CENTER);name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(name);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,tileHeight-dp(4),1);
             lp.setMargins(dp(2),dp(2),dp(2),dp(2));row.addView(tile,lp);
-            if(available && (self==null || !"locked".equals(self.optString("state"))))
+            if(data.optBoolean("pickReady",true) && available && (self==null || !"locked".equals(self.optString("state"))))
                 tile.setOnClickListener(v->send("valSelect",item.optString("id"),null,null));
         }
         if((end-start)%columns!=0 && row!=null)for(int j=(end-start)%columns;j<columns;j++){
@@ -583,6 +584,7 @@ public final class ValorantActivity extends Activity {
         }
         if(self!=null && "selected".equals(self.optString("state")) && lockFooter!=null){
             String agent=self.optString("agent");lockFooter.setVisibility(View.VISIBLE);
+            lockFooter.setEnabled(data.optBoolean("pickReady",true));
             lockFooter.setText(Language.t("Fijar agente"));
             lockFooter.setOnClickListener(v->send("valLock",agent,null,null));
         }
